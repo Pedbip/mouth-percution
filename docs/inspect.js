@@ -1,3 +1,4 @@
+import { gestures } from './otamatone.js'
 import { render } from './audio.js'
 import { label } from './dsp.js'
 import { parts, kitParts } from './routes.js'
@@ -56,6 +57,10 @@ function playedSounds(layer, notes) {
           .replace(/-(kick|snare|hat)$/, (_, id) => ' · ' + sounds[id][0])
           .replace(/-0?(\d+)$/, ' $1'),
       )
+    if (layer.id === 'ota') {
+      if (e.ota) used.add(gestures[e.ota.gesture])
+      if (e.notes?.length > 1) used.add('arpejo')
+    }
     if (layer.sweep && e.notes?.length > 1 && e.d > 0.28)
       used.add(layer.sweep.label)
   }

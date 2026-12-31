@@ -38,5 +38,13 @@
     "epoch": 16,
     "validation_accuracy": 0.97031,
     "stress_accuracy": 0.94831
+  },
+  "otamatone": {
+    "train": 80000,
+    "validation": 8000,
+    "test": 8000,
+    "epoch": 35,
+    "validation_accuracy": 0.92763,
+    "stress_accuracy": 0.90425
   }
 }

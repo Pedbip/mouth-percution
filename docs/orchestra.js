@@ -122,6 +122,16 @@ function palette(layer, f) {
         derived: true,
         kitName: 'Pulso, saw e arp',
       }
+    case 'ota':
+      return {
+        short: high ? 4 : brisk ? 3 : 15,
+        held: high ? 14 : low ? 1 : soft ? 8 : 0,
+        bass: deep ? 13 : 5,
+        pad: spacious ? 11 : 2,
+        drums: [12, 9, 10],
+        derived: true,
+        kitName: 'Pulso, pato e lata',
+      }
     case 'air':
       return {
         short: high ? 30 : 11,
@@ -266,6 +276,8 @@ export function orchestrate(groups, events, bpm) {
               : 'pad'
       plan.voice = pick(layer.fixed ? layer.index : p[key])
       plan.description = plan.voice.label
+      if (layer.id === 'ota' && role === 'chords')
+        plan.description += ' · arpejo'
       if (!layer.fixed && role === 'melody' && f.held && f.short) {
         plan.voice = pick(p.short)
         plan.sustain = pick(p.held)

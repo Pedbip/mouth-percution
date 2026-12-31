@@ -11,6 +11,7 @@ export const presets = [
   ['8-bit · Cristal', 'omni', { omni: 9, chip: 471 }, 'chip'],
   ['Atmosfera', 'live', { live: 0, air: 5, sea: 0 }, 'space'],
   ['Pulso eletrônico', 'xy', { xy: 6, sty: 3, sea: 12, body: 8 }, 'echo'],
+  ['Voz de bolso', 'ota', { ota: 0, omni: 4, body: 8 }, 'clean'],
 ]
 export function buildPresets(instruments, choose) {
   for (const [index, [name, id, patches]] of presets.entries()) {

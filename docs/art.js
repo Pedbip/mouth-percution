@@ -134,6 +134,17 @@ export function art(id) {
         rect(54, 62, 7, 2, '#645687') +
         '<path d="M38 25h5v-6h5v10h5v-7h6" stroke="#405b51" fill="none" stroke-width="2"/>'
       break
+    case 'ota':
+      rot = 18
+      a =
+        '<path d="M43 9Q43 1 51 5C64 14 85 0 83 23Q81 31 75 32C80 17 65 29 52 20V55H43Z" fill="#fff1d4"/>' +
+        rect(45, 14, 5, 36, '#463c55', 2) +
+        dot(41, 57, 19, '#d5a892') +
+        dot(41, 55, 18.4, '#fff1d4') +
+        dot(31, 50, 2.15, '#251e2e') +
+        dot(47, 49, 2.15, '#251e2e') +
+        '<path d="M24 57Q38 53 57 56Q42 82 24 57" fill="#452942"/><path d="M32 64Q41 59 48 64Q40 71 32 64" fill="#ff836b"/>'
+      break
     case 'air':
       a =
         rect(16, 42, 73, 24, '#5e3026', 4) +

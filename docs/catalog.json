@@ -6166,5 +6166,87 @@
    60,
    false
   ]
+ ],
+ "ota": [
+  [
+   "Clássico Deluxe",
+   60,
+   false
+  ],
+  [
+   "Clássico v1",
+   60,
+   false
+  ],
+  [
+   "Veludo",
+   60,
+   false
+  ],
+  [
+   "Nasal",
+   60,
+   false
+  ],
+  [
+   "Bala",
+   60,
+   false
+  ],
+  [
+   "Basso",
+   60,
+   false
+  ],
+  [
+   "Junco",
+   60,
+   false
+  ],
+  [
+   "Rádio",
+   60,
+   false
+  ],
+  [
+   "Sopro",
+   60,
+   false
+  ],
+  [
+   "Pato",
+   60,
+   false
+  ],
+  [
+   "Lata",
+   60,
+   false
+  ],
+  [
+   "Coral",
+   60,
+   false
+  ],
+  [
+   "Pulso",
+   60,
+   false
+  ],
+  [
+   "Deluxe grave",
+   40,
+   false
+  ],
+  [
+   "Deluxe agudo",
+   84,
+   false
+  ],
+  [
+   "Deluxe · uá",
+   60,
+   false
+  ]
  ]
 }

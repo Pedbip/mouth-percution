@@ -20,7 +20,7 @@ Em **Canto → música**, a banda usa a linha cantada para escolher acordes, mov
 
 A revisão compara três intensidades de edição em cada trecho de até oito tempos. A rede estima a confiabilidade dos ataques por duração, intensidade, concentração de notas, salto e retorno de oitava, sobreposição vocal, proximidade da pulsação e repetições. A avaliação penaliza tanto o excesso de notas suspeitas quanto a perda de notas da frase. O canto tem proteção contra cortes. As opções **Mais fiel**, **Equilibrado** e **Mais limpo** mudam o peso dessas penalidades. **Sem revisão** permite comparar a transcrição antes dessa etapa. A análise recomeça da transcrição a cada troca.
 
-O arquivo `docs/profiles.js` reúne medições dos 1.230 sons do catálogo. Para atualizar, use `python tools/profiles.py` com NumPy e SoundFile. O app compara ataque, sustentação, brilho, energia na fundamental e duração dentro das famílias escolhidas. Pode trocar o timbre nos trechos fortes, respeitando as escolhas fixas no Manual. Os sons web são amostras e articulações da biblioteca. Nem todos os controles e modelos físicos dos sintetizadores originais estão emulados.
+O arquivo `docs/profiles.js` reúne medições dos 1.246 sons do catálogo. Para atualizar, use `python tools/profiles.py` com NumPy e SoundFile. O app compara ataque, sustentação, brilho, energia na fundamental e duração dentro das famílias escolhidas. Pode trocar o timbre nos trechos fortes, respeitando as escolhas fixas no Manual. Os sons web são amostras e articulações da biblioteca. Nem todos os controles e modelos físicos dos sintetizadores originais estão emulados.
 
 ## Separe o canto da banda
 
@@ -30,6 +30,12 @@ O arquivo `docs/profiles.js` reúne medições dos 1.230 sons do catálogo. Para
 4. Para exportar as partes audíveis, selecione **Arranjo** e **Baixar WAV**. A separação pode deixar sons residuais e confundir instrumentos com canto. Vozes simultâneas ficam juntas. Com pouca evidência vocal, o app deixa a voz desativada ou mantém a análise rápida.
 
 A separação usa [Spleeter 2stems](https://github.com/deezer/spleeter) na [conversão FP16 de sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx/releases/tag/source-separation-models) e ONNX Runtime Web 1.22.0. Os arquivos estão em `docs/separation`, com licenças e avisos. O navegador precisa de WebAssembly SIMD. A análise usa janelas de 4096 amostras a 44,1 kHz, estima máscaras para voz e acompanhamento em blocos sobrepostos e combina os canais em uma faixa vocal mono. As demais partes são recriadas a partir de notas e ataques estimados.
+
+## Otamatone
+
+Escolha **Voz de bolso** para tocar a voz ou o tema no Otamatone, com Omnichord e percussão corporal. Em **Instrumentos**, escolha **Otamatone** para ouvir o aparelho sozinho. O Manual oferece os 13 timbres do Otamatone Composer 1.1.0 e três variações do Deluxe (grave, agudo e com abertura de boca). Veja o [crédito das amostras](docs/otamatone-CREDIT.txt).
+
+A distribuição automática prioriza a voz e a melodia. O Aprendiz interpreta duração, intensidade, pulso, intervalo, pausa e densidade para escolher nota limpa, abertura de boca, vibrato tardio ou deslize. Em **Ver e ouvir**, confira os gestos do trecho selecionado. Em músicas importadas, desligar a revisão do Aprendiz desliga os gestos automáticos. Os acordes são arpejados apenas no Otamatone. O arranjo solo usa várias camadas do instrumento, com percussão derivada por filtros e envelopes.
 
 ## Escolha instrumentos completos
 
@@ -49,7 +55,7 @@ O arranjo é criado localmente. O app avalia intervalos entre ataques e alinhame
 
 ## Automático e Manual
 
-O modo **Automático** abre com seis conjuntos de timbres. Selecione um estilo e importe um MP3, teste a voz ao vivo ou grave uma ideia. No celular, use fones com fio. Clique em **Calibrar mic** e fique em silêncio por dois segundos.
+O modo **Automático** abre com sete conjuntos de timbres. Selecione um estilo e importe um MP3, teste a voz ao vivo ou grave uma ideia. No celular, use fones com fio. Clique em **Calibrar mic** e fique em silêncio por dois segundos.
 
 | Estilo | Instrumentos |
 |---|---|
@@ -58,6 +64,7 @@ O modo **Automático** abre com seis conjuntos de timbres. Selecione um estilo e
 | 8-bit · Arcade | Stylophone e Chiptune |
 | 8-bit · Cristal | Omnichord e Chiptune |
 | Atmosfera | LIVEN Ø, Theremin e Seaboard |
+| Voz de bolso | Otamatone, Omnichord e HandMusic |
 | Pulso eletrônico | Kaossilator, Stylophone, Seaboard e HandMusic |
 
 Em **Manual**, ajuste os timbres, o tom, a escala, a correção, a grade rítmica e o efeito. O botão **Solo** da biblioteca mantém um instrumento por vez. O som das partes segue os instrumentos ativos. Mantenha **Automático · instrumento completo** para deixar o app escolher os sons ou fixe um timbre para as partes melódicas daquela família. Ao retornar ao Automático, os timbres voltam a ser escolhidos pelo app.
@@ -78,7 +85,7 @@ No Manual, use o seletor de cada parte para trocar o instrumento, o controle des
 - Para uma banda, um Worker usa janelas longas para o baixo, médias para a melodia e curtas para transientes, com estimativa de andamento. A harmonia procura tríades maiores e menores a partir das classes de altura e do baixo. As partes são estimativas para ressíntese. Não são os canais de áudio originais. Instrumentos sobrepostos, acordes complexos, ruído e síncopes podem produzir erros. Partes sem evidência suficiente ficam vazias.
 - Para bateria, HandMusic, Chiptune, Handpan, Omnichord e Kaossilator usam kits dos próprios motores. Nas demais famílias, envelopes curtos, filtragem e ruído transformam três sons da família em percussão. Se HandMusic for o único instrumento, as notas usam ressonâncias afinadas excitadas por estalos, batidas no peito e palmas do próprio banco.
 - O sampler transpõe uma nota de referência por timbre. Há mudanças de duração e cor nas extremidades da faixa. Efeitos e percussões podem ter altura fixa. Os sons são modelos e amostras dos motores Composer. O arranjo automático não reproduz todas as funções de cada aparelho físico. O WAV do arranjo é estéreo PCM de 16 bits a 44,1 kHz com normalização de pico. O efeito 8-bit quantiza a amplitude antes da mixagem final.
-- Há 1.230 sons selecionáveis e 18 articulações adicionais para uso automático. Veja os [créditos](https://pedbip.github.io/mouth-percution/credits.html).
+- Há 1.246 sons selecionáveis e 18 articulações adicionais para uso automático. Veja os [créditos](https://pedbip.github.io/mouth-percution/credits.html).
 
 | Biblioteca | Sons |
 | --- | ---: |
@@ -89,6 +96,7 @@ No Manual, use o seletor de cada parte para trocar o instrumento, o controle des
 | Theremin | 32 |
 | Omnichord | 29 |
 | Seaboard | 20 |
+| Otamatone | 16 |
 | Handpan | 13 |
 | Stylophone | 10 |
 
@@ -105,11 +113,11 @@ npm run test:browser
 
 Os testes usam sinais de calibração sintéticos, uma mistura conhecida codificada em MP3 e o microfone virtual do Chromium. O teste do navegador separa um MP3 estéreo de vogais sintéticas, exporta a voz e as partes da banda, compara os timbres combinados e verifica energia em 1.760 Hz no WAV do assobio. Para verificar a publicação defina a variável de ambiente TEST_URL com a URL completa, incluindo a barra final.
 
-Os MP3 do banco já estão incluídos. A reconstrução opcional com `python tools/bank.py` e `python tools/articulations.py` utiliza as instalações locais dos nove Composer em diretórios irmãos, com seus ambientes Python preparados, além do Node.js. Confira os nomes das pastas em `tools/bank.py` e `tools/chips.cjs`. Nenhuma gravação pessoal é necessária.
+Os MP3 do banco já estão incluídos. A reconstrução opcional com `python tools/bank.py` e `python tools/articulations.py` utiliza as instalações locais dos dez Composer em diretórios irmãos, com seus ambientes Python preparados, além do Node.js. Confira os nomes das pastas em `tools/bank.py` e `tools/chips.cjs`. Nenhuma gravação pessoal é necessária.
 
 ## Treino e avaliação
 
-Cinco redes neurais pequenas, com duas camadas ocultas cada, rodam no navegador com os pesos de `docs/weights.js`. O treino supervisionado usa 1.008.000 exemplos sintéticos. O gerador simula frases em maior e menor, notas de passagem, desvios de afinação, variações de intensidade, ruído e erros de tempo de cada detector. A rede de ritmo aprende a escolher entre seis tipos de acompanhamento projetados para o app. A síntese continua usando os instrumentos Composer. Nenhum arquivo enviado pelo usuário entra no treino.
+Seis redes neurais pequenas, com duas camadas ocultas cada, rodam no navegador com os pesos de `docs/weights.js`. O treino supervisionado usa 1.088.000 exemplos sintéticos. O gerador simula frases em maior e menor, notas de passagem, desvios de afinação, variações de intensidade, ruído e erros de tempo de cada detector. A rede de ritmo aprende a escolher entre seis tipos de acompanhamento projetados para o app. A síntese continua usando os instrumentos Composer. Nenhum arquivo enviado pelo usuário entra no treino.
 
 | Tarefa | Exemplos de treino | Teste sintético com mais ruído | Acerto |
 | --- | ---: | ---: | ---: |
@@ -118,6 +126,7 @@ Cinco redes neurais pequenas, com duas camadas ocultas cada, rodam no navegador 
 | Escolher o tipo de acompanhamento | 96.000 | 9.600 | 74,3% |
 | Distinguir ataques coincidentes e deslocados | 192.000 | 19.200 | 88,5% |
 | Distinguir eventos musicais e artefatos simulados | 160.000 | 16.000 | 94,8% |
+| Escolher o gesto da nota no Otamatone | 80.000 | 8.000 | 90,4% |
 
 Os pesos são escolhidos pela perda de validação. As métricas em `tools/metrics.json` usam exemplos separados do treino e da validação. Medem coincidência com as classes do simulador. Uma frase pode admitir várias harmonizações e esses números não medem qualidade estética ou precisão em gravações reais.
 

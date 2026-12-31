@@ -5,7 +5,7 @@ base = Path(__file__).resolve().parents[1]
 work = base / ".tmp"
 work.mkdir(exist_ok=True)
 folders = dict(pan="Handpan", omni="Omnichord", sea="Seaboard", sty="Stylophone",
-               air="Theremin", live="LivenAmbient", body="HandMusic", xy="Kaossilator", chip="HandMusic")
+               air="Theremin", live="LivenAmbient", body="HandMusic", xy="Kaossilator", chip="HandMusic", ota="Otamatone")
 if __name__ == "__main__" and len(sys.argv)==1:
     result = {}
     for f, folder in folders.items():
@@ -62,6 +62,22 @@ if key=="sty":
         n=LOW.get(name,53)+7
         args=next(recipe({"voices":{name:{"low":n,"high":n}}}))
         add(name,generate(*args),SR,n)
+if key=="ota":
+    from engine import render
+    from score import validate, TONES
+    labels=["Clássico Deluxe","Clássico v1","Veludo","Nasal","Bala","Basso",
+            "Junco","Rádio","Sopro","Pato","Lata","Coral","Pulso"]
+    patches=[(tone,label,60,"mid",.48) for tone,label in zip(TONES,labels,strict=True)]
+    patches.extend([("classic","Deluxe grave",40,"low",.48),
+                    ("classic","Deluxe agudo",84,"high",.48),
+                    ("classic","Deluxe · uá",60,"mid",[[0,.1],[.085,.95],[.31,.48]])])
+    for tone,label,root,register,mouth in patches:
+        pitch=root-{"low":-12,"mid":0,"high":12}[register]
+        s=dict(tone=tone,register=register,room=0,tail=0,bpm=60,mouth=mouth,
+               phrases=[[0,pitch,1.8,.8]])
+        add(label,render(validate(s)[1],s,44100)[0],44100,root)
+    import shutil
+    shutil.copyfile(src/"assets/samples/CREDIT.txt",base/"docs/otamatone-CREDIT.txt")
 if key=="air":
     from engine import render
     from score import validate, TONES

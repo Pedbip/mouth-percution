@@ -3,31 +3,31 @@ export const parts = [
     'voice',
     'Voz',
     '#ff92cb',
-    ['sea', 'air', 'sty', 'omni', 'chip', 'live', 'xy', 'pan'],
+    ['ota', 'sea', 'air', 'sty', 'omni', 'chip', 'live', 'xy', 'pan'],
   ],
   [
     'melody',
     'Melodia',
     '#ff895e',
-    ['pan', 'air', 'xy', 'chip', 'sty', 'sea', 'omni', 'live'],
+    ['ota', 'pan', 'air', 'xy', 'chip', 'sty', 'sea', 'omni', 'live'],
   ],
   [
     'bass',
     'Baixo',
     '#72d7c4',
-    ['sty', 'sea', 'chip', 'xy', 'live', 'omni', 'pan', 'air'],
+    ['sty', 'sea', 'chip', 'xy', 'live', 'omni', 'pan', 'air', 'ota'],
   ],
   [
     'chords',
     'Acordes',
     '#c0a1ff',
-    ['omni', 'live', 'sea', 'pan', 'xy', 'chip', 'sty', 'air'],
+    ['omni', 'live', 'sea', 'pan', 'xy', 'chip', 'sty', 'air', 'ota'],
   ],
   [
     'drums',
     'Bateria',
     '#f9c36d',
-    ['body', 'chip', 'omni', 'xy', 'pan', 'sty', 'sea', 'live', 'air'],
+    ['body', 'chip', 'omni', 'xy', 'pan', 'sty', 'sea', 'live', 'air', 'ota'],
   ],
 ]
 export const kitParts = [
@@ -60,7 +60,11 @@ export function routeParts(layers, available, overrides = {}) {
     const candidates = (key === 'drums' ? layers : pool).slice()
     const rank = (l) =>
       (used.has(l.id) ? 12 : 0) +
-      (key === 'drums' && l.hit ? -20 : (prefs.indexOf(l.id) + 10) % 10)
+      (key === 'drums' && l.hit
+        ? -20
+        : prefs.indexOf(l.id) < 0
+          ? prefs.length
+          : prefs.indexOf(l.id))
     candidates.sort((a, b) => rank(a) - rank(b))
     if (!candidates.length) continue
     result[key] = [candidates[0]]

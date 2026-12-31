@@ -1,3 +1,4 @@
+import { express } from './otamatone.js'
 import { weight } from './routes.js'
 import { clamp, harmonyInterval } from './dsp.js'
 const cache = new Map()
@@ -12,8 +13,13 @@ export async function loadSample(ctx, key, [name, root, hit]) {
         // Crossfade the loop into the preceding part of the sustain.
         const data = buf.getChannelData(0),
           sr = buf.sampleRate
-        const end = Math.floor(data.length * 0.72),
-          start = Math.floor(data.length * 0.32)
+        const start = Math.floor(data.length * 0.32)
+        let end = Math.floor(data.length * 0.72)
+        if (key.startsWith('ota')) {
+          // The Otamatone sustains a stable, phase-coherent harmonic series.
+          const period = sr / (440 * 2 ** ((root - 69) / 12))
+          end = start + Math.round(Math.round((end - start) / period) * period)
+        }
         const n = Math.min(start, Math.round(0.04 * sr))
         if (!hit)
           for (let i = 0; i < n; i++) {
@@ -176,13 +182,40 @@ export function trigger(bus, layers, e, time, duration) {
       }[e.part] *
       (e.gain ?? 1) *
       (layers.vocal?.duck && e.part === 'melody' ? 0.35 : 1)
+    // Only the Otamatone rolls the chord. A paired keyboard still plays it together.
+    const arpeggio =
+      e.part === 'chords' &&
+      notes.length > 1 &&
+      group.some((l) => l.id === 'ota')
+    if (arpeggio) {
+      const step = duration / notes.length
+      for (const l of group)
+        if (l.id === 'ota') {
+          for (const [i, m] of notes.entries())
+            trigger(
+              bus,
+              [l],
+              {
+                m,
+                v: (e.v * volume * 1.35) / Math.sqrt(group.length),
+                section: 'chords',
+                full: e.full,
+              },
+              time + i * step,
+              step * 0.86,
+            )
+        }
+    }
+    const together = arpeggio ? group.filter((l) => l.id !== 'ota') : group
+    if (!together.length) return
     for (const m of notes)
       trigger(
         bus,
-        group,
+        together,
         {
           m,
-          v: e.v * volume,
+          ota: e.ota,
+          v: e.v * volume * Math.sqrt(together.length / group.length),
           kind: e.kind,
           section: e.part,
           held: e.d,
@@ -281,17 +314,21 @@ export function trigger(bus, layers, e, time, duration) {
       src.loopStart = s.start
       src.loopEnd = s.end
     }
-    src.connect(envelope)
+    if (id === 'ota' && e.ota && duration > 0)
+      express(src, envelope, e, start, duration)
+    else src.connect(envelope)
     src.start(start, e.section ? s.offset || 0 : 0)
     if (s.hit) continue
     const release =
-      e.section === 'bass'
-        ? 0.018
-        : e.section === 'chords'
-          ? 0.04
-          : id === 'pan' || id === 'omni'
-            ? 0.09
-            : 0.032
+      id === 'ota'
+        ? 0.008
+        : e.section === 'bass'
+          ? 0.018
+          : e.section === 'chords'
+            ? 0.04
+            : id === 'pan' || id === 'omni'
+              ? 0.09
+              : 0.032
     function stop(t) {
       t = Math.max(t, start + attack)
       env.setTargetAtTime(0.00001, t, release)

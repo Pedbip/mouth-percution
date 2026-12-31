@@ -1,0 +1,11 @@
+OtamatoneDeluxe.wav — Veery-P, 31 January 2026
+https://commons.wikimedia.org/wiki/File:OtamatoneDeluxe.wav
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+Otamatone Composer uses only the low, middle and high test sweeps.
+Extracted 0.16–5.28, 7.91–13.62 and 16.65–21.68 seconds and converted to FLAC.
+The classic voice uses pitch tracking, harmonic analysis, phase alignment,
+interpolation, level adjustment and synthesized mouth modulation.
+The source recording and these sample adaptations are shared under CC BY 4.0.
+No endorsement by the recordist is implied.

@@ -1,3 +1,4 @@
+import { articulate } from './otamatone.js'
 import { inspect } from './inspect.js'
 import { revise } from './review.js'
 import { composeSong, inferSong } from './song.js'
@@ -39,6 +40,7 @@ const instruments = [
   ['chip', 'Chiptune', 454, 0.15],
   ['live', 'LIVEN Ø', 0, 0.5],
   ['xy', 'Kaossilator', 0, -0.5],
+  ['ota', 'Otamatone', 0, -0.08],
   ['body', 'HandMusic', 0, 0.1],
 ].map(([id, name, index, pan]) => ({ id, name, index, pan }))
 let catalog,
@@ -148,6 +150,11 @@ function selection(all = false) {
     : list
 }
 function updateMixer() {
+  articulate(
+    events,
+    opts().bpm,
+    chosen.has('ota') && (opts().mode !== 'mix' || $('review').value !== 'off'),
+  )
   mixer(
     events,
     selection(),
@@ -477,7 +484,7 @@ async function monitorLayers() {
   const list = await layers()
   if (!isSong()) return list
   const tonal = list.filter((l) => !l.hit)
-  return [tonal[0] || list[0]]
+  return [tonal.find((l) => l.id === 'ota') || tonal[0] || list[0]]
 }
 async function layers() {
   return Promise.all(
@@ -1354,13 +1361,14 @@ async function boot() {
   busy = true
   bind()
   enable()
-  catalog = await (await fetch('./catalog.json')).json()
+  catalog = await (await fetch('./catalog.json?v=170')).json()
   buildCards()
   showChoices(false)
   buildPresets(instruments, choosePreset)
   choosePreset(0)
   $('catalogInfo').textContent =
-    '9 bibliotecas · ' +
+    instruments.length +
+    ' bibliotecas · ' +
     Object.values(catalog).flat().length.toLocaleString('pt-BR') +
     ' sons'
   file = exercise()

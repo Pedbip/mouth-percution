@@ -123,8 +123,8 @@ test('live tracker resists an isolated octave jump and releases in silence', () 
 test('all listed timbres have a unique nonempty sample', async () => {
   const { readFile, stat } = await import('node:fs/promises')
   const catalog = JSON.parse(await readFile('docs/catalog.json'))
-  assert.equal(Object.keys(catalog).length, 9)
-  assert.equal(Object.values(catalog).flat().length, 1230)
+  assert.equal(Object.keys(catalog).length, 10)
+  assert.equal(Object.values(catalog).flat().length, 1246)
   for (const [k, entries] of Object.entries(catalog))
     for (const i in entries) {
       assert.ok((await stat('docs/bank/' + k + i + '.mp3')).size > 500)

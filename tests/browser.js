@@ -124,6 +124,19 @@ try {
   await click('pickStyles')
   await click('preset0')
   await save('studio')
+  await click('preset6')
+  assert.match(await p.textContent('#lane-melody'), /Otamatone/)
+  assert.match(await p.textContent('#lane-chords'), /Omnichord/)
+  assert.match(await p.textContent('#lane-drums'), /HandMusic/)
+  await save('pocket')
+  await p.click('#lane-melody .hear')
+  await p.waitForSelector('#detailRows .soundRow:nth-child(2)')
+  assert.match(await p.textContent('#detailRows'), /Otamatone/)
+  assert.match(
+    await p.textContent('#detailRows'),
+    /nota limpa|boca abrindo|vibrato|deslize/,
+  )
+  await click('detailClose')
   await click('pickInstruments')
   const requests = []
   p.on('request', (r) => {
@@ -134,6 +147,7 @@ try {
     'pan',
     'sea',
     'air',
+    'ota',
     'chip',
     'xy',
     'live',
@@ -161,6 +175,16 @@ try {
       await click('play')
     }
   }
+  await click('ota')
+  await click('manual')
+  assert.equal(await p.locator('#ota + select option').count(), 17)
+  await p.selectOption('#ota + select', '9')
+  assert.match(
+    await p.locator('#lane-melody select').first().getAttribute('title'),
+    /Pato/,
+  )
+  await save('ota-fixed')
+  await click('auto')
   await click('omni')
   await click('combine')
   await click('sty')
@@ -296,7 +320,7 @@ try {
   await click('detect')
   await click('harmony')
   await p.selectOption('#fx', 'chip')
-  assert.equal(await p.textContent('#active'), '9 ativos')
+  assert.equal(await p.textContent('#active'), '10 ativos')
   async function save(name) {
     const download = p.waitForEvent('download')
     await click('save')
