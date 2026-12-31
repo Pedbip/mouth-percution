@@ -1254,3 +1254,48 @@ body:not(.byInstrument) #wholeHint,
     font-size: 12px;
   }
 }
+
+#songTools label[hidden] {
+  display: none;
+}
+#remake {
+  color: #d1beff;
+  border-color: #604489;
+  background: #332745;
+  height: 36px;
+}
+#remake[aria-pressed='true'] {
+  background: #523b77;
+}
+@media (max-width: 720px) {
+  #remake:not([hidden]) {
+    order: 2;
+    width: 100%;
+  }
+}
+
+#learner:not([hidden]),
+#learner label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+#learner:not([hidden]) {
+  margin: 0 0 14px;
+}
+#learner label {
+  color: #d0bdff;
+  font-size: 14px;
+  font-weight: 700;
+}
+#learner select {
+  width: 144px;
+  font-size: 13px;
+  margin: 0;
+  height: 34px;
+}
+#learner small {
+  color: var(--sub);
+  font-size: 12px;
+}

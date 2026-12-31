@@ -1,3 +1,4 @@
+import { revise } from './review.js'
 import { composeSong, inferSong } from './song.js'
 import { presets, buildPresets, mixer, resetMix, routing } from './panel.js'
 import { intensity } from './routes.js'
@@ -109,7 +110,7 @@ function pickFamilies(ids) {
   presets.forEach((_, i) => press('preset' + i, false))
   if (clearFx) $('fx').value = 'clean'
   resetMix()
-  if (isSong() && data && !live) {
+  if (composing() && data && !live) {
     drawSelection()
     arrangeNow()
   } else changeSound()
@@ -118,11 +119,12 @@ function pickFamilies(ids) {
 let songDuration = 0,
   variation = 0
 const isSong = () => opts().mode === 'song'
+const composing = () => isSong() || !!split?.remake
 const duration = () =>
   !pressed('original') && songDuration ? songDuration : file?.duration || 0
 function songDefaults() {
-  const guessed = inferSong(data)
-  $('bpm').value = guessed.bpm
+  const guessed = inferSong(split?.remake ? data.voice : data)
+  $('bpm').value = split?.remake && data.bpm ? data.bpm : guessed.bpm
   $('scale').value = guessed.scale
   $('key').value = guessed.key
   $('grid').value = 58
@@ -181,6 +183,9 @@ let split = null,
   splitting = false
 function voiceControls() {
   $('separation').hidden = opts().mode !== 'mix' || !data?.bass || !!live
+  $('learner').hidden =
+    opts().mode !== 'mix' || !data?.bass || !!live || !!split?.remake
+  $('review').disabled = busy
   $('separate').disabled = busy && !splitting
   $('separate').textContent = splitting
     ? 'Cancelar'
@@ -189,17 +194,49 @@ function voiceControls() {
       : 'Separar voz'
   $('voiceMode').hidden = !split
   $('voiceMode').disabled = busy
+  $('remake').disabled = busy
+  $('remake').hidden =
+    !split || !events.some((e) => e.part === 'voice' && !e.audioOnly)
+  press('remake', !!split?.remake)
+  $('remake').textContent = split?.remake ? 'Voltar à banda' : 'Recriar banda'
   if (splitting) return
   const notes = events.some((e) => e.part === 'voice' && !e.audioOnly)
   for (const option of $('voiceMode').options)
     option.disabled = !notes && ['both', 'notes'].includes(option.value)
-  $('voiceInfo').textContent = !split
-    ? 'Separe o canto da melodia instrumental. Download inicial de 51 MB.'
-    : split.weak
-      ? 'Voz pouco definida. Pode haver instrumentos nesta faixa.'
-      : !notes
-        ? 'Sem notas estáveis. Ouça o áudio separado.'
-        : 'Escolha como ouvir o canto. A melodia vem do acompanhamento.'
+  $('voiceInfo').textContent = split?.remake
+    ? 'Novo acompanhamento criado a partir do canto.'
+    : !split
+      ? 'Separe o canto da melodia instrumental. Download inicial de 51 MB.'
+      : split.weak
+        ? 'Voz pouco definida. Pode haver instrumentos nesta faixa.'
+        : !notes
+          ? 'Sem notas estáveis. Ouça o áudio separado.'
+          : 'Escolha como ouvir o canto. A melodia vem do acompanhamento.'
+}
+function restoreSettings() {
+  if (!split?.remake) return
+  for (const [id, value] of Object.entries(split.remake)) $(id).value = value
+  slider($('grid'))
+  split.remake = null
+  variation = 0
+}
+function remakeBand() {
+  pause()
+  compare(false)
+  if (split.remake) restoreSettings()
+  else {
+    split.remake = Object.fromEntries(
+      ['grid', 'key', 'scale', 'bpm', 'voiceMode'].map((id) => [
+        id,
+        $(id).value,
+      ]),
+    )
+    songDefaults()
+    if ($('voiceMode').value === 'off') $('voiceMode').value = 'notes'
+  }
+  arrangeNow()
+  position = Math.max(0, (events[0]?.t || 0) - 0.1)
+  play()
 }
 function separateVoice() {
   if (splitting) {
@@ -215,7 +252,9 @@ function separateVoice() {
   pause()
   compare(false)
   if (split) {
+    restoreSettings()
     data = split.initial
+    if (pressed('auto')) $('bpm').value = data.bpm || 100
     split = null
     arrangeNow()
     return
@@ -240,6 +279,7 @@ function separateVoice() {
       const weak = msg.strength < 0.065
       split = { initial: data, buffer, weak }
       data = msg.result
+      if (pressed('auto') && data.bpm) $('bpm').value = data.bpm
       const notes = arrange(data, opts()).some(
         (e) => e.part === 'voice' && !e.audioOnly,
       )
@@ -272,8 +312,7 @@ function separateVoice() {
 function guidance() {
   const mode = opts().mode
   let hint = ''
-  $('songTools').hidden = !isSong() || !events.length || !!live
-  if (isSong()) {
+  if (composing()) {
     if (live)
       hint =
         'Cante a melodia com pequenas pausas. Ao terminar, toque em Gerar música.'
@@ -289,7 +328,7 @@ function guidance() {
         }[o.scale] +
         ' · ' +
         o.bpm +
-        ' BPM · Versão ' +
+        ' BPM · Arranjo neural · Versão ' +
         (variation + 1)
     } else if (data)
       hint =
@@ -305,8 +344,8 @@ function guidance() {
       'Quanto mais forte o som, mais aguda a nota. Você não precisa forçar a voz.'
   else if (mode === 'mix' && data?.bass)
     hint =
-      'Partes estimadas' +
-      (data.bpm ? ' · ' + data.bpm + ' BPM' : '') +
+      'Orquestração neural' +
+      (data.bpm ? ' · ' + opts().bpm + ' BPM' : '') +
       (pressed('auto')
         ? ' · Abra o Manual para ajustar cada parte.'
         : ' · Combine dois aparelhos por parte. M silencia e S toca em solo.')
@@ -326,7 +365,7 @@ function choosePreset(index) {
   $('fx').value = fx
   press('harmony', false)
   resetMix()
-  if (isSong() && data && !live) {
+  if (composing() && data && !live) {
     drawSelection()
     arrangeNow()
   } else changeSound()
@@ -338,11 +377,11 @@ function automatic(on) {
   if (on) {
     solo = false
     $('tune').value = 100
-    $('grid').value = 25
+    $('grid').value = opts().mode === 'mix' ? 90 : 25
     $('scale').value = opts().mode === 'mix' ? 'chrom' : 'major'
     $('key').value = 0
     $('bpm').value = data?.bpm || 100
-    if (isSong() && data && !live) songDefaults()
+    if (composing() && data && !live) songDefaults()
     slider($('tune'))
     slider($('grid'))
     if (preset !== null) choosePreset(preset)
@@ -366,6 +405,7 @@ async function bandLayers() {
     Object.entries(groups).map(async ([role, list]) => {
       groups[role] = await Promise.all(
         list.map(async (l) => {
+          const color = l.contrast && (await load(l.contrast))
           if (l.hits) {
             const kit = Object.fromEntries(
               await Promise.all(
@@ -375,14 +415,14 @@ async function bandLayers() {
                 ]),
               ),
             )
-            return { ...l, kit, sample: kit.kick }
+            return { ...l, kit, color, sample: kit.kick }
           }
           const [sample, alternate, strum] = await Promise.all([
             load(l.voice),
             l.sustain && load(l.sustain),
             l.sweep && load(l.sweep),
           ])
-          return { ...l, sample, alternate, strum }
+          return { ...l, sample, color, alternate, strum }
         }),
       )
     }),
@@ -553,7 +593,8 @@ function enable() {
     'restart',
   ])
     $(id).disabled = locked
-  $('songTools').hidden = !isSong() || !events.length || capturing
+  $('songTools').hidden = !composing() || !events.length || capturing
+  $('withVoice').parentElement.hidden = !isSong()
   $('vary').disabled = locked
   $('withVoice').disabled = locked
   $('harmony').disabled =
@@ -715,28 +756,58 @@ function compare(original) {
 }
 function arrangeNow() {
   if (!data || live || worker) return
-  if (isSong()) {
-    const song = composeSong(data, opts(), variation)
+  const extended = songDuration
+  if (composing()) {
+    const song = composeSong(
+      split?.remake ? data.voice : data,
+      opts(),
+      variation,
+    )
     events = song.events
+    if (split?.remake) {
+      if (!events.length) {
+        restoreSettings()
+        toast('Não encontrei uma frase vocal estável para recriar a banda.')
+        return arrangeNow()
+      }
+      for (const e of events) if (e.part === 'melody') e.part = 'voice'
+    }
     songDuration = song.duration
     position = Math.min(position, duration())
     overview()
   } else {
     songDuration = 0
     events = arrange(data, opts())
-    if (split) {
-      const mode = $('voiceMode').value
-      if (
-        !events.some((e) => e.part === 'voice' && !e.audioOnly) &&
-        ['notes', 'both'].includes(mode)
-      )
-        $('voiceMode').value = 'raw'
-      for (const e of events)
-        if (e.part === 'voice') {
-          e.off = mode === 'off'
-          e.raw = e.off || $('voiceMode').value === 'raw'
-        }
+    if (extended) {
+      position = Math.min(position, duration())
+      overview()
     }
+  }
+  if (split) {
+    const mode = $('voiceMode').value
+    if (
+      !events.some((e) => e.part === 'voice' && !e.audioOnly) &&
+      ['notes', 'both'].includes(mode)
+    )
+      $('voiceMode').value = 'raw'
+    for (const e of events)
+      if (e.part === 'voice') {
+        e.off = mode === 'off'
+        e.raw = e.off || $('voiceMode').value === 'raw'
+      }
+  }
+  if (opts().mode === 'mix' && !split?.remake) {
+    const count = events.length
+    events = revise(events, opts().bpm, $('review').value)
+    const removed = count - events.length
+    $('audit').textContent =
+      $('review').value === 'off'
+        ? 'Transcrição sem revisão.'
+        : removed
+          ? 'O Aprendiz filtrou ' +
+            removed +
+            ' ataques prováveis de vazamento ou repetição.'
+          : 'O Aprendiz revisou volumes, oitavas e timbres por trecho.'
   }
   guidance()
   updateMixer()
@@ -796,7 +867,7 @@ function analyze(autoplay = false) {
       return
     }
     data = msg.result
-    if (data.bpm) $('bpm').value = data.bpm
+    if (data.bpm || pressed('auto')) $('bpm').value = data.bpm || 100
     if (isSong()) songDefaults()
     else if (pressed('auto') && !data.bass) {
       const estimate = estimateKey(data.frames)
@@ -832,7 +903,11 @@ async function importFile(f) {
     file = decoded
     title = f.name
     $('mode').value = 'mix'
-    if (pressed('auto')) showChoices(true)
+    if (pressed('auto')) {
+      showChoices(true)
+      $('grid').value = 90
+      slider($('grid'))
+    }
     $('scale').value = 'chrom'
     analyze()
   } catch (e) {
@@ -1092,6 +1167,11 @@ function bind() {
         output.gain.value = +$('volume').value / 100
     }
   }
+  $('review').onchange = () => {
+    if (pressed('original')) compare(false)
+    arrangeNow()
+  }
+  $('remake').onclick = remakeBand
   $('separate').onclick = separateVoice
   $('voiceMode').onchange = () => {
     if (pressed('original')) compare(false)
@@ -1168,7 +1248,7 @@ function bind() {
     if (file) analyze()
   }
   $('detect').onclick = () => {
-    const result = estimateKey(data?.frames || [])
+    const result = estimateKey(data?.voice?.frames || data?.frames || [])
     if (!result)
       return toast('Cante pelo menos três notas diferentes para estimar o tom.')
     $('key').value = result.key
@@ -1198,7 +1278,7 @@ function bind() {
     $('grid').value = 25
     $('bpm').value = 100
     threshold = 0.006
-    if (isSong() && data && !live) songDefaults()
+    if (composing() && data && !live) songDefaults()
     slider($('tune'))
     slider($('grid'))
     arrangeNow()

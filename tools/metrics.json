@@ -1,0 +1,42 @@
+{
+  "harmony": {
+    "train": 320000,
+    "validation": 32000,
+    "test": 32000,
+    "epoch": 23,
+    "validation_accuracy": 0.59525,
+    "stress_accuracy": 0.52406
+  },
+  "chroma": {
+    "train": 240000,
+    "validation": 24000,
+    "test": 24000,
+    "epoch": 22,
+    "validation_accuracy": 0.96554,
+    "stress_accuracy": 0.95871
+  },
+  "groove": {
+    "train": 96000,
+    "validation": 9600,
+    "test": 9600,
+    "epoch": 15,
+    "validation_accuracy": 0.79563,
+    "stress_accuracy": 0.74344
+  },
+  "sync": {
+    "train": 192000,
+    "validation": 19200,
+    "test": 19200,
+    "epoch": 19,
+    "validation_accuracy": 0.90078,
+    "stress_accuracy": 0.88479
+  },
+  "review": {
+    "train": 160000,
+    "validation": 16000,
+    "test": 16000,
+    "epoch": 16,
+    "validation_accuracy": 0.97031,
+    "stress_accuracy": 0.94831
+  }
+}

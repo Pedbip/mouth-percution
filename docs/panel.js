@@ -191,6 +191,12 @@ export function mixer(
   for (const [key, name, color] of rows) {
     const list = events.filter((e) => e.track === key)
     if (key === 'voice' && !list.length) continue
+    if (
+      key === 'melody' &&
+      !list.length &&
+      events.some((e) => e.part === 'voice')
+    )
+      continue
     const raw = list[0]?.raw || list[0]?.audioOnly
     const off = list[0]?.off
     const voices = off

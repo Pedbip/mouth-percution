@@ -1,3 +1,4 @@
+import { synchronize, voiceChords } from './sync.js'
 import { intensity } from './routes.js'
 import { treble } from './spectrum.js'
 import { analyzeBand } from './band.js'
@@ -331,16 +332,6 @@ export function arrange(data, o) {
   const all = [...voice, ...lead, ...low, ...drums, ...chords].sort(
     (a, b) => a.t - b.t,
   )
-  if (o.grid && all.length) {
-    const unit = 15 / o.bpm,
-      origin = drums[0]?.t ?? all[0].t
-    for (const e of all)
-      if (!e.audioOnly)
-        e.t = Math.max(
-          0,
-          e.t +
-            o.grid * (Math.round((e.t - origin) / unit) * unit + origin - e.t),
-        )
-  }
-  return all
+  voiceChords(chords, voice.length && !voice[0].audioOnly ? voice : lead)
+  return synchronize(all, o)
 }

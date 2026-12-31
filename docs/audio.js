@@ -21,7 +21,39 @@ export async function loadSample(ctx, key, [name, root, hit]) {
             data[end - n + i] =
               data[end - n + i] * (1 - w) + data[start - n + i] * w
           }
-        return { buf, root, hit, start: start / sr, end: end / sr }
+        // Measured fundamentals of the Composer patches differ from their
+        // keyboard trigger notes. Correct the register before transposition.
+        const reference =
+          { xy41: 36, xy43: 36, xy47: 36, chip469: 72 }[key] ?? root
+        let offset = 0
+        if (!hit) {
+          const block = Math.max(1, Math.round(sr * 0.005))
+          const powers = []
+          for (
+            let j = 0;
+            j < Math.min(data.length - block, sr * 0.35);
+            j += block
+          ) {
+            let sum = 0
+            for (let k = j; k < j + block; k++) sum += data[k] ** 2
+            powers.push(sum)
+          }
+          const threshold = Math.max(...powers) * 0.09
+          const first = powers.findIndex((p) => p >= threshold)
+          offset = Math.min(
+            (start / sr) * 0.9,
+            0.16,
+            Math.max(0, ((first - 1) * block) / sr),
+          )
+        }
+        return {
+          buf,
+          root: reference,
+          hit,
+          offset,
+          start: start / sr,
+          end: end / sr,
+        }
       })(),
     )
   try {
@@ -148,7 +180,14 @@ export function trigger(bus, layers, e, time, duration) {
       trigger(
         bus,
         group,
-        { m, v: e.v * volume, kind: e.kind, section: e.part, held: e.d },
+        {
+          m,
+          v: e.v * volume,
+          kind: e.kind,
+          section: e.part,
+          held: e.d,
+          full: e.full,
+        },
         time,
         duration,
       )
@@ -186,6 +225,7 @@ export function trigger(bus, layers, e, time, duration) {
     const norm = base * (l.level ?? 1)
     const { id } = l,
       s =
+        (e.full && (!e.kind || e.kind === 'hat') && l.color) ||
         l.kit?.[e.kind] ||
         (l.alternate && e.held >= l.boundary ? l.alternate : l.sample),
       src = ctx.createBufferSource()
@@ -242,9 +282,16 @@ export function trigger(bus, layers, e, time, duration) {
       src.loopEnd = s.end
     }
     src.connect(envelope)
-    src.start(start)
+    src.start(start, e.section ? s.offset || 0 : 0)
     if (s.hit) continue
-    const release = id === 'pan' || id === 'omni' ? 0.09 : 0.032
+    const release =
+      e.section === 'bass'
+        ? 0.018
+        : e.section === 'chords'
+          ? 0.04
+          : id === 'pan' || id === 'omni'
+            ? 0.09
+            : 0.032
     function stop(t) {
       t = Math.max(t, start + attack)
       env.setTargetAtTime(0.00001, t, release)

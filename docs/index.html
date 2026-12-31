@@ -126,6 +126,18 @@
           <button class="mini" id="vary">Outra versão</button>
         </div>
       </div>
+      <div id="learner" hidden>
+        <label
+          >Aprendiz
+          <select id="review" aria-label="Revisão do Aprendiz">
+            <option value="balanced">Equilibrado</option>
+            <option value="faithful">Mais fiel</option>
+            <option value="clean">Mais limpo</option>
+            <option value="off">Sem revisão</option>
+          </select>
+        </label>
+        <small id="audit" aria-live="polite"></small>
+      </div>
       <section id="separation" hidden aria-label="Separação de voz">
         <div>
           <strong>Voz</strong><small id="voiceInfo" aria-live="polite"></small>
@@ -136,6 +148,9 @@
           <option value="both">Voz + instrumentos</option>
           <option value="off">Sem voz</option>
         </select>
+        <button id="remake" hidden class="mini" aria-pressed="false">
+          Recriar banda
+        </button>
         <button id="separate" class="mini">Separar voz</button>
       </section>
       <div id="choose" class="heading">
@@ -241,7 +256,9 @@
         Canto → música em Entrada.
       </p>
       <p>
-        Use <strong>Outra versão</strong> para variar o acompanhamento. Marque
+        O arranjo neural escolhe acordes e ritmos a partir das notas, dos
+        acentos e das pausas do canto. Use <strong>Outra versão</strong> para
+        variar o acompanhamento. Marque
         <strong>Incluir voz original</strong> para misturar a gravação sem
         correção com os instrumentos. Essa escolha vale também para o WAV do
         arranjo. No Manual, ajuste a tonalidade ou o andamento. Para tocar só o
@@ -266,9 +283,18 @@
         volume, silenciar (M) e ouvir isoladamente (S).
       </p>
       <p>
-        Em <strong>Separar voz</strong>, a análise separa o canto e recalcula a
+        Em <strong>Aprendiz</strong>, compare a transcrição sem revisão com
+        versões que reduzem possíveis vazamentos, ataques repetidos e saltos de
+        oitava. O modo Mais fiel preserva mais detalhes e o Mais limpo deixa
+        mais espaço para a voz. Você pode fixar timbres no Manual. No MP3, a
+        orquestração aproxima os ataques dos instrumentos da pulsação local.
+        Ajuste o ritmo no Manual para mudar a intensidade da correção. Em
+        <strong>Separar voz</strong>, a análise separa o canto e recalcula a
         banda sobre o acompanhamento. Pode sobrar som de instrumentos na voz e
-        vice-versa. Escolha <strong>Instrumentos</strong> para tocar as notas
+        vice-versa. Com notas vocais detectadas,
+        <strong>Recriar banda</strong> compõe outra base para a voz. Use
+        <strong>Voltar à banda</strong> para recuperar o acompanhamento estimado
+        do arquivo. Escolha <strong>Instrumentos</strong> para tocar as notas
         cantadas ou <strong>Voz + instrumentos</strong> para manter o canto
         junto. No Manual, use <strong>+ 2º aparelho</strong> na própria parte e
         ajuste o equilíbrio da dupla. Use <strong>Detalhar bateria</strong> para

@@ -4,6 +4,18 @@
 
 Transforme canto, assobio, percussão vocal ou um MP3 em notas tocadas pelos instrumentos da coleção Composer. O navegador faz a análise, toca o retorno e exporta WAV. Não envia o áudio para um servidor. Ao trocar de arquivo ou fechar a aba, a sessão é descartada.
 
+## Orquestração neural
+
+Ao importar um MP3, o app estima a pulsação local, compara os ataques de bateria, baixo, voz, acordes e melodia e corrige os desencontros mais prováveis. Ajusta também as durações para evitar notas graves sobrepostas, compensa o tempo de ataque das amostras e escolhe inversões de acordes que abrem espaço para a melodia. O **Ajuste de ritmo** começa em 90% no Automático para MP3. No Manual, reduza-o para conservar mais das diferenças de tempo do original.
+
+Em **Canto → música**, a banda usa a linha cantada para escolher acordes, movimento do baixo, intensidade e ritmo. Com um MP3, toque em **Separar voz** e depois em **Recriar banda** para substituir o acompanhamento estimado por uma nova composição a partir do canto. **Outra versão** varia a base. **Voltar à banda** recupera a análise do arquivo.
+
+### Como o Aprendiz revisa os arranjos
+
+A revisão compara três intensidades de edição em cada trecho de até oito tempos. A rede estima a confiabilidade dos ataques por duração, intensidade, concentração de notas, salto e retorno de oitava, sobreposição vocal, proximidade da pulsação e repetições. A avaliação penaliza tanto o excesso de notas suspeitas quanto a perda de notas da frase. O canto tem proteção contra cortes. As opções **Mais fiel**, **Equilibrado** e **Mais limpo** mudam o peso dessas penalidades. **Sem revisão** permite comparar a transcrição antes dessa etapa. A análise recomeça da transcrição a cada troca.
+
+O arquivo `docs/profiles.js` reúne medições dos 1.230 sons do catálogo. Para atualizar, use `python tools/profiles.py` com NumPy e SoundFile. O app compara ataque, sustentação, brilho, energia na fundamental e duração dentro das famílias escolhidas. Pode trocar o timbre nos trechos fortes, respeitando as escolhas fixas no Manual. Os sons web são amostras e articulações da biblioteca. Nem todos os controles e modelos físicos dos sintetizadores originais estão emulados.
+
 ## Separe o canto da banda
 
 1. Importe o arquivo e toque em **Separar voz**. Na primeira vez, o navegador baixa cerca de 51 MB para o processamento local. Você pode cancelar a separação ou desfazê-la para recuperar a análise rápida.
@@ -88,3 +100,21 @@ npm run test:browser
 Os testes usam sinais de calibração sintéticos, uma mistura conhecida codificada em MP3 e o microfone virtual do Chromium. O teste do navegador separa um MP3 estéreo de vogais sintéticas, exporta a voz e as partes da banda, compara os timbres combinados e verifica energia em 1.760 Hz no WAV do assobio. Para verificar a publicação defina a variável de ambiente TEST_URL com a URL completa, incluindo a barra final.
 
 Os MP3 do banco já estão incluídos. A reconstrução opcional com `python tools/bank.py` e `python tools/articulations.py` utiliza as instalações locais dos nove Composer em diretórios irmãos, com seus ambientes Python preparados, além do Node.js. Confira os nomes das pastas em `tools/bank.py` e `tools/chips.cjs`. Nenhuma gravação pessoal é necessária.
+
+## Treino e avaliação
+
+Cinco redes neurais pequenas, com duas camadas ocultas cada, rodam no navegador com os pesos de `docs/weights.js`. O treino supervisionado usa 1.008.000 exemplos sintéticos. O gerador simula frases em maior e menor, notas de passagem, desvios de afinação, variações de intensidade, ruído e erros de tempo de cada detector. A rede de ritmo aprende a escolher entre seis tipos de acompanhamento projetados para o app. A síntese continua usando os instrumentos Composer. Nenhum arquivo enviado pelo usuário entra no treino.
+
+| Tarefa | Exemplos de treino | Teste sintético com mais ruído | Acerto |
+| --- | ---: | ---: | ---: |
+| Escolher o grau do acorde pelo canto e contexto | 320.000 | 32.000 | 52,4% |
+| Identificar a tríade pela distribuição de alturas e pelo baixo | 240.000 | 24.000 | 95,9% |
+| Escolher o tipo de acompanhamento | 96.000 | 9.600 | 74,3% |
+| Distinguir ataques coincidentes e deslocados | 192.000 | 19.200 | 88,5% |
+| Distinguir eventos musicais e artefatos simulados | 160.000 | 16.000 | 94,8% |
+
+Os pesos são escolhidos pela perda de validação. As métricas em `tools/metrics.json` usam exemplos separados do treino e da validação. Medem coincidência com as classes do simulador. Uma frase pode admitir várias harmonizações e esses números não medem qualidade estética ou precisão em gravações reais.
+
+- Para reproduzir o treino, use Python 3.12 com NumPy 2.5.5 e execute `python tools/train.py`. Os pesos e as métricas serão substituídos.
+- `node tools/benchmark.js` compara a harmonização completa com o algoritmo anterior em exercícios independentes dos geradores de treino. Em 16.080 decisões, o número de acordes iguais aos de referência passou de 8.624 para 9.246. Os choques de semitom na primeira nota caíram de 793 para 453.
+- `node --test tests/arranger.test.js` também mede erro temporal em ataques com andamento variável. No ensaio de 160 batidas, o erro absoluto médio passou de 14,5 ms na grade fixa de 25% para 3,0 ms no ajuste local de 90%. O teste compara as duas configurações completas, incluindo a intensidade de correção.

@@ -1,3 +1,4 @@
+import { predict } from './arranger.js'
 import { transform, peakBin } from './spectrum.js'
 
 const longFFT = transform(2048),
@@ -220,6 +221,10 @@ function chordTrack(rows, duration) {
     }
     const max = Math.max(...w)
     const quality = (n) => Math.sqrt(w[n % 12] / (max || 1))
+    const prior = predict('chroma', [
+      ...Array.from(w, (_, k) => quality(k)),
+      ...Array.from(bass, (b) => b / 18),
+    ])
     let best = null,
       score = 0
     for (const c of candidates) {
@@ -228,11 +233,15 @@ function chordTrack(rows, duration) {
         b = quality(r + d),
         f = quality(r + 7)
       const support = bass[r] / 18
-      if (b < 0.31 || f < 0.27 || (a < 0.25 && support < 0.4)) continue
+      const probability = prior[2 * r + (4 - d)]
+      const threshold = probability > 0.85 ? 0.23 : 0.31
+      if (b < threshold || f < threshold - 0.04 || (a < 0.25 && support < 0.4))
+        continue
       const strength =
         a +
         b +
         f +
+        0.72 * probability +
         0.8 * support +
         (current?.root === r && current.third === d ? 0.18 : 0)
       if (strength > score) {

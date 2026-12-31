@@ -1,3 +1,4 @@
+import { chordPriors, textures } from './arranger.js'
 import { arrangeLine, clamp, estimateKey } from './dsp.js'
 
 const pc = (n) => ((Math.round(n) % 12) + 12) % 12
@@ -93,12 +94,14 @@ function transition(a, b) {
 }
 // Find a chord path over the full phrase. Long and accented notes influence
 // the chord more than short passing tones. Backtrack to avoid greedy changes.
-function harmonize(blocks, o, variant) {
+export function harmonize(blocks, o, variant, learned = true) {
+  const priors = learned ? chordPriors(blocks, o) : null
   const candidates = triads(o.key, o.scale)
   const costs = []
   for (const [i, block] of blocks.entries()) {
     const row = candidates.map((c) => {
-      let value = 0
+      let value = 0,
+        dissonance = 0
       for (const e of block.notes) {
         const overlap = Math.min(end(e), block.end) - Math.max(e.t, block.t)
         const weight =
@@ -107,9 +110,17 @@ function harmonize(blocks, o, variant) {
           (e.t <= block.t + 0.09 ? 1.45 : 1)
         const degree = c.tones.indexOf(pc(e.m))
         const rub = c.tones.some((n) => [1, 11].includes(pc(e.m - n)))
+        if (degree < 0 && rub && e === block.notes[0] && overlap > 0.115)
+          dissonance = 4.5 * Math.min(1, overlap / 0.24)
         value +=
           weight * (degree === 0 ? 3.3 : degree > 0 ? 3 : rub ? -2.25 : -0.4)
       }
+      // Temper the learned prior so sustained notes still veto a dissonant choice.
+      if (priors && block.notes.length)
+        value =
+          0.55 * value +
+          0.95 * Math.log(0.014 + priors[i][c.degree]) -
+          dissonance
       if (c.degree === 0)
         value += i === 0 || i === blocks.length - 1 ? 0.77 : 0.09
       if (variant % 3 === 1 && c.third === 3) value += 0.29
@@ -196,6 +207,7 @@ export function composeSong(data, o, variant = 0) {
     blocks.push({ t, end: stop, notes, beat: i })
   }
   harmonize(blocks, o, variant)
+  const grooves = textures(blocks, o, variant)
   // Rotate the register and attack pattern while leaving the singer's line intact.
   let previous = [
     [55, 60, 64],
@@ -213,12 +225,19 @@ export function composeSong(data, o, variant = 0) {
       (!blocks[index - 1]?.notes.length || !blocks[index + 1]?.notes.length)
     )
       continue
+    const groove = grooves[index]
+    const sparse = ambient || groove === 0
+    const sync = groove === 2,
+      swing = groove === 3,
+      fill = groove === 4
     const energy = gap
       ? 0.42
       : clamp(
-          0.26 +
+          0.17 +
             (0.58 * notes.reduce((s, e) => s + e.v, 0)) / notes.length +
-            0.04 * notes.length,
+            0.035 * Math.min(notes.length, 4) +
+            0.105 * Math.min(1, index / 3) +
+            (fill ? 0.05 : 0),
           0.54,
           1,
         )
@@ -241,7 +260,13 @@ export function composeSong(data, o, variant = 0) {
         const offset = index * length * (variant === 1 ? 0.095 : 0.17)
         addChord(offset, length * 0.96 - offset, [note], 0.67)
       }
-    } else if ((chip || pattern === 1) && !ambient && !last && !gap) {
+    } else if ((sync || swing) && !chip && !ambient && !gap && !last) {
+      // Leave room at the downbeat, answer the singer on the offbeat.
+      const off = swing ? 0.59 : 0.5
+      addChord(0, beat * 0.32, keys.slice(0, 2), 0.53)
+      addChord(beat * off, beat * (0.94 - off), keys, 0.67)
+      addChord(beat * (1 + off), beat * (0.95 - off), keys.slice(1), 0.58)
+    } else if ((chip || pattern === 1 || fill) && !sparse && !last && !gap) {
       const order = pattern === 2 ? [0, 2, 1, 2] : [0, 1, 2, 1]
       for (let j = 0; (j * beat) / 2 < length - 0.01; j++) {
         const at = (j * beat) / 2
@@ -267,21 +292,44 @@ export function composeSong(data, o, variant = 0) {
     bassNote(
       0,
       bass,
-      ambient ? (length / beat) * 0.91 : last ? (length / beat) * 0.9 : 0.79,
+      sparse
+        ? (length / beat) * 0.91
+        : last
+          ? (length / beat) * 0.9
+          : sync
+            ? 0.45
+            : pattern === 1
+              ? 0.68
+              : 0.79,
       0.81,
     )
     if (gap) continue
-    if (!ambient && !last && length > 1.45 * beat) {
+    if (!sparse && !last && length > 1.45 * beat) {
       const next = blocks[index + 1].chord
       const nextRoot = bassRoot(next.root)
-      const approach = Math.abs(nextRoot - bass) < 6 ? bass + 7 : bass + 12
-      if (pattern === 1) bassNote(0.75, bass, 0.2, 0.4)
-      bassNote(
-        pattern === 2 ? 1.5 : 1,
-        pattern === 0 && bar % 2 === 0 ? bass : approach,
-        pattern === 2 ? 0.39 : 0.61,
-        0.56,
-      )
+      // Walk to the closest tone of this chord before the next bass attack.
+      const options = [
+        bass + 7,
+        bass + chord.third,
+        bass - 5,
+        bass + 12,
+      ].filter((m) => m >= 31 && m <= 51)
+      options.sort((a, b) => Math.abs(a - nextRoot) - Math.abs(b - nextRoot))
+      const approach = options.find((m) => m !== nextRoot) ?? bass
+      if (sync) bassNote(0.75, bass + 12, 0.19, 0.44)
+      else if (pattern === 1) bassNote(0.75, bass, 0.19, 0.4)
+      if (fill) {
+        bassNote(1, bass + chord.third, 0.38, 0.5)
+        bassNote(1.5, approach, 0.37, 0.61)
+      } else {
+        const late = sync || pattern === 2
+        bassNote(
+          late ? 1.5 : 1,
+          pattern === 0 && bar % 2 === 0 && !sync ? bass : approach,
+          late ? 0.39 : 0.61,
+          0.56,
+        )
+      }
     }
     const hit = (u, kind, v) => {
       if (u * beat >= length - 0.005) return
@@ -295,7 +343,7 @@ export function composeSong(data, o, variant = 0) {
       })
     }
     hit(0, 'kick', b.beat % 4 === 0 ? 0.88 : 0.71)
-    if (ambient) {
+    if (sparse) {
       if (variant === 2) hit(0.5, 'hat', 0.25)
       if (b.beat % 4 === 2) hit(1, 'hat', 0.24)
       continue
@@ -303,17 +351,23 @@ export function composeSong(data, o, variant = 0) {
     for (let j = 0; j < length / beat - 0.05; j++) {
       if (j % 2) hit(j, 'snare', 0.56)
       if (!last || j === 0) hit(j, 'hat', 0.33)
-      if (!last) hit(j + (pattern === 1 ? 0.57 : 0.5), 'hat', 0.22)
+      if (!last)
+        hit(j + (swing ? 0.59 : pattern === 1 ? 0.54 : 0.5), 'hat', 0.22)
     }
     // Accents follow the singer's syncopations rather than doubling every syllable.
     const accent = notes.find(
       (e) => e.v > 0.78 && e.t > t + beat * 0.33 && e.t < t + beat * 0.77,
     )
-    if (accent && !last && pattern === 0)
+    if (accent && !last && pattern === 0 && !sync)
       hit((accent.t - t) / beat, 'kick', 0.42)
-    if (!last && pattern === 1) hit(1.5, 'kick', 0.54)
-    if (!last && pattern === 2) hit(0.75, 'kick', 0.46)
-    if (!last && b.beat % 8 === 6) hit(1.75, 'snare', 0.31)
+    if (sync) {
+      hit(0.75, 'kick', 0.47)
+      hit(1.5, 'kick', 0.56)
+    } else if (!last && pattern === 1) hit(1.5, 'kick', 0.54)
+    else if (!last && pattern === 2) hit(0.75, 'kick', 0.46)
+    if (fill) hit(1.5, 'snare', 0.27)
+    if (!last && (fill || b.beat % 8 === 6))
+      hit(1.75, 'snare', fill ? 0.44 : 0.31)
   }
   // Land on the tonic after the sung phrase without replacing its final note.
   const resolve = Math.max(finish + 0.035, origin + beats * beat)

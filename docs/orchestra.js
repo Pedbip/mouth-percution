@@ -1,3 +1,4 @@
+import profiles from './profiles.js'
 import { percussion } from './routes.js'
 // A family is a palette. A fixed sound is only used on explicit manual selection.
 // Numeric references address the existing catalogue. Named ones are additional
@@ -155,7 +156,7 @@ function palette(layer, f) {
         short: high ? 6 : 21,
         held: high ? 29 : low ? 27 : 0,
         bass: deep ? 41 : moving ? 43 : 47,
-        pad: spacious ? 24 : 26,
+        pad: spacious ? 28 : 21,
         drums: [80, 88, 81],
         kitName: 'BD, Filter Snare e HH',
       }
@@ -170,11 +171,71 @@ function palette(layer, f) {
       }
   }
 }
+// Choose a contrasting timbre for dense passages. Keep manual pins and
+// require a stable fundamental before using a sample for pitched parts.
+function contrast(layer, role, plan, f) {
+  const drum = percussion(role)
+  const target = drum
+    ? 11.65
+    : role === 'voice'
+      ? 8.77
+      : role === 'chords'
+        ? 8.38
+        : f.brisk
+          ? 9.35
+          : 8.92
+  let best = Infinity,
+    index
+  const used = [
+    plan.voice,
+    plan.sustain,
+    plan.sweep,
+    ...Object.values(plan.hits || {}),
+  ].map((s) => s?.key)
+  profiles[layer.id].forEach(([attack, sustain, bright, tuned, length], i) => {
+    const [name, root, hit] = layer.bank[i]
+    if (hit !== drum || used.includes(layer.id + i)) return
+    if (drum) {
+      if (
+        attack > 2 ||
+        length > 0.45 ||
+        bright < 10 ||
+        !/hat|chimbal|estalo|snap|dedo|chick|HH/i.test(name)
+      )
+        return
+    } else if (
+      tuned < 0.34 ||
+      length < 0.36 ||
+      attack > 7 ||
+      Math.abs(root - 60) > 9
+    )
+      return
+    const targetSustain = drum ? 0.05 : role === 'melody' ? 0.44 : 0.78
+    const cost =
+      Math.abs(bright - target) +
+      1.42 * Math.abs(sustain - targetSustain) +
+      attack * 0.035 +
+      (drum ? 0 : (1 - tuned) * 0.32)
+    if (cost < best) {
+      index = i
+      best = cost
+    }
+  })
+  if (index != null && best < 1.48) {
+    plan.contrast = sound(layer, index)
+    plan.description += ' / ' + plan.contrast.label
+  }
+}
 export function orchestrate(groups, events, bpm) {
   const result = {}
   const backing = features(events, bpm)
   for (const [role, list] of Object.entries(groups)) {
     const f = role === 'voice' ? features(events, bpm, 'voice') : backing
+    const passage = events.filter((e) => (e.track || e.part) === role)
+    const contrastAvailable =
+      passage.length >= 8 &&
+      passage.some((e) => e.full) &&
+      passage.some((e) => e.full === false)
     result[role] = list.map((layer) => {
       const p = palette(layer, f)
       const pick = (ref) => sound(layer, ref)
@@ -184,6 +245,13 @@ export function orchestrate(groups, events, bpm) {
         plan.hits = { kick: kit[0], snare: kit[1], hat: kit[2] }
         plan.derived = !!p.derived
         plan.description = p.kitName
+        if (
+          contrastAvailable &&
+          !layer.fixed &&
+          !p.derived &&
+          (role === 'drums' || role === 'hat')
+        )
+          contrast(layer, role, plan, f)
         return plan
       }
       const key =
@@ -215,6 +283,8 @@ export function orchestrate(groups, events, bpm) {
         plan.sweep = pick(p.sweep)
         plan.description += ' + ' + plan.sweep.label
       }
+      if (contrastAvailable && !layer.fixed && role !== 'bass')
+        contrast(layer, role, plan, f)
       return plan
     })
   }
