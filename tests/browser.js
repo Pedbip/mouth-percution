@@ -191,8 +191,10 @@ try {
   await p.waitForFunction(
     () => document.querySelector('#track').textContent === 'singer.mp3',
   )
+  await p.selectOption('#separatorMode', 'neural')
   await click('separate')
   await p.waitForSelector('#voiceMode:visible', { timeout: 120000 })
+  assert.equal(await p.inputValue('#separatorMode'), 'neural')
   assert.equal(await p.inputValue('#voiceMode'), 'notes')
   assert.equal(await p.textContent('#count'), '5 partes')
   assert.ok(parseInt(await p.textContent('#lane-voice small')) >= 4)
@@ -261,6 +263,50 @@ try {
   assert.equal(await p.locator('#lane-melody').count(), 1)
   await click('separate')
   assert.equal(await p.locator('#lane-voice').count(), 0)
+  const attempt = () =>
+    p.evaluate(() => localStorage.getItem('mouth-percution:separating'))
+  assert.equal(await attempt(), null)
+  // Cancel before the model download finishes. A late message must not replace the mix.
+  await p.route('**/*.onnx', async (route) => {
+    await new Promise((r) => setTimeout(r, 300))
+    await route.abort()
+  })
+  await click('separate')
+  assert.ok(await attempt())
+  await click('separate')
+  await ready()
+  assert.equal(await attempt(), null)
+  assert.equal(await p.locator('#lane-voice').count(), 0)
+  // A failed neural download must recover locally.
+  await click('separate')
+  await p.waitForSelector('#voiceMode:visible')
+  assert.equal(await p.inputValue('#separatorMode'), 'light')
+  assert.equal(await attempt(), null)
+  await click('separate')
+  await p.unroute('**/*.onnx')
+  // Simulate a previous renderer exit before it could clear its marker.
+  await p.evaluate(() =>
+    localStorage.setItem('mouth-percution:separating', String(Date.now())),
+  )
+  await p.reload()
+  await ready()
+  await p.setInputFiles('#file', 'tests/singer.mp3')
+  await p.waitForSelector('#separatorMode:visible')
+  assert.equal(await p.inputValue('#separatorMode'), 'light')
+  await p.setViewportSize({ width: 320, height: 780 })
+  assert.equal(
+    await p.evaluate(() => document.documentElement.scrollWidth),
+    320,
+  )
+  let downloads = 0
+  p.on('request', (r) => {
+    if (/\.(onnx|wasm)$/.test(r.url())) downloads++
+  })
+  await click('separate')
+  await p.waitForSelector('#voiceMode:visible')
+  assert.equal(downloads, 0)
+  assert.equal(await attempt(), null)
+  await p.setViewportSize({ width: 1280, height: 900 })
   await p.reload()
   await ready()
   await click('record')

@@ -205,7 +205,34 @@ function updateMixer() {
 }
 let split = null,
   splitting = false
+// A renderer killed by the OS cannot run an error handler. Leave a short-lived
+// marker until the job finishes so reloading doesn't repeat a failed attempt.
+const attemptKey = 'mouth-percution:separating'
+const separator = $('separatorMode')
+function markAttempt(active) {
+  try {
+    if (active) localStorage.setItem(attemptKey, String(Date.now()))
+    else localStorage.removeItem(attemptKey)
+  } catch {}
+}
+let interrupted = false
+try {
+  interrupted = Date.now() - Number(localStorage.getItem(attemptKey)) < 1800000
+} catch {}
+if (
+  interrupted ||
+  navigator.deviceMemory <= 4 ||
+  /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+)
+  separator.value = 'light'
+separator.onchange = () => {
+  interrupted = false
+  voiceControls()
+}
 function voiceControls() {
+  separator.hidden = !!split
+  separator.disabled = busy
   $('separation').hidden = opts().mode !== 'mix' || !data?.bass || !!live
   $('learner').hidden =
     opts().mode !== 'mix' || !data?.bass || !!live || !!split?.remake
@@ -230,12 +257,17 @@ function voiceControls() {
   $('voiceInfo').textContent = split?.remake
     ? 'Novo acompanhamento criado a partir do canto.'
     : !split
-      ? 'Separe o canto da melodia instrumental. Download inicial de 51 MB.'
+      ? separator.value === 'light'
+        ? (interrupted ? 'A última separação foi interrompida. ' : '') +
+          'Modo leve sem download. Instrumentos no centro também podem aparecer.'
+        : 'Separe o canto da melodia instrumental. Download inicial de 51 MB.'
       : split.weak
         ? 'Voz pouco definida. Pode haver instrumentos nesta faixa.'
         : !notes
           ? 'Sem notas estáveis. Ouça o áudio separado.'
-          : 'Escolha como ouvir o canto. A melodia vem do acompanhamento.'
+          : split.light
+            ? 'Modo leve. Instrumentos no centro também podem aparecer.'
+            : 'Escolha como ouvir o canto. A melodia vem do acompanhamento.'
 }
 function restoreSettings() {
   if (!split?.remake) return
@@ -264,7 +296,8 @@ function remakeBand() {
 }
 function separateVoice() {
   if (splitting) {
-    worker.terminate()
+    markAttempt(false)
+    worker?.terminate()
     worker = null
     splitting = busy = false
     $('status').textContent = ''
@@ -289,49 +322,111 @@ function separateVoice() {
     $('status').textContent = text
     $('voiceInfo').textContent = text
   }
-  status('Carregando separador…')
-  const task = (worker = new Worker('./worker.js', { type: 'module' }))
-  const finish = (msg) => {
-    if (worker !== task) return
-    task.terminate()
+  let light = separator.value === 'light'
+  interrupted = false
+  const stopTask = () => {
+    worker?.terminate()
     worker = null
+  }
+  const finish = (msg) => {
+    stopTask()
+    markAttempt(false)
     splitting = busy = false
     $('status').textContent = ''
-    if (msg?.result && msg.result.voice.peak > 0.00015) {
-      const buffer = ctx.createBuffer(1, msg.audio.length, msg.rate)
-      buffer.copyToChannel(msg.audio, 0)
-      const weak = msg.strength < 0.065
-      split = { initial: data, buffer, weak }
-      data = msg.result
-      if (pressed('auto') && data.bpm) $('bpm').value = data.bpm
-      const notes = arrange(data, opts()).some(
-        (e) => e.part === 'voice' && !e.audioOnly,
-      )
-      $('voiceMode').value = weak ? 'off' : notes ? 'notes' : 'raw'
-    } else if (msg?.result) {
-      toast(
-        'Não encontrei voz suficiente para separar. Mantive a análise anterior.',
-      )
-    } else {
-      toast(
-        'Falha ao separar a voz. Confira a conexão ou tente um trecho menor. A análise anterior foi mantida.',
-      )
-      console.warn(msg?.error)
+    try {
+      if (msg?.result && msg.result.voice.peak > 0.00015) {
+        const buffer = ctx.createBuffer(1, msg.audio.length, msg.rate)
+        buffer.copyToChannel(msg.audio, 0)
+        const weak = msg.strength < 0.065
+        split = { initial: data, buffer, weak, light }
+        data = msg.result
+        if (pressed('auto') && data.bpm) $('bpm').value = data.bpm
+        const notes = arrange(data, opts()).some(
+          (e) => e.part === 'voice' && !e.audioOnly,
+        )
+        $('voiceMode').value = weak ? 'off' : notes ? 'notes' : 'raw'
+      } else if (msg?.result) {
+        toast(
+          'Não encontrei voz suficiente para separar. Mantive a análise anterior.',
+        )
+      } else {
+        toast(
+          'Falha ao separar a voz. Confira a conexão ou tente um trecho menor. A análise anterior foi mantida.',
+        )
+        console.warn(msg?.error)
+      }
+    } catch (error) {
+      if (split) data = split.initial
+      split = null
+      console.warn(error)
+      toast('Sem memória para a voz. Mantive a análise anterior.')
     }
     arrangeNow()
   }
-  task.onerror = () => finish()
-  task.onmessage = ({ data: msg }) => {
-    if (msg.status) status(msg.status)
-    else finish(msg)
+  const failTask = (error, canRetry) => {
+    stopTask()
+    if (canRetry && !light) {
+      light = true
+      separator.value = 'light'
+      toast('A IA não carregou. Tentando o modo leve.')
+      startTask()
+    } else finish({ error })
   }
-  const x = file.getChannelData(0).slice()
-  const right =
-    file.numberOfChannels > 1 ? file.getChannelData(1).slice() : null
-  task.postMessage(
-    { x, right, sr: file.sampleRate, mode: 'separate' },
-    right ? [x.buffer, right.buffer] : [x.buffer],
-  )
+  function startTask(stems) {
+    const neural = !stems && !light
+    try {
+      const task = (worker = new Worker(
+        stems ? './worker.js?v=161' : './isolate.js?v=161',
+        { type: 'module' },
+      ))
+      task.onerror = task.onmessageerror = (e) => {
+        if (worker === task) failTask(e.message, neural)
+      }
+      task.onmessage = ({ data: msg }) => {
+        if (worker !== task) return
+        try {
+          if (msg.error) failTask(msg.error, neural)
+          else if (msg.status) status(msg.status)
+          else if (msg.from != null) {
+            const chunks = []
+            for (let i = 0; i < Math.min(2, file.numberOfChannels); i++) {
+              const samples = new Float32Array(msg.to - msg.from)
+              file.copyFromChannel(samples, i, msg.from)
+              chunks.push(samples)
+            }
+            task.postMessage(
+              chunks,
+              chunks.map((x) => x.buffer),
+            )
+          } else if (msg.mix) {
+            stopTask()
+            startTask(msg)
+          } else finish(msg)
+        } catch (error) {
+          failTask(error, neural)
+        }
+      }
+      if (stems) {
+        const { audio, mix, rate } = stems
+        task.postMessage({ mode: 'stems', audio, x: mix, sr: rate }, [
+          mix.buffer,
+          audio.buffer,
+        ])
+      } else {
+        markAttempt(neural)
+        status(light ? 'Preparando separação leve…' : 'Carregando separador…')
+        task.postMessage({
+          length: file.length,
+          stereo: file.numberOfChannels > 1,
+          sr: file.sampleRate,
+          light,
+        })
+      }
+    } catch (error) {
+      failTask(error, neural)
+    }
+  }
+  startTask()
 }
 function guidance() {
   const mode = opts().mode

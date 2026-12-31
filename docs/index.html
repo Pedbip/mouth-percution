@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#101013" />
     <title>Mouth Percution · Estúdio de voz</title>
     <link rel="icon" href="mark.svg" />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=161" />
   </head>
   <body class="auto">
     <header>
@@ -142,6 +142,10 @@
         <div>
           <strong>Voz</strong><small id="voiceInfo" aria-live="polite"></small>
         </div>
+        <select id="separatorMode" aria-label="Método de separação de voz">
+          <option value="neural">IA · mais precisa</option>
+          <option value="light">Leve · menos memória</option>
+        </select>
         <select id="voiceMode" aria-label="Como tocar a voz" hidden>
           <option value="raw">Voz isolada</option>
           <option value="notes">Instrumentos</option>
@@ -341,8 +345,9 @@
         orquestração aproxima os ataques dos instrumentos da pulsação local.
         Ajuste o ritmo no Manual para mudar a intensidade da correção. Em
         <strong>Separar voz</strong>, a análise separa o canto e recalcula a
-        banda sobre o acompanhamento. Pode sobrar som de instrumentos na voz e
-        vice-versa. Com notas vocais detectadas,
+        banda sobre o acompanhamento. Se a página fechar durante a separação,
+        escolha <strong>Leve · menos memória</strong>. Pode sobrar som de
+        instrumentos na voz e vice-versa. Com notas vocais detectadas,
         <strong>Recriar banda</strong> compõe outra base para a voz. Use
         <strong>Voltar à banda</strong> para recuperar o acompanhamento estimado
         do arquivo. Escolha <strong>Instrumentos</strong> para tocar as notas
@@ -390,6 +395,6 @@
       </p>
     </dialog>
     <div id="toast" role="alert" hidden></div>
-    <script type="module" src="app.js"></script>
+    <script type="module" src="app.js?v=161"></script>
   </body>
 </html>

@@ -1192,6 +1192,7 @@ body:not(.byInstrument) #wholeHint,
   white-space: nowrap;
   height: 36px;
 }
+#separatorMode,
 #voiceMode {
   width: 190px;
   margin: 0;
@@ -1232,9 +1233,11 @@ body:not(.byInstrument) #wholeHint,
   #separation div {
     flex: 1 0 140px;
   }
-  #separation:has(#voiceMode:not([hidden])) div {
+  #separation:has(#voiceMode:not([hidden])) div,
+  #separation:has(#separatorMode:not([hidden])) div {
     flex-basis: 100%;
   }
+  #separatorMode,
   #voiceMode {
     flex: 1;
     min-width: 0;
