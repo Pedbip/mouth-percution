@@ -1,5 +1,5 @@
 import { orchestrate } from './orchestra.js'
-import { parts, routeParts } from './routes.js'
+import { parts, kitParts, percussion, routeParts } from './routes.js'
 import { art, icon } from './art.js'
 import { names } from './dsp.js'
 const $ = (id) => document.getElementById(id)
@@ -32,12 +32,17 @@ export function buildPresets(instruments, choose) {
   }
 }
 const overrides = {},
+  balances = {},
   levels = {},
   muted = new Set()
-let focus = null
+let focus = null,
+  configured = false,
+  detailed = false
 export function resetMix() {
-  for (const [key] of parts) {
+  configured = detailed = false
+  for (const [key] of [...parts, ...kitParts]) {
     delete overrides[key]
+    balances[key] = 50
     levels[key] = 100
   }
   muted.clear()
@@ -47,10 +52,27 @@ resetMix()
 export function routing(layers, events) {
   const groups = routeParts(
     layers,
-    new Set(events.map((e) => e.part)),
+    new Set(events.filter((e) => !e.raw && !e.audioOnly).map((e) => e.part)),
     overrides,
   )
-  return orchestrate(groups, events, layers[0]?.bpm || 100)
+  if (detailed && groups.drums) {
+    for (const [kind] of kitParts) {
+      if (!events.some((e) => e.kind === kind)) continue
+      groups[kind] =
+        overrides[kind]?.map((id) => layers.find((l) => l.id === id)) ||
+        groups.drums
+    }
+    delete groups.drums
+  }
+  const plan = orchestrate(groups, events, layers[0]?.bpm || 100)
+  for (const [key, pair] of Object.entries(plan)) {
+    const source = percussion(key) && !overrides[key] ? 'drums' : key
+    if (pair.length !== 2 || overrides[source]?.length !== 2) continue
+    const phase = (balances[source] * Math.PI) / 200
+    pair[0].level = Math.SQRT2 * Math.cos(phase)
+    pair[1].level = Math.SQRT2 * Math.sin(phase)
+  }
+  return plan
 }
 function plot(canvas, list, duration, key) {
   const ctx = canvas.getContext('2d')
@@ -62,10 +84,9 @@ function plot(canvas, list, duration, key) {
   ctx.fillStyle = getComputedStyle(canvas).getPropertyValue('--part')
   for (const e of list)
     for (const n of e.notes || [e.m]) {
-      const y =
-        key === 'drums'
-          ? { kick: 64, snare: 34, hat: 4 }[e.kind]
-          : 65 - (60 * (n - min)) / span
+      const y = percussion(key)
+        ? { kick: 64, snare: 34, hat: 4 }[e.kind]
+        : 65 - (60 * (n - min)) / span
       ctx.globalAlpha = Math.min(0.99, 0.4 + e.v)
       ctx.fillRect(
         (e.t / duration) * w,
@@ -75,22 +96,116 @@ function plot(canvas, list, duration, key) {
       )
     }
 }
-export function mixer(events, layers, duration, auto, onChange) {
+function destinations(key, name, groups, library, onChange) {
+  const box = document.createElement('div')
+  box.className = 'destinations'
+  const primary = document.createElement('select')
+  const second = document.createElement('select')
+  primary.ariaLabel = 'Instrumento · ' + name
+  second.ariaLabel = 'Segundo aparelho · ' + name
+  primary.title =
+    groups[key]?.map((l) => l.name + ' · ' + l.description).join(' + ') || ''
+  const assigned = groups[key] || []
+  const ids = assigned.map((l) => l.id)
+  const current = overrides[key] ? ids : []
+  primary.add(
+    new Option('Auto · ' + assigned.map((l) => l.name).join(' + '), ''),
+  )
+  second.add(new Option('+ 2º aparelho', ''))
+  for (const l of library) {
+    if (!percussion(key) && l.hit && l.fixed) continue
+    primary.add(new Option(l.name, l.id))
+    if (l.id !== ids[0]) second.add(new Option(l.name, l.id))
+  }
+  primary.value = current[0] || ''
+  second.value = current[1] || ''
+  primary.onchange = () => {
+    const id = primary.value
+    if (!id) delete overrides[key]
+    else
+      overrides[key] = [id, ...current.slice(1).filter((other) => other !== id)]
+    balances[key] = 50
+    onChange(id)
+  }
+  second.onchange = () => {
+    overrides[key] = [ids[0], second.value].filter(Boolean)
+    balances[key] = 50
+    onChange(second.value)
+  }
+  box.append(primary, second)
+  if (current.length === 2) {
+    const blend = document.createElement('input')
+    const label = document.createElement('label')
+    const text = document.createElement('small')
+    blend.type = 'range'
+    blend.value = balances[key]
+    blend.ariaLabel = 'Equilíbrio · ' + name
+    blend.oninput = () => {
+      balances[key] = +blend.value
+      text.textContent =
+        assigned[0].name +
+        ' ' +
+        (100 - blend.value) +
+        '% · ' +
+        assigned[1].name +
+        ' ' +
+        blend.value +
+        '%'
+      blend.style.setProperty('--pc', blend.value + '%')
+    }
+    blend.oninput()
+    blend.onchange = () => onChange()
+    label.append(text, blend)
+    box.append(label)
+  }
+  return box
+}
+export function mixer(
+  events,
+  layers,
+  duration,
+  auto,
+  onChange,
+  library = layers,
+) {
   const area = $('tracks')
   area.replaceChildren()
   area.hidden = !events.some((e) => e.part)
   if (area.hidden) return
+  for (const [key, ids] of Object.entries(overrides)) {
+    const valid = ids.filter((id) =>
+      layers.some(
+        (l) => l.id === id && (percussion(key) || !l.fixed || !l.hit),
+      ),
+    )
+    if (valid.length) overrides[key] = valid
+    else delete overrides[key]
+  }
+  for (const e of events)
+    e.track = detailed && e.part === 'drums' ? e.kind : e.part
+  if (focus && !events.some((e) => e.track === focus && !e.off)) focus = null
   const groups = routing(layers, events)
-  for (const [key, name, color] of parts) {
-    const list = events.filter((e) => e.part === key)
-    const voices = groups[key]?.map((l) => l.name).join(' + ') || '—'
+  const rows = detailed
+    ? [...parts.filter(([k]) => k !== 'drums'), ...kitParts]
+    : parts
+  for (const [key, name, color] of rows) {
+    const list = events.filter((e) => e.track === key)
+    if (key === 'voice' && !list.length) continue
+    const raw = list[0]?.raw || list[0]?.audioOnly
+    const off = list[0]?.off
+    const voices = off
+      ? 'Sem voz'
+      : raw
+        ? 'Voz isolada'
+        : groups[key]?.map((l) => l.name).join(' + ') || '—'
     const row = document.createElement('section')
     row.className = 'lane'
-    row.dataset.empty = String(!list.length)
+    row.dataset.empty = String(!list.length || !!off)
     row.id = 'lane-' + key
     row.style.setProperty('--part', color)
-    const text =
-      key === 'chords'
+    const text = list[0]?.audioOnly
+      ? 'Sem notas estáveis'
+      : key === 'chords'
         ? list
             .filter(
               (e, i) =>
@@ -101,7 +216,7 @@ export function mixer(events, layers, duration, auto, onChange) {
             .slice(0, 6)
             .map((e) => names[e.root] + (e.third === 3 ? 'm' : ''))
             .join(' · ')
-        : key === 'drums'
+        : percussion(key)
           ? list.length + ' ataques'
           : list.length + ' notas'
     row.innerHTML =
@@ -111,8 +226,13 @@ export function mixer(events, layers, duration, auto, onChange) {
       (list.length ? text : 'Sem detecção') +
       '</small></div><canvas></canvas>'
     area.append(row)
-    plot(row.querySelector('canvas'), list, duration, key)
-    const silent = muted.has(key) || (focus && key !== focus)
+    plot(
+      row.querySelector('canvas'),
+      list.filter((e) => !e.audioOnly),
+      duration,
+      key,
+    )
+    const silent = off || muted.has(key) || (focus && key !== focus)
     row.classList.toggle('quiet', !!silent || !list.length)
     for (const e of list) e.gain = silent ? 0 : levels[key] / 100
     if (auto) {
@@ -127,23 +247,10 @@ export function mixer(events, layers, duration, auto, onChange) {
       row.append(target)
       continue
     }
-    const select = document.createElement('select')
-    select.ariaLabel = 'Instrumento · ' + name
-    select.title =
-      groups[key]?.map((l) => l.name + ' · ' + l.description).join(' + ') || ''
-    select.add(new Option('Auto · ' + voices, ''))
-    for (const l of layers)
-      if (key === 'drums' || !l.hit || layers.every((v) => v.hit))
-        select.add(new Option(l.name, l.id))
-    select.value = overrides[key] || ''
-    if (!select.value) {
-      select.selectedIndex = 0
-      delete overrides[key]
-    }
-    select.onchange = () => {
-      overrides[key] = select.value
-      onChange()
-    }
+    const dest = raw
+      ? document.createElement('span')
+      : destinations(key, name, groups, library, onChange)
+    if (raw) dest.textContent = voices
     const range = document.createElement('input')
     range.type = 'range'
     range.ariaLabel = 'Volume · ' + name
@@ -153,8 +260,8 @@ export function mixer(events, layers, duration, auto, onChange) {
       levels[key] = +range.value
       range.style.setProperty('--pc', range.value + '%')
     }
-    range.onchange = onChange
-    row.append(select, range)
+    range.onchange = () => onChange()
+    row.append(dest, range)
     for (const [caption, on, action] of [
       [
         'M',
@@ -182,9 +289,29 @@ export function mixer(events, layers, duration, auto, onChange) {
       }
       row.append(button)
     }
-    if (!list.length)
+    if (!list.length || off)
       row
         .querySelectorAll('button,select,input')
         .forEach((el) => (el.disabled = true))
+  }
+  if (!auto && events.some((e) => e.part === 'drums')) {
+    const button = document.createElement('button')
+    button.id = 'detailDrums'
+    button.className = 'mini'
+    button.textContent = detailed ? 'Agrupar bateria' : 'Detalhar bateria'
+    button.setAttribute('aria-expanded', String(detailed))
+    button.onclick = () => {
+      detailed = !detailed
+      if (detailed && !configured) {
+        configured = true
+        for (const [key] of kitParts) {
+          levels[key] = levels.drums
+          if (muted.has('drums')) muted.add(key)
+          else muted.delete(key)
+        }
+      }
+      onChange()
+    }
+    area.append(button)
   }
 }

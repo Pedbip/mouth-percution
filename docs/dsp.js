@@ -301,16 +301,46 @@ export function arrange(data, o) {
     part: 'chords',
     notes: e.notes.map((n) => n + (snap(n, o) - n) * o.tune),
   }))
-  const all = [...lead, ...low, ...drums, ...chords].sort((a, b) => a.t - b.t)
+  let voice = []
+  if (data.voice) {
+    const line = arrangeLine(data.voice, { ...clean, mode: 'voice' })
+    for (const [i, e] of line.entries()) {
+      // A short scoop into a sustained vowel can cross a semitone boundary.
+      const next = line[i + 1]
+      if (
+        e.d < 0.15 &&
+        next?.d > 0.32 &&
+        Math.abs(next.m - e.m) <= 1.15 &&
+        Math.abs(next.t - e.t - e.d) < 0.025 &&
+        next.v < e.v * 1.7
+      ) {
+        next.d += next.t - e.t
+        next.t = e.t
+      } else if (e.d >= 0.08) voice.push({ ...e, part: 'voice' })
+    }
+    // Keep a real audio stem controllable even when no stable note was found.
+    if (!voice.length && data.voice.peak > 0.00015)
+      voice.push({
+        part: 'voice',
+        audioOnly: true,
+        t: 0,
+        d: data.duration,
+        v: 1,
+      })
+  }
+  const all = [...voice, ...lead, ...low, ...drums, ...chords].sort(
+    (a, b) => a.t - b.t,
+  )
   if (o.grid && all.length) {
     const unit = 15 / o.bpm,
       origin = drums[0]?.t ?? all[0].t
     for (const e of all)
-      e.t = Math.max(
-        0,
-        e.t +
-          o.grid * (Math.round((e.t - origin) / unit) * unit + origin - e.t),
-      )
+      if (!e.audioOnly)
+        e.t = Math.max(
+          0,
+          e.t +
+            o.grid * (Math.round((e.t - origin) / unit) * unit + origin - e.t),
+        )
   }
   return all
 }

@@ -3,6 +3,9 @@ import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
 const root = new URL('../docs/', import.meta.url)
 const types = {
+  '.wasm': 'application/wasm',
+  '.mjs': 'text/javascript',
+  '.onnx': 'application/octet-stream',
   '.html': 'text/html',
   '.js': 'text/javascript',
   '.css': 'text/css',

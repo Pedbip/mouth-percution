@@ -131,13 +131,19 @@ function drum(ctx, src, pan, t, kind, level, kit) {
 // Live, sequenced and offline rendering share envelopes, roles and processing.
 export function trigger(bus, layers, e, time, duration) {
   if (e.part) {
-    const group = layers[e.part]
-    if (!group?.length || e.gain === 0) return
+    const group = layers[e.track || e.part]
+    if (!group?.length || e.gain === 0 || e.audioOnly || e.raw) return
     const notes = e.notes || [e.m]
     const volume =
-      { melody: 1, bass: 0.88, chords: 0.38, drums: 1.1 }[e.part] *
+      {
+        voice: layers.vocal ? 0.53 : 1,
+        melody: 1,
+        bass: 0.88,
+        chords: 0.38,
+        drums: 1.1,
+      }[e.part] *
       (e.gain ?? 1) *
-      (layers.vocal && e.part === 'melody' ? 0.35 : 1)
+      (layers.vocal?.duck && e.part === 'melody' ? 0.35 : 1)
     for (const m of notes)
       trigger(
         bus,
@@ -174,8 +180,10 @@ export function trigger(bus, layers, e, time, duration) {
   const melodic = layers.filter((l) => !l.sample.hit)
   const dynamic = e.expression != null
   const ensemble = !dynamic && !e.section && melodic.length > 1
-  const norm = 0.88 / Math.sqrt(dynamic ? 1 : layers.length)
+  const base = 0.88 / Math.sqrt(dynamic ? 1 : layers.length)
   for (const l of layers) {
+    if (l.level <= 1e-8) continue
+    const norm = base * (l.level ?? 1)
     const { id } = l,
       s =
         l.kit?.[e.kind] ||

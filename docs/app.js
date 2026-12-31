@@ -129,9 +129,9 @@ function songDefaults() {
   slider($('grid'))
 }
 
-function selection() {
+function selection(all = false) {
   const list = instruments
-    .filter((l) => chosen.has(l.id))
+    .filter((l) => all || chosen.has(l.id))
     .map((l) => ({
       ...l,
       hit: catalog[l.id][l.index][2],
@@ -150,7 +150,13 @@ function updateMixer() {
     selection(),
     songDuration || file?.duration,
     pressed('auto'),
-    () => {
+    (id) => {
+      if (id && !chosen.has(id)) {
+        chosen.add(id)
+        preset = null
+        solo = false
+        drawSelection()
+      }
       updateMixer()
       enable()
       if (!pressed('original')) {
@@ -158,6 +164,109 @@ function updateMixer() {
         else replay()
       }
     },
+    selection(true),
+  )
+  if (!data || live) return
+  $('count').textContent =
+    events.length +
+    ' ' +
+    (opts().mode === 'beat' ? 'batida' : 'nota') +
+    (events.length === 1 ? '' : 's')
+  if ((data.bass || isSong()) && (events.length > 1 || data.voice)) {
+    const n = new Set(events.map((e) => e.track || e.part)).size
+    $('count').textContent = n + (n === 1 ? ' parte' : ' partes')
+  }
+}
+let split = null,
+  splitting = false
+function voiceControls() {
+  $('separation').hidden = opts().mode !== 'mix' || !data?.bass || !!live
+  $('separate').disabled = busy && !splitting
+  $('separate').textContent = splitting
+    ? 'Cancelar'
+    : split
+      ? 'Desfazer'
+      : 'Separar voz'
+  $('voiceMode').hidden = !split
+  $('voiceMode').disabled = busy
+  if (splitting) return
+  const notes = events.some((e) => e.part === 'voice' && !e.audioOnly)
+  for (const option of $('voiceMode').options)
+    option.disabled = !notes && ['both', 'notes'].includes(option.value)
+  $('voiceInfo').textContent = !split
+    ? 'Separe o canto da melodia instrumental. Download inicial de 51 MB.'
+    : split.weak
+      ? 'Voz pouco definida. Pode haver instrumentos nesta faixa.'
+      : !notes
+        ? 'Sem notas estáveis. Ouça o áudio separado.'
+        : 'Escolha como ouvir o canto. A melodia vem do acompanhamento.'
+}
+function separateVoice() {
+  if (splitting) {
+    worker.terminate()
+    worker = null
+    splitting = busy = false
+    $('status').textContent = ''
+    enable()
+    arrangeNow()
+    return
+  }
+  if (busy || live || !data?.bass) return
+  pause()
+  compare(false)
+  if (split) {
+    data = split.initial
+    split = null
+    arrangeNow()
+    return
+  }
+  busy = splitting = true
+  enable()
+  const status = (text) => {
+    $('status').textContent = text
+    $('voiceInfo').textContent = text
+  }
+  status('Carregando separador…')
+  const task = (worker = new Worker('./worker.js', { type: 'module' }))
+  const finish = (msg) => {
+    if (worker !== task) return
+    task.terminate()
+    worker = null
+    splitting = busy = false
+    $('status').textContent = ''
+    if (msg?.result && msg.result.voice.peak > 0.00015) {
+      const buffer = ctx.createBuffer(1, msg.audio.length, msg.rate)
+      buffer.copyToChannel(msg.audio, 0)
+      const weak = msg.strength < 0.065
+      split = { initial: data, buffer, weak }
+      data = msg.result
+      const notes = arrange(data, opts()).some(
+        (e) => e.part === 'voice' && !e.audioOnly,
+      )
+      $('voiceMode').value = weak ? 'off' : notes ? 'notes' : 'raw'
+    } else if (msg?.result) {
+      toast(
+        'Não encontrei voz suficiente para separar. Mantive a análise anterior.',
+      )
+    } else {
+      toast(
+        'Falha ao separar a voz. Confira a conexão ou tente um trecho menor. A análise anterior foi mantida.',
+      )
+      console.warn(msg?.error)
+    }
+    arrangeNow()
+  }
+  task.onerror = () => finish()
+  task.onmessage = ({ data: msg }) => {
+    if (msg.status) status(msg.status)
+    else finish(msg)
+  }
+  const x = file.getChannelData(0).slice()
+  const right =
+    file.numberOfChannels > 1 ? file.getChannelData(1).slice() : null
+  task.postMessage(
+    { x, right, sr: file.sampleRate, mode: 'separate' },
+    right ? [x.buffer, right.buffer] : [x.buffer],
   )
 }
 function guidance() {
@@ -200,7 +309,7 @@ function guidance() {
       (data.bpm ? ' · ' + data.bpm + ' BPM' : '') +
       (pressed('auto')
         ? ' · Abra o Manual para ajustar cada parte.'
-        : ' · M silencia e S toca uma parte isolada.')
+        : ' · Combine dois aparelhos por parte. M silencia e S toca em solo.')
   $('guidance').textContent = hint
 }
 function choosePreset(index) {
@@ -284,10 +393,18 @@ async function bandLayers() {
     events.some((e) => e.part === 'melody' && e.gain > 0)
   ) {
     groups.vocal = {
+      duck: true,
       file,
       gain:
         clamp(0.145 / Math.max(0.001, data.peak), 0.23, 8) *
         events.find((e) => e.part === 'melody').gain,
+    }
+  }
+  const voice = events.find((e) => e.part === 'voice')
+  if (split && voice?.gain && ['raw', 'both'].includes($('voiceMode').value)) {
+    groups.vocal = {
+      file: split.buffer,
+      gain: clamp(0.16 / Math.max(0.001, data.voice.peak), 0.2, 5) * voice.gain,
     }
   }
   return groups
@@ -418,6 +535,7 @@ async function changeSound(preview) {
   }
 }
 function enable() {
+  voiceControls()
   const capturing = !!live
   const locked = busy || capturing
   const invalid =
@@ -448,7 +566,7 @@ function enable() {
     '#tracks select,#tracks button,#tracks input',
   )) {
     if (locked) el.disabled = true
-    else if (el.closest('.lane').dataset.empty === 'false') el.disabled = false
+    else el.disabled = el.closest('.lane')?.dataset.empty === 'true'
   }
   $('save').disabled = locked || invalid
   $('play').disabled = locked || pending || invalid
@@ -606,19 +724,23 @@ function arrangeNow() {
   } else {
     songDuration = 0
     events = arrange(data, opts())
+    if (split) {
+      const mode = $('voiceMode').value
+      if (
+        !events.some((e) => e.part === 'voice' && !e.audioOnly) &&
+        ['notes', 'both'].includes(mode)
+      )
+        $('voiceMode').value = 'raw'
+      for (const e of events)
+        if (e.part === 'voice') {
+          e.off = mode === 'off'
+          e.raw = e.off || $('voiceMode').value === 'raw'
+        }
+    }
   }
   guidance()
   updateMixer()
-  $('count').textContent =
-    events.length +
-    ' ' +
-    (opts().mode === 'beat' ? 'batida' : 'nota') +
-    (events.length === 1 ? '' : 's')
   $('status').textContent = events.length ? '' : 'Sem notas · troque a entrada'
-  if ((data.bass || isSong()) && events.length > 1) {
-    const n = new Set(events.map((e) => e.part)).size
-    $('count').textContent = n + (n === 1 ? ' parte' : ' partes')
-  }
   if (!events.length) compare(true)
   enable()
   if (!pressed('original')) replay()
@@ -628,6 +750,7 @@ function analyze(autoplay = false) {
   busy = true
   position = 0
   data = null
+  split = null
   songDuration = 0
   variation = 0
   $('withVoice').checked = false
@@ -968,6 +1091,11 @@ function bind() {
       if (id === 'volume' && output)
         output.gain.value = +$('volume').value / 100
     }
+  }
+  $('separate').onclick = separateVoice
+  $('voiceMode').onchange = () => {
+    if (pressed('original')) compare(false)
+    arrangeNow()
   }
   $('vary').onclick = () => {
     variation = (variation + 1) % 3

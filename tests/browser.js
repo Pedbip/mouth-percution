@@ -98,6 +98,16 @@ try {
     await save(key)
   }
   await p.locator('#lane-drums button').last().click()
+  await click('detailDrums')
+  for (const key of ['kick', 'snare', 'hat']) {
+    await p
+      .locator('#lane-' + key + ' button')
+      .last()
+      .click()
+    await save(key)
+  }
+  await p.locator('#lane-hat button').last().click()
+  await click('detailDrums')
   await p.selectOption('#lane-melody select', 'sty')
   await click('auto')
   await click('pickStyles')
@@ -154,7 +164,7 @@ try {
   assert.equal(await select.inputValue(), 'auto')
   await select.selectOption('4')
   assert.match(
-    await p.locator('#lane-chords select').getAttribute('title'),
+    await p.locator('#lane-chords select').first().getAttribute('title'),
     /Harpa/,
   )
   await click('auto')
@@ -166,6 +176,44 @@ try {
       width,
     )
   }
+  await p.setInputFiles('#file', 'tests/singer.mp3')
+  await p.waitForFunction(
+    () => document.querySelector('#track').textContent === 'singer.mp3',
+  )
+  await click('separate')
+  await p.waitForSelector('#voiceMode:visible', { timeout: 120000 })
+  assert.equal(await p.inputValue('#voiceMode'), 'notes')
+  assert.equal(await p.textContent('#count'), '5 partes')
+  assert.ok(parseInt(await p.textContent('#lane-voice small')) >= 4)
+  await click('manual')
+  const primary = p.locator('#lane-voice select').first()
+  const second = p.locator('#lane-voice select').last()
+  await primary.selectOption('omni')
+  await second.selectOption('sty')
+  assert.equal(await primary.inputValue(), 'omni')
+  assert.equal(await second.inputValue(), 'sty')
+  const soloVoice = p.locator('#lane-voice button').last()
+  await soloVoice.click()
+  await save('duet')
+  await p.locator('#lane-voice label input').press('End')
+  await save('justSty')
+  assert.notDeepEqual(
+    await readFile('.tmp/duet.wav'),
+    await readFile('.tmp/justSty.wav'),
+  )
+  await p.selectOption('#voiceMode', 'raw')
+  await save('isolated')
+  await p.selectOption('#voiceMode', 'both')
+  await save('layered')
+  assert.notDeepEqual(
+    await readFile('.tmp/layered.wav'),
+    await readFile('.tmp/isolated.wav'),
+  )
+  assert.equal(await second.inputValue(), 'sty')
+  await p.selectOption('#voiceMode', 'off')
+  await save('backing')
+  await click('separate')
+  assert.equal(await p.locator('#lane-voice').count(), 0)
   await p.reload()
   await ready()
   await click('record')

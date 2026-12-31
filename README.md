@@ -4,6 +4,15 @@
 
 Transforme canto, assobio, percussão vocal ou um MP3 em notas tocadas pelos instrumentos da coleção Composer. O navegador faz a análise, toca o retorno e exporta WAV. Não envia o áudio para um servidor. Ao trocar de arquivo ou fechar a aba, a sessão é descartada.
 
+## Separe o canto da banda
+
+1. Importe o arquivo e toque em **Separar voz**. Na primeira vez, o navegador baixa cerca de 51 MB para o processamento local. Você pode cancelar a separação ou desfazê-la para recuperar a análise rápida.
+2. A linha **Voz** segue o canto. **Melodia**, **Baixo**, **Acordes** e **Bateria** são estimados a partir do acompanhamento. Escolha **Instrumentos**, **Voz isolada**, **Voz + instrumentos** ou **Sem voz**. Para ouvir apenas o áudio extraído, escolha **Voz isolada** e ative **S** na linha Voz no Manual.
+3. No **Manual**, selecione o primeiro instrumento e use **+ 2º aparelho** na mesma linha. O controle entre os nomes equilibra os dois timbres. O outro regula o volume da parte inteira. Escolher um aparelho novo também o ativa na biblioteca. **Detalhar bateria** dá controles independentes para bumbo, caixa e chimbal. **Agrupar bateria** volta à configuração do kit.
+4. Para exportar as partes audíveis, selecione **Arranjo** e **Baixar WAV**. A separação pode deixar sons residuais e confundir instrumentos com canto. Vozes simultâneas ficam juntas. Com pouca evidência vocal, o app deixa a voz desativada ou mantém a análise rápida.
+
+A separação usa [Spleeter 2stems](https://github.com/deezer/spleeter) na [conversão FP16 de sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx/releases/tag/source-separation-models) e ONNX Runtime Web 1.22.0. Os arquivos estão em `docs/separation`, com licenças e avisos. O navegador precisa de WebAssembly SIMD. A análise usa janelas de 4096 amostras a 44,1 kHz, estima máscaras para voz e acompanhamento em blocos sobrepostos e combina os canais em uma faixa vocal mono. As demais partes são recriadas a partir de notas e ataques estimados.
+
 ## Escolha instrumentos completos
 
 Importe um MP3 no modo Automático. Em **Instrumentos**, toque em **Omnichord** para ouvir um arranjo inteiramente dessa família. Para adicionar Stylophone ou Chiptune, toque em **Combinar** e selecione os instrumentos. **Só um** volta à seleção individual. O arranjo é recalculado sem precisar importar o arquivo de novo. A mesma escolha funciona com a banda criada a partir de canto.
@@ -76,6 +85,6 @@ npx playwright install chromium --only-shell
 npm run test:browser
 ```
 
-Os testes usam sinais de calibração sintéticos, uma mistura conhecida codificada em MP3 e o microfone virtual do Chromium. O teste do navegador exporta as quatro partes e verifica energia em 1.760 Hz no WAV do assobio. Para verificar a publicação defina a variável de ambiente TEST_URL com a URL completa, incluindo a barra final.
+Os testes usam sinais de calibração sintéticos, uma mistura conhecida codificada em MP3 e o microfone virtual do Chromium. O teste do navegador separa um MP3 estéreo de vogais sintéticas, exporta a voz e as partes da banda, compara os timbres combinados e verifica energia em 1.760 Hz no WAV do assobio. Para verificar a publicação defina a variável de ambiente TEST_URL com a URL completa, incluindo a barra final.
 
 Os MP3 do banco já estão incluídos. A reconstrução opcional com `python tools/bank.py` e `python tools/articulations.py` utiliza as instalações locais dos nove Composer em diretórios irmãos, com seus ambientes Python preparados, além do Node.js. Confira os nomes das pastas em `tools/bank.py` e `tools/chips.cjs`. Nenhuma gravação pessoal é necessária.

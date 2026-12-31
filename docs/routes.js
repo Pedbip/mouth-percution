@@ -1,5 +1,11 @@
 export const parts = [
   [
+    'voice',
+    'Voz',
+    '#ff92cb',
+    ['sea', 'air', 'sty', 'omni', 'chip', 'live', 'xy', 'pan'],
+  ],
+  [
     'melody',
     'Melodia',
     '#ff895e',
@@ -24,6 +30,13 @@ export const parts = [
     ['body', 'chip', 'omni', 'xy', 'pan', 'sty', 'sea', 'live', 'air'],
   ],
 ]
+export const kitParts = [
+  ['kick', 'Bumbo', '#ffb674'],
+  ['snare', 'Caixa', '#ffd68b'],
+  ['hat', 'Chimbal', '#f2e7aa'],
+]
+export const percussion = (key) =>
+  key === 'drums' || kitParts.some(([kind]) => key === kind)
 // Prefer dedicated instruments. If the selection is small a voice can play
 // several roles. With extra voices, distribute them across compatible roles.
 export function routeParts(layers, available, overrides = {}) {
@@ -33,10 +46,13 @@ export function routeParts(layers, available, overrides = {}) {
   const pool = tonal.length ? tonal : layers
   const eligible = parts.filter(([k]) => available.has(k))
   for (const [key] of eligible) {
-    const pick = layers.find((l) => l.id === overrides[key])
-    if (pick) {
-      result[key] = [pick]
-      used.add(pick.id)
+    const ids = new Set([overrides[key]].flat())
+    const picks = [...ids]
+      .map((id) => layers.find((l) => l.id === id))
+      .filter((l) => l && (key === 'drums' || !l.hit || !l.fixed))
+    if (picks.length) {
+      result[key] = picks
+      for (const pick of picks) used.add(pick.id)
     }
   }
   const automatic = eligible.filter(([k]) => !result[k])

@@ -126,6 +126,18 @@
           <button class="mini" id="vary">Outra versão</button>
         </div>
       </div>
+      <section id="separation" hidden aria-label="Separação de voz">
+        <div>
+          <strong>Voz</strong><small id="voiceInfo" aria-live="polite"></small>
+        </div>
+        <select id="voiceMode" aria-label="Como tocar a voz" hidden>
+          <option value="raw">Voz isolada</option>
+          <option value="notes">Instrumentos</option>
+          <option value="both">Voz + instrumentos</option>
+          <option value="off">Sem voz</option>
+        </select>
+        <button id="separate" class="mini">Separar voz</button>
+      </section>
       <div id="choose" class="heading">
         <div class="switch" role="group" aria-label="Escolha do arranjo">
           <button id="pickStyles">Estilos prontos</button>
@@ -250,8 +262,18 @@
         navegador decodifica. Arraste também um arquivo de até 5 minutos. Em
         Música com banda, o app estima melodia, baixo, acordes e bateria. As
         estimativas podem falhar quando os instrumentos se sobrepõem. O modo
-        Manual permite escolher o destino de cada parte, ajustar o volume,
-        silenciar (M) e ouvir isoladamente (S).
+        Manual permite escolher até dois instrumentos por parte, ajustar o
+        volume, silenciar (M) e ouvir isoladamente (S).
+      </p>
+      <p>
+        Em <strong>Separar voz</strong>, a análise separa o canto e recalcula a
+        banda sobre o acompanhamento. Pode sobrar som de instrumentos na voz e
+        vice-versa. Escolha <strong>Instrumentos</strong> para tocar as notas
+        cantadas ou <strong>Voz + instrumentos</strong> para manter o canto
+        junto. No Manual, use <strong>+ 2º aparelho</strong> na própria parte e
+        ajuste o equilíbrio da dupla. Use <strong>Detalhar bateria</strong> para
+        ajustar bumbo, caixa e chimbal separadamente. Desfazer restaura a
+        análise rápida.
       </p>
       <p>
         No <strong>Automático</strong>, abra <strong>Instrumentos</strong> e

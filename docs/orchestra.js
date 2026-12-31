@@ -1,3 +1,4 @@
+import { percussion } from './routes.js'
 // A family is a palette. A fixed sound is only used on explicit manual selection.
 // Numeric references address the existing catalogue. Named ones are additional
 // articulations rendered by tools/articulations.py.
@@ -50,9 +51,9 @@ function sound(layer, ref) {
   }
 }
 
-function features(events, bpm) {
+function features(events, bpm, line = 'melody') {
   const step = 60 / bpm
-  const lead = events.filter((e) => e.part === 'melody')
+  const lead = events.filter((e) => e.part === line)
   const bass = events.filter((e) => e.part === 'bass')
   const chords = events.filter((e) => e.part === 'chords')
   const avg = (list, key) =>
@@ -171,13 +172,14 @@ function palette(layer, f) {
 }
 export function orchestrate(groups, events, bpm) {
   const result = {}
-  const f = features(events, bpm)
+  const backing = features(events, bpm)
   for (const [role, list] of Object.entries(groups)) {
+    const f = role === 'voice' ? features(events, bpm, 'voice') : backing
     result[role] = list.map((layer) => {
       const p = palette(layer, f)
       const pick = (ref) => sound(layer, ref)
       const plan = { ...layer }
-      if (role === 'drums') {
+      if (percussion(role)) {
         const kit = p.drums.map(pick)
         plan.hits = { kick: kit[0], snare: kit[1], hat: kit[2] }
         plan.derived = !!p.derived
@@ -185,13 +187,15 @@ export function orchestrate(groups, events, bpm) {
         return plan
       }
       const key =
-        role === 'melody'
-          ? f.held > f.short
-            ? 'held'
-            : 'short'
-          : role === 'bass'
-            ? 'bass'
-            : 'pad'
+        role === 'voice'
+          ? 'held'
+          : role === 'melody'
+            ? f.held > f.short
+              ? 'held'
+              : 'short'
+            : role === 'bass'
+              ? 'bass'
+              : 'pad'
       plan.voice = pick(layer.fixed ? layer.index : p[key])
       plan.description = plan.voice.label
       if (!layer.fixed && role === 'melody' && f.held && f.short) {

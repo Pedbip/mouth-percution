@@ -1,5 +1,5 @@
 // Reusable Hann windows and radix-2 FFTs. Each transform returns a fresh magnitude array.
-export function transform(size) {
+export function fftKernel(size) {
   const cos = Float64Array.from({ length: size }, (_, i) =>
     Math.cos((i * 2 * Math.PI) / size),
   )
@@ -12,6 +12,26 @@ export function transform(size) {
   )
   const r = new Float64Array(size),
     im = new Float64Array(size)
+  function run() {
+    for (let step = 1; step < size; step *= 2) {
+      for (let start = 0; start < size; start += 2 * step)
+        for (let i = 0; i < step; i++) {
+          const a = start + i,
+            b = a + step,
+            k = (i * size) / (2 * step)
+          const re = r[b] * cos[k] + im[b] * sin[k],
+            q = im[b] * cos[k] - r[b] * sin[k]
+          r[b] = r[a] - re
+          im[b] = im[a] - q
+          r[a] += re
+          im[a] += q
+        }
+    }
+  }
+  return { r, im, rev, run }
+}
+export function transform(size) {
+  const { r, im, rev, run } = fftKernel(size)
   const windows = new Map()
   return (x, center = x.length >> 1, width = size) => {
     const begin = center - (width >> 1)
@@ -32,20 +52,7 @@ export function transform(size) {
       i++
     )
       r[rev[i]] = x[i + begin] * w[i]
-    for (let step = 1; step < size; step *= 2) {
-      for (let start = 0; start < size; start += 2 * step)
-        for (let i = 0; i < step; i++) {
-          const a = start + i,
-            b = a + step,
-            k = (i * size) / (2 * step)
-          const re = r[b] * cos[k] + im[b] * sin[k],
-            q = im[b] * cos[k] - r[b] * sin[k]
-          r[b] = r[a] - re
-          im[b] = im[a] - q
-          r[a] += re
-          im[a] += q
-        }
-    }
+    run()
     const out = new Float32Array(size / 2)
     for (let i = 0; i < out.length; i++)
       out[i] = Math.sqrt(r[i] ** 2 + im[i] ** 2) / width
