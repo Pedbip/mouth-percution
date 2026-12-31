@@ -206,25 +206,38 @@ function tempo(hits) {
 }
 // Estimate triads from local pitch-class evidence, with separate votes for
 // the bass and sustained inner voices. Do not create chords from a single tone.
-function chordTrack(rows, duration) {
+function chordTrack(rows, duration, collect) {
   const candidates = []
   for (let root = 0; root < 12; root++)
     for (const third of [4, 3]) candidates.push({ root, third })
-  const events = []
+  const events = [],
+    windows = []
   let current = null
   for (let i = 0; i < rows.length; i += 10) {
     const w = new Float32Array(12),
       bass = new Float32Array(12)
+    const lead = new Float32Array(12),
+      held = new Float32Array(12)
     for (const row of rows.slice(Math.max(0, i - 4), i + 14)) {
+      if (row.lead != null) lead[pc(row.lead)]++
+      for (let k = 0; k < 12; k++) if (row.chroma[k] > 0.12) held[k]++
       if (row.bass != null) bass[pc(row.bass)]++
       for (let j = 0; j < 12; j++) w[j] += row.chroma[j]
     }
     const max = Math.max(...w)
     const quality = (n) => Math.sqrt(w[n % 12] / (max || 1))
-    const prior = predict('chroma', [
+    const features = [
       ...Array.from(w, (_, k) => quality(k)),
       ...Array.from(bass, (b) => b / 18),
-    ])
+    ]
+    const prior = predict('chroma', features)
+    const input = [
+      ...features,
+      ...Array.from(lead, (v) => v / 18),
+      ...Array.from(held, (v) => v / 18),
+    ]
+    if (collect) collect(input)
+    else windows.push(chordEvidence(input))
     let best = null,
       score = 0
     for (const c of candidates) {
@@ -270,9 +283,88 @@ function chordTrack(rows, duration) {
     }
     current.d = Math.min(duration, t + 0.2) - current.t
   }
-  return events.filter((e) => e.d > 0.24)
+  return {
+    chords: events.filter((e) => e.d > 0.24),
+    harmony: {
+      balanced: chooseChords(windows, duration),
+      faithful: chooseChords(windows, duration, 0.34),
+      clean: chooseChords(windows, duration, 0.6),
+    },
+  }
 }
-export function analyzeBand(x, sr, raw, rate, progress) {
+
+// Apply one relative classifier to all keys. The score is evidence for a
+// sounding triad, including whether the lead alone could explain the overtones.
+export function chordEvidence(input) {
+  const probs = []
+  const rotated = new Float32Array(48)
+  for (let root = 0; root < 12; root++) {
+    for (let k = 0; k < 12; k++) {
+      const pc = (root + k) % 12
+      for (let j = 0; j < 48; j += 12) rotated[j + k] = input[j + pc]
+    }
+    const [, major, minor] = predict('support', rotated)
+    probs.push(major, minor)
+  }
+  return probs
+}
+
+export const chordThreshold = 0.4
+export function chooseChords(windows, duration, threshold = chordThreshold) {
+  const result = []
+  let current
+  for (const [i, row] of windows.entries()) {
+    let choice = -1,
+      best = threshold
+    for (let j = 0; j < 24; j++) {
+      const prev = windows[i - 1]?.[j] ?? row[j],
+        next = windows[i + 1]?.[j] ?? row[j]
+      const score =
+        row[j] * 0.72 + 0.14 * (prev + next) + (current?.code === j ? 0.06 : 0)
+      if (score > best) {
+        choice = j
+        best = score
+      }
+    }
+    if (choice < 0) {
+      current = null
+      continue
+    }
+    const t = i * 0.2
+    if (current?.code !== choice) {
+      const root = choice >> 1,
+        third = 4 - (choice % 2),
+        m = root + (root >= 5 ? 48 : 60)
+      current = {
+        code: choice,
+        root,
+        third,
+        t,
+        notes: [m, m + third, m + 7],
+        v: 0.62,
+        confidence: 0,
+      }
+      result.push(current)
+    }
+    current.confidence = Math.max(current.confidence, best)
+    current.d = Math.min(duration, t + 0.2) - current.t
+  }
+  // A brief, isolated guess amid a solo needs stronger support than one
+  // surrounded by harmonic changes. Leave room for a cappella passages.
+  return result
+    .filter((e) => e.d > 0.24)
+    .filter((e, i, list) => {
+      const prev = list[i - 1],
+        next = list[i + 1]
+      return (
+        e.d >= 0.55 ||
+        e.confidence >= Math.min(0.8, threshold + 0.26) ||
+        (prev && e.t - prev.t - prev.d < 0.8) ||
+        (next && next.t - e.t - e.d < 0.8)
+      )
+    })
+}
+export function analyzeBand(x, sr, raw, rate, progress, collect) {
   const duration = raw.length / rate
   const drums = percussion(x, sr, raw, rate)
   progress(25)
@@ -328,7 +420,7 @@ export function analyzeBand(x, sr, raw, rate, progress) {
         (last != null && near(p.m, last) ? 0.19 : 1)
       chroma[pc(p.m)] = Math.max(chroma[pc(p.m)], vote)
     }
-    rows.push({ chroma, bass: low })
+    rows.push({ chroma, bass: low, lead: last })
   }
   // Require sustained bass, rejecting short pitch sweeps from a kick.
   for (let i = 0; i < bass.length; i++) {
@@ -348,7 +440,7 @@ export function analyzeBand(x, sr, raw, rate, progress) {
     peak,
     bass,
     bassPeak,
-    chords: chordTrack(rows, duration),
+    ...chordTrack(rows, duration, collect),
     drums,
     bpm: tempo(drums),
     hits: [],

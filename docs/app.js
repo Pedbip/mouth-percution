@@ -24,6 +24,8 @@ const press = (id, val) => $(id).setAttribute('aria-pressed', String(val))
 const pressed = (id) => $(id).getAttribute('aria-pressed') === 'true'
 const opts = () => ({
   mode: $('mode').value,
+  review: $('review').value,
+  voiceMode: $('voiceMode').value,
   key: +$('key').value,
   scale: $('scale').value,
   tune: +$('tune').value / 100,
@@ -831,14 +833,20 @@ function arrangeNow() {
     const count = events.length
     events = revise(events, opts().bpm, $('review').value)
     const removed = count - events.length
+    const chordCount = events.filter((e) => e.part === 'chords').length
+    const harmony = !chordCount
+      ? 'Sem acordes claros.'
+      : chordCount +
+        (chordCount === 1 ? ' acorde estimado.' : ' acordes estimados.')
     $('audit').textContent =
       $('review').value === 'off'
         ? 'Transcrição sem revisão.'
-        : removed
-          ? 'O Aprendiz filtrou ' +
-            removed +
-            ' ataques prováveis de vazamento ou repetição.'
-          : 'O Aprendiz revisou volumes, oitavas e timbres por trecho.'
+        : harmony +
+          ' ' +
+          (removed
+            ? removed +
+              (removed === 1 ? ' ataque filtrado.' : ' ataques filtrados.')
+            : 'O Aprendiz ajustou o acompanhamento.')
   }
   guidance()
   updateMixer()

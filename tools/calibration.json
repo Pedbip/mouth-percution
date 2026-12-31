@@ -1,0 +1,61 @@
+{
+  "fitting": {
+    "songbook": {
+      "train": 3915,
+      "validation": 809,
+      "epoch": 49,
+      "validation_accuracy": 0.72806
+    },
+    "support": {
+      "train": 263472,
+      "validation": 44916,
+      "epoch": 15,
+      "validation_accuracy": 0.99802
+    }
+  },
+  "evaluation": {
+    "split": "test",
+    "works": 30,
+    "clips": 120,
+    "audio": [
+      {
+        "threshold": null,
+        "total": 3994,
+        "correct": 3500,
+        "wrong": 213,
+        "solo": 1548,
+        "falseAlarm": 99,
+        "ambiguous": 8858,
+        "extra": 5405,
+        "changes": 2413
+      },
+      {
+        "threshold": 0.4,
+        "total": 3994,
+        "correct": 3785,
+        "wrong": 79,
+        "solo": 1548,
+        "falseAlarm": 63,
+        "ambiguous": 8858,
+        "extra": 5689,
+        "changes": 2336
+      }
+    ],
+    "melody": [
+      {
+        "blend": 0,
+        "correct": 678,
+        "total": 1222,
+        "clash": 345,
+        "all": 6442
+      },
+      {
+        "blend": 0.9,
+        "correct": 743,
+        "total": 1222,
+        "clash": 308,
+        "all": 6442
+      }
+    ]
+  }
+}

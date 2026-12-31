@@ -94,8 +94,8 @@ function transition(a, b) {
 }
 // Find a chord path over the full phrase. Long and accented notes influence
 // the chord more than short passing tones. Backtrack to avoid greedy changes.
-export function harmonize(blocks, o, variant, learned = true) {
-  const priors = learned ? chordPriors(blocks, o) : null
+export function harmonize(blocks, o, variant, learned = true, blend) {
+  const priors = learned ? chordPriors(blocks, o, blend) : null
   const candidates = triads(o.key, o.scale)
   const costs = []
   for (const [i, block] of blocks.entries()) {
@@ -111,7 +111,9 @@ export function harmonize(blocks, o, variant, learned = true) {
         const degree = c.tones.indexOf(pc(e.m))
         const rub = c.tones.some((n) => [1, 11].includes(pc(e.m - n)))
         if (degree < 0 && rub && e === block.notes[0] && overlap > 0.115)
-          dissonance = 4.5 * Math.min(1, overlap / 0.24)
+          dissonance =
+            (4.5 + 2.6 * (priors?.[i].weight ?? 0)) *
+            Math.min(1, overlap / 0.24)
         value +=
           weight * (degree === 0 ? 3.3 : degree > 0 ? 3 : rub ? -2.25 : -0.4)
       }
@@ -119,7 +121,7 @@ export function harmonize(blocks, o, variant, learned = true) {
       if (priors && block.notes.length)
         value =
           0.55 * value +
-          0.95 * Math.log(0.014 + priors[i][c.degree]) -
+          0.95 * Math.log(0.014 + priors[i].probabilities[c.degree]) -
           dissonance
       if (c.degree === 0)
         value += i === 0 || i === blocks.length - 1 ? 0.77 : 0.09
@@ -148,7 +150,7 @@ export function harmonize(blocks, o, variant, learned = true) {
     j = costs[i][j].parent
   }
 }
-function voicing(chord, previous) {
+function voicing(chord, previous, block) {
   let best,
     score = Infinity
   for (let bottom = 48; bottom <= 62; bottom++) {
@@ -156,7 +158,16 @@ function voicing(chord, previous) {
     const notes = chord.tones
       .map((n) => bottom + pc(n - bottom))
       .sort((a, b) => a - b)
+    let interference = 0
+    for (const e of block?.notes ?? []) {
+      const overlap =
+        (Math.min(end(e), block.end) - Math.max(e.t, block.t)) /
+        (block.end - block.t)
+      const distance = Math.min(...notes.map((n) => Math.abs(n - e.m)))
+      if (distance < 1.5) interference += overlap * (distance < 0.5 ? 3 : 8)
+    }
     const cost =
+      interference +
       notes.reduce((v, n, i) => v + Math.abs(n - previous[i]), 0) +
       Math.abs(notes[1] - 60) * 0.62
     if (cost < score) {
@@ -242,7 +253,7 @@ export function composeSong(data, o, variant = 0) {
           1,
         )
     const last = index === blocks.length - 1
-    const keys = voicing(chord, previous)
+    const keys = voicing(chord, previous, b)
     previous = keys
     const addChord = (offset, d, voiced, level) =>
       events.push({

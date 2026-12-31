@@ -143,3 +143,68 @@ export function voiceChords(chords, lead) {
     previous = chord.notes = selected
   }
 }
+
+// Compare inversions over complete phrases. A chord must keep its pitch
+// classes but can move between registers to give both bass and lead room.
+export function balanceChords(chords, lead, bass) {
+  const sounding = (line) => {
+    let cursor = 0
+    return (chord) => {
+      while (cursor < line.length && line[cursor].t + line[cursor].d <= chord.t)
+        cursor++
+      const notes = []
+      const end = chord.t + chord.d
+      for (let i = cursor; i < line.length && line[i].t < end; i++) {
+        const e = line[i]
+        const overlap = Math.min(end, e.t + e.d) - Math.max(chord.t, e.t)
+        if (overlap > 0) notes.push([e.m, (overlap / chord.d) * (e.v ?? 1)])
+      }
+      return notes
+    }
+  }
+  const singers = sounding(lead),
+    lows = sounding(bass)
+  const rows = []
+  for (const [i, chord] of chords.entries()) {
+    const vocal = singers(chord),
+      low = lows(chord)
+    const prev = rows.at(-1)
+    const gap = i ? chord.t - chords[i - 1].t - chords[i - 1].d : 0
+    const row = []
+    for (let floor = 45; floor <= 61; floor++) {
+      const tones = chord.notes
+        .map((m) => m + 12 * Math.ceil((floor - m) / 12))
+        .sort((a, b) => a - b)
+      if (row.length && row.at(-1).tones[0] === tones[0]) continue
+      let cost = 0.27 * Math.abs(tones[1] - 57)
+      for (const [m, w] of vocal) {
+        const distance = Math.min(...tones.map((n) => Math.abs(m - n)))
+        cost += w * (distance < 0.5 ? 3 : distance < 1.5 ? 6 : 0)
+        cost += w * 0.47 * Math.max(0, tones[2] - m + 2)
+      }
+      for (const [m, w] of low) cost += w * 0.85 * Math.max(0, m + 6 - tones[0])
+      let carry = Infinity,
+        parent = 0
+      if (prev)
+        for (const [j, last] of prev.entries()) {
+          const motion = tones.reduce(
+            (sum, n, k) => sum + Math.abs(n - last.tones[k]),
+            0,
+          )
+          const value = last.score + motion * 0.38 * Math.max(0, 1 - gap / 1.2)
+          if (value < carry) {
+            carry = value
+            parent = j
+          }
+        }
+      row.push({ tones, parent, score: cost + (prev ? carry : 0) })
+    }
+    rows.push(row)
+  }
+  if (!rows.length) return
+  let best = rows.at(-1).reduce((a, b) => (a.score <= b.score ? a : b))
+  for (let i = rows.length - 1; i >= 0; i--) {
+    chords[i].notes = best.tones
+    if (i) best = rows[i - 1][best.parent]
+  }
+}

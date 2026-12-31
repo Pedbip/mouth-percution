@@ -18,6 +18,8 @@ Em **Canto → música**, a banda usa a linha cantada para escolher acordes, mov
 
 ### Como o Aprendiz revisa os arranjos
 
+Ao importar áudio, o modelo compara 12 possíveis fundamentais de acorde com as alturas do baixo, a melodia e as notas que permanecem ao fundo. O modo **Equilibrado** exige evidência adicional se o acorde for curto e isolado. Depois, o app testa posições do mesmo acorde ao longo da frase para reduzir saltos e abrir espaço para o baixo e o canto. Em **Canto → música**, o modelo dá mais peso ao repertório de canções quando a linha cantada avança por graus próximos. Para arpejos, prioriza os exercícios de acordes. Consulte [dados, resultados e reprodução do treino](CALIBRACAO.md).
+
 A revisão compara três intensidades de edição em cada trecho de até oito tempos. A rede estima a confiabilidade dos ataques por duração, intensidade, concentração de notas, salto e retorno de oitava, sobreposição vocal, proximidade da pulsação e repetições. A avaliação penaliza tanto o excesso de notas suspeitas quanto a perda de notas da frase. O canto tem proteção contra cortes. As opções **Mais fiel**, **Equilibrado** e **Mais limpo** mudam o peso dessas penalidades. **Sem revisão** permite comparar a transcrição antes dessa etapa. A análise recomeça da transcrição a cada troca.
 
 O arquivo `docs/profiles.js` reúne medições dos 1.246 sons do catálogo. Para atualizar, use `python tools/profiles.py` com NumPy e SoundFile. O app compara ataque, sustentação, brilho, energia na fundamental e duração dentro das famílias escolhidas. Pode trocar o timbre nos trechos fortes, respeitando as escolhas fixas no Manual. Os sons web são amostras e articulações da biblioteca. Nem todos os controles e modelos físicos dos sintetizadores originais estão emulados.
@@ -117,7 +119,7 @@ Os MP3 do banco já estão incluídos. A reconstrução opcional com `python too
 
 ## Treino e avaliação
 
-Seis redes neurais pequenas, com duas camadas ocultas cada, rodam no navegador com os pesos de `docs/weights.js`. O treino supervisionado usa 1.088.000 exemplos sintéticos. O gerador simula frases em maior e menor, notas de passagem, desvios de afinação, variações de intensidade, ruído e erros de tempo de cada detector. A rede de ritmo aprende a escolher entre seis tipos de acompanhamento projetados para o app. A síntese continua usando os instrumentos Composer. Nenhum arquivo enviado pelo usuário entra no treino.
+O Aprendiz tem oito redes neurais pequenas. Duas foram treinadas a partir de [149 canções de domínio público](CALIBRACAO.md). As outras seis usam os pesos de `docs/weights.js` e foram treinadas com 1.088.000 exemplos sintéticos. O gerador simula frases em maior e menor, notas de passagem, desvios de afinação, variações de intensidade, ruído e erros de tempo de cada detector. A rede de ritmo aprende a escolher entre seis tipos de acompanhamento projetados para o app. A síntese continua usando os instrumentos Composer. Nenhum arquivo enviado pelo usuário entra no treino.
 
 | Tarefa | Exemplos de treino | Teste sintético com mais ruído | Acerto |
 | --- | ---: | ---: | ---: |
@@ -131,5 +133,5 @@ Seis redes neurais pequenas, com duas camadas ocultas cada, rodam no navegador c
 Os pesos são escolhidos pela perda de validação. As métricas em `tools/metrics.json` usam exemplos separados do treino e da validação. Medem coincidência com as classes do simulador. Uma frase pode admitir várias harmonizações e esses números não medem qualidade estética ou precisão em gravações reais.
 
 - Para reproduzir o treino, use Python 3.12 com NumPy 2.5.5 e execute `python tools/train.py`. Os pesos e as métricas serão substituídos.
-- `node tools/benchmark.js` compara a harmonização completa com o algoritmo anterior em exercícios independentes dos geradores de treino. Em 16.080 decisões, o número de acordes iguais aos de referência passou de 8.624 para 9.246. Os choques de semitom na primeira nota caíram de 793 para 453.
+- `node tools/benchmark.js` compara a harmonização completa com o algoritmo anterior em exercícios independentes dos geradores de treino. Em 16.080 decisões, o número de acordes iguais aos de referência passou de 8.624 para 9.245. Os choques de semitom na primeira nota caíram de 793 para 453.
 - `node --test tests/arranger.test.js` também mede erro temporal em ataques com andamento variável. No ensaio de 160 batidas, o erro absoluto médio passou de 14,5 ms na grade fixa de 25% para 3,0 ms no ajuste local de 90%. O teste compara as duas configurações completas, incluindo a intensidade de correção.

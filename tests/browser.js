@@ -81,6 +81,7 @@ try {
   await ready()
   console.log(await p.textContent('#tracks'))
   assert.equal(await p.textContent('#count'), '4 partes')
+  assert.match(await p.textContent('#audit'), /acordes estimados/)
   assert.match(await p.textContent('#lane-bass'), /Stylophone/)
   assert.match(await p.textContent('#lane-melody'), /Chiptune/)
   assert.match(await p.textContent('#lane-chords'), /Omnichord/)

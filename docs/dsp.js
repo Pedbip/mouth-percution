@@ -1,4 +1,4 @@
-import { synchronize, voiceChords } from './sync.js'
+import { synchronize, voiceChords, balanceChords } from './sync.js'
 import { intensity } from './routes.js'
 import { treble } from './spectrum.js'
 import { analyzeBand } from './band.js'
@@ -297,7 +297,8 @@ export function arrange(data, o) {
     .filter((e) => e.d >= 0.095)
     .map((e) => ({ ...e, part: 'bass' }))
   const drums = data.drums.map((e) => ({ ...e, part: 'drums', m: 60 }))
-  const chords = data.chords.map((e) => ({
+  const reviewed = data.harmony?.[o.review ?? 'balanced']
+  const chords = (reviewed ?? data.chords).map((e) => ({
     ...e,
     part: 'chords',
     notes: e.notes.map((n) => n + (snap(n, o) - n) * o.tune),
@@ -332,6 +333,9 @@ export function arrange(data, o) {
   const all = [...voice, ...lead, ...low, ...drums, ...chords].sort(
     (a, b) => a.t - b.t,
   )
-  voiceChords(chords, voice.length && !voice[0].audioOnly ? voice : lead)
+  const foreground =
+    voice.length && !voice[0].audioOnly && o.voiceMode !== 'off' ? voice : lead
+  if (reviewed) balanceChords(chords, foreground, low)
+  else voiceChords(chords, foreground)
   return synchronize(all, o)
 }

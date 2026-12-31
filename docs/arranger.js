@@ -1,8 +1,9 @@
 import models from './weights.js'
+import scores from './score-weights.js'
 
 // Feed-forward inference. Linear output scores are normalized with softmax.
 export function predict(name, input) {
-  const network = models[name]
+  const network = models[name] || scores[name]
   let values = input
   for (let layer = 0; layer < network.length; layer += 2) {
     const matrix = network[layer],
@@ -20,7 +21,36 @@ export function predict(name, input) {
   return exp.map((x) => x / total)
 }
 const empty = () => Array(12).fill(0)
-export function chordPriors(blocks, o) {
+// Give the song corpus most influence on connected, stepwise singing.
+// For detached arpeggios, keep the prior trained on broken chords.
+export const songWeight = 0.9
+export function chordPriors(blocks, o, blend = songWeight) {
+  return chordFeatures(blocks, o).map((input, i) => {
+    const a = predict('harmony', input)
+    if (!blend) return { probabilities: a, weight: 0 }
+    const b = predict('songbook', input)
+    const local = blocks
+      .slice(Math.max(0, i - 4), i + 5)
+      .flatMap((v) => v.notes)
+    let connected = 0,
+      count = 0
+    for (let k = 1; k < local.length; k++) {
+      const x = local[k - 1],
+        y = local[k]
+      if (y.t <= x.t) continue
+      count++
+      if (Math.abs(Math.round(y.m) - Math.round(x.m)) <= 2) connected++
+    }
+    const weight =
+      blend *
+      Math.min(1, Math.max(0, ((connected + 1) / (count + 2) - 0.55) / 0.15))
+    return {
+      probabilities: a.map((p, i) => p * (1 - weight) + b[i] * weight),
+      weight,
+    }
+  })
+}
+export function chordFeatures(blocks, o) {
   const pitch = (m) => (Math.round(m) - o.key + 120) % 12
   const chroma = blocks.map((b) => {
     const row = empty()
@@ -36,7 +66,7 @@ export function chordPriors(blocks, o) {
   return blocks.map((block, i) => {
     const first = empty()
     if (block.notes.length) first[pitch(block.notes[0].m)] = 1
-    return predict('harmony', [
+    return [
       ...(chroma[i - 1] || empty()),
       ...chroma[i],
       ...(chroma[i + 1] || empty()),
@@ -45,7 +75,7 @@ export function chordPriors(blocks, o) {
       +(i === 0),
       +(i === blocks.length - 1),
       i % 2,
-    ])
+    ]
   })
 }
 
