@@ -85,6 +85,17 @@ try {
   assert.match(await p.textContent('#lane-melody'), /Chiptune/)
   assert.match(await p.textContent('#lane-chords'), /Omnichord/)
   assert.match(await p.textContent('#lane-drums'), /Chiptune/)
+  await p.click('#lane-drums .hear')
+  await p.selectOption('#detailPart', 'snare')
+  await p.waitForSelector('#detailRows .soundRow:nth-child(2)')
+  assert.match(await p.textContent('#explain'), /palma/)
+  await p.selectOption('#zoom', '1')
+  await p.waitForSelector('#detailRows .soundRow:nth-child(2)')
+  await click('nextNote')
+  assert.match(await p.textContent('#eventInfo'), /Tá/)
+  await p.click('#detailRows .soundRow:nth-child(2) button')
+  await p.waitForFunction(() => window.audible())
+  await click('detailClose')
   await save('trio')
   await click('manual')
   await p.setViewportSize({ width: 390, height: 900 })
@@ -199,6 +210,22 @@ try {
   await p.selectOption('#review', 'clean')
   await p.selectOption('#review', 'balanced')
   assert.equal(await second.inputValue(), 'sty')
+  await p.click('#lane-voice .hear')
+  await p.waitForSelector('#detailRows .soundRow:nth-child(3)')
+  assert.deepEqual(await p.locator('#detailRows strong').allTextContents(), [
+    'Original',
+    'Omnichord',
+    'Stylophone',
+  ])
+  for (const width of [320, 390, 1280]) {
+    await p.setViewportSize({ width, height: 850 })
+    assert.ok(
+      await p
+        .locator('#detail')
+        .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    )
+  }
+  await click('goHere')
   await save('duet')
   await p.locator('#lane-voice label input').press('End')
   await save('justSty')

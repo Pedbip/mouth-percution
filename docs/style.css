@@ -1299,3 +1299,225 @@ body:not(.byInstrument) #wholeHint,
   color: var(--sub);
   font-size: 12px;
 }
+
+.lane .hear {
+  min-height: 25px;
+  font-size: 11px;
+  padding: 0 7px;
+  border-radius: 6px;
+  margin-top: 5px;
+  background: color-mix(in srgb, var(--part) 8%, transparent);
+  color: var(--part);
+  border-color: color-mix(in srgb, var(--part) 24%, transparent);
+}
+.lane canvas[title] {
+  cursor: zoom-in;
+}
+.lane strong {
+  line-height: 1.18;
+  display: block;
+  font-size: 14px;
+}
+#detail {
+  width: min(94vw, 810px);
+  max-width: none;
+  max-height: 94dvh;
+  padding: 22px 26px 24px;
+  color: var(--text);
+  overscroll-behavior: contain;
+}
+#detail h2 {
+  font: 700 24px Space;
+  margin: 0;
+}
+.scopeTitle,
+.scopeNav,
+.scopeSettings,
+.detailFooter,
+.soundRow > div:first-child,
+#axis {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.scopeTitle {
+  justify-content: space-between;
+}
+#detailClose {
+  background: transparent;
+}
+.scopeSettings select {
+  margin: 8px 0 0;
+  font-size: 14px;
+  min-width: 0;
+}
+#detailPart {
+  color: #e1d5ff;
+  font-weight: 700;
+}
+#zoom {
+  width: 148px;
+  flex-shrink: 0;
+}
+#explain {
+  font-size: 14px;
+  margin: 12px 0;
+}
+.scopeNav input {
+  flex: 1;
+  min-width: 25px;
+}
+.scopeNav button:not(#nextNote) {
+  font-size: 23px;
+  width: 34px;
+  padding: 0;
+}
+#axis {
+  justify-content: space-between;
+  color: #c4c1cf;
+  font: 12px Space;
+  margin-top: 18px;
+}
+#detailRows {
+  --cursor: 0%;
+}
+.soundRow {
+  margin-top: 10px;
+  padding: 10px 0 3px;
+  border-top: 1px solid #39373f;
+}
+.soundRow strong {
+  color: var(--ink);
+  font-size: 15px;
+}
+.soundRow small {
+  font-size: 12px;
+  color: #bdb8c7;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  flex: 1;
+}
+.soundRow button {
+  min-width: 94px;
+  color: var(--ink);
+  padding: 0 8px;
+  margin-left: auto;
+}
+.soundRow button[aria-pressed='true'] {
+  color: #1c1c22;
+  background: var(--ink);
+}
+.scope {
+  position: relative;
+  height: 72px;
+  margin-top: 9px;
+  background:
+    repeating-linear-gradient(90deg, #ffffff12 0 1px, transparent 1px 12.5%),
+    #111117;
+  border-radius: 7px;
+  overflow: hidden;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.scope:focus-visible {
+  outline: 2px solid #cfb6ff;
+}
+.scope i,
+.scope b {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: 1px;
+  background: var(--ink);
+  opacity: 0.35;
+}
+.scope b:before {
+  content: '';
+  display: block;
+  background: var(--ink);
+  height: 7px;
+  width: 4px;
+}
+.scope i {
+  left: var(--cursor);
+  opacity: 1;
+  width: 2px;
+  background: white;
+  z-index: 2;
+}
+.detailFooter {
+  margin-top: 12px;
+  flex-wrap: wrap;
+  font: 13px Space;
+  color: var(--sub);
+}
+#detailTime {
+  color: #ffbc98;
+  font-size: 16px;
+}
+#goHere {
+  margin-left: auto;
+}
+#loadingPart {
+  display: block;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--sub);
+}
+@media (max-width: 720px) {
+  .lane strong {
+    font-size: 12px;
+  }
+  .lane .hear {
+    font-size: 10px;
+    padding: 0 4px;
+    min-height: 27px;
+  }
+  #detail {
+    padding: 13px 14px 16px;
+  }
+  .scopeSettings,
+  .scopeNav,
+  .scopeTitle,
+  .detailFooter {
+    gap: 6px;
+  }
+  #zoom {
+    width: 111px;
+  }
+  .scopeSettings select {
+    font-size: 12px;
+    padding-left: 6px;
+  }
+  #axis {
+    font-size: 10px;
+    gap: 3px;
+  }
+  #explain {
+    font-size: 12px;
+  }
+  .scope {
+    height: 60px;
+  }
+  .soundRow > div:first-child {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 6px;
+  }
+  .soundRow small {
+    grid-row: 2;
+    font-size: 11px;
+  }
+  .soundRow button {
+    grid-column: 2;
+    grid-row: 1/3;
+  }
+  .detailFooter {
+    font-size: 11px;
+  }
+  #goHere {
+    margin: 6px 0 0;
+    width: 100%;
+  }
+}

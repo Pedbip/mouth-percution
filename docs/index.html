@@ -243,11 +243,62 @@
         ><a href="credits.html">Créditos</a>
       </footer>
     </main>
+    <dialog id="detail" aria-label="Ver e ouvir os instrumentos">
+      <div class="scopeTitle">
+        <h2>Ver e ouvir</h2>
+        <button
+          class="icon"
+          id="detailClose"
+          data-icon="close"
+          aria-label="Fechar detalhe"
+        ></button>
+      </div>
+      <div class="scopeSettings">
+        <select id="detailPart" aria-label="Parte da música"></select>
+        <select id="zoom" aria-label="Duração do trecho">
+          <option value="1">1 segundo</option>
+          <option value="3">3 segundos</option>
+          <option value="6" selected>6 segundos</option>
+          <option value="12">12 segundos</option>
+        </select>
+      </div>
+      <p id="explain"></p>
+      <div class="scopeNav">
+        <button class="mini" id="backWindow" aria-label="Trecho anterior">
+          ‹
+        </button>
+        <input
+          id="windowStart"
+          type="range"
+          min="0"
+          step="0.01"
+          aria-label="Início do trecho na música"
+        />
+        <button class="mini" id="nextWindow" aria-label="Próximo trecho">
+          ›
+        </button>
+        <button class="mini" id="nextNote">Próximo som</button>
+      </div>
+      <div id="axis"></div>
+      <div id="detailRows"></div>
+      <div class="detailFooter">
+        <strong id="detailTime"></strong><span id="eventInfo"></span>
+        <button class="mini" id="goHere">Ir para este ponto</button>
+      </div>
+      <small id="loadingPart" role="status"></small>
+    </dialog>
     <dialog id="tips">
       <form method="dialog">
         <button class="icon" aria-label="Fechar" data-icon="close"></button>
       </form>
       <h2>Da voz ao arranjo</h2>
+      <p>
+        Em <strong>Ver e ouvir</strong>, compare um trecho da gravação com o som
+        de cada instrumento antes dos ajustes de volume. Escolha de 1 a 12
+        segundos. Troque de parte e toque na onda para localizar uma nota. A
+        onda Original mostra a mistura inteira. As outras mostram o som recriado
+        ou a voz extraída.
+      </p>
       <p>
         Em <strong>Canto → música</strong>, toque em
         <strong>Cantar e gerar</strong>. Cante uma frase no seu ritmo. Toque em

@@ -1,3 +1,4 @@
+import { inspect } from './inspect.js'
 import { revise } from './review.js'
 import { composeSong, inferSong } from './song.js'
 import { presets, buildPresets, mixer, resetMix, routing } from './panel.js'
@@ -167,6 +168,29 @@ function updateMixer() {
       }
     },
     selection(true),
+    async (key) => {
+      pause()
+      await init()
+      await inspect({
+        key,
+        ctx,
+        output,
+        file,
+        events,
+        position,
+        duration: songDuration || file.duration,
+        load: bandLayers,
+        fx: opts().fx,
+        voice:
+          split && ['both', 'raw'].includes($('voiceMode').value)
+            ? split.buffer
+            : null,
+        seek: (t) => {
+          position = Math.min(t, duration())
+          paint()
+        },
+      })
+    },
   )
   if (!data || live) return
   $('count').textContent =
@@ -1198,6 +1222,7 @@ function bind() {
   document.ondragover = (e) => e.preventDefault()
   document.ondrop = (e) => {
     e.preventDefault()
+    if ($('detail').open) return
     importFile(e.dataTransfer.files[0])
   }
   $('record').onclick = () => {

@@ -1,3 +1,4 @@
+import { sounds } from './inspect.js'
 import { orchestrate } from './orchestra.js'
 import { parts, kitParts, percussion, routeParts } from './routes.js'
 import { art, icon } from './art.js'
@@ -167,6 +168,7 @@ export function mixer(
   auto,
   onChange,
   library = layers,
+  explore,
 ) {
   const area = $('tracks')
   area.replaceChildren()
@@ -231,6 +233,21 @@ export function mixer(
       '</strong><small>' +
       (list.length ? text : 'Sem detecção') +
       '</small></div><canvas></canvas>'
+    if (list.length && !off && explore) {
+      const intro = row.firstElementChild
+      if (percussion(key))
+        intro.querySelector('strong').textContent =
+          name + ' · ' + sounds[key][0]
+      const btn = document.createElement('button')
+      btn.className = 'hear'
+      btn.textContent = 'Ver e ouvir'
+      btn.ariaLabel = 'Ver e ouvir · ' + name
+      btn.onclick = () => explore(key)
+      intro.append(btn)
+      const canvas = row.querySelector('canvas')
+      canvas.title = 'Abrir ondas de ' + name
+      canvas.onclick = () => btn.click()
+    }
     area.append(row)
     plot(
       row.querySelector('canvas'),

@@ -4,6 +4,12 @@
 
 Transforme canto, assobio, percussão vocal ou um MP3 em notas tocadas pelos instrumentos da coleção Composer. O navegador faz a análise, toca o retorno e exporta WAV. Não envia o áudio para um servidor. Ao trocar de arquivo ou fechar a aba, a sessão é descartada.
 
+## Compare o que cada instrumento toca
+
+Toque em **Ver e ouvir** abaixo do nome da parte. As ondas mostram o áudio original e a prévia de cada aparelho separadamente, antes do volume e do equilíbrio do mixer. Cada linha usa sua própria escala de amplitude. Os traços verticais indicam os ataques detectados. Abaixo das ondas aparecem a nota ou o som e os tempos de início e fim. Toque na onda para posicionar o cursor, use **Próximo som** para pular para a próxima entrada e **Ir para este ponto** para voltar à música.
+
+Escolha janelas de 1, 3, 6 ou 12 segundos. Na bateria, abra a lista para ouvir só o bumbo (tum grave), a caixa (tá seco) ou o chimbal (tss metálico). A linha Original contém a gravação inteira. Os instrumentos são reconstruções das notas detectadas, e a voz extraída é uma estimativa.
+
 ## Orquestração neural
 
 Ao importar um MP3, o app estima a pulsação local, compara os ataques de bateria, baixo, voz, acordes e melodia e corrige os desencontros mais prováveis. Ajusta também as durações para evitar notas graves sobrepostas, compensa o tempo de ataque das amostras e escolhe inversões de acordes que abrem espaço para a melodia. O **Ajuste de ritmo** começa em 90% no Automático para MP3. No Manual, reduza-o para conservar mais das diferenças de tempo do original.
