@@ -4,6 +4,16 @@
 
 Transforme canto, assobio, percussão vocal ou um MP3 em notas tocadas pelos instrumentos da coleção Composer. O navegador faz a análise, toca o retorno e exporta WAV. Não envia o áudio para um servidor. Ao trocar de arquivo ou fechar a aba, a sessão é descartada.
 
+## Cante para criar música
+
+1. Na entrada **Canto → música**, escolha o estilo e toque em **Cantar e gerar**. Use fones e cante ou assobie uma frase no seu ritmo. O retorno toca a melodia durante a gravação.
+2. Toque em **Gerar música**. O app estima tom e andamento, ajusta a linha cantada e toca uma versão com acompanhamento. **Outra versão** alterna entre três variações sem regravar.
+3. Para manter o canto, marque **Incluir voz original**. A gravação permanece com a afinação e o tempo originais. A linha instrumental fica mais baixa para dar espaço à voz. Para exportar a mixagem, selecione **Arranjo** e **Baixar WAV**.
+
+Para usar um áudio que você já gravou, importe o arquivo e troque a entrada para **Canto → música**. Para transformar só as notas da voz, use **Canto ou assobio**.
+
+O arranjo é criado localmente. O app avalia intervalos entre ataques e alinhamento das notas para estimar a pulsação. Escolhe uma sequência de tríades pela duração, força e posição das notas e procura inversões que suavizem as trocas. O baixo e a bateria seguem essa sequência, com acentos da voz, pausas e uma resolução final. O ritmo usa uma grade regular. Em frases muito curtas, com mudanças de andamento ou pouca definição de altura, a estimativa pode precisar de ajustes no Manual.
+
 ## Automático e Manual
 
 O modo **Automático** abre com seis conjuntos de timbres. Selecione um estilo e importe um MP3, teste a voz ao vivo ou grave uma ideia. No celular, use fones com fio. Clique em **Calibrar mic** e fique em silêncio por dois segundos.

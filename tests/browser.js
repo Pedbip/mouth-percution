@@ -68,7 +68,9 @@ try {
   const click = (id) => p.click('#' + id)
   const ready = () => p.waitForSelector('#play:enabled')
   await ready()
-  assert.equal(await p.textContent('#count'), '12 notas')
+  assert.equal(await p.textContent('#lane-melody small'), '12 notas')
+  assert.equal(await p.inputValue('#mode'), 'song')
+  assert.equal(await p.textContent('#count'), '4 partes')
   await click('play')
   await p.waitForFunction(() => window.audible())
   await click('play')
@@ -101,6 +103,34 @@ try {
   await click('preset0')
   await save('studio')
   await p.reload()
+  await ready()
+  await click('record')
+  await p.waitForFunction(
+    () => document.querySelector('#record span').textContent === 'Gerar música',
+  )
+  await p.waitForTimeout(3500)
+  await click('record')
+  await p.waitForSelector('#play[aria-label="Pausar"]')
+  await p.waitForFunction(() => window.audible())
+  assert.equal(await p.textContent('#count'), '4 partes')
+  await save('song')
+  await p.check('#withVoice')
+  await save('withVoice')
+  assert.notDeepEqual(
+    await readFile('.tmp/song.wav'),
+    await readFile('.tmp/withVoice.wav'),
+  )
+  await click('vary')
+  await ready()
+  assert.match(await p.textContent('#guidance'), /Versão 2/)
+  await save('variation')
+  assert.notDeepEqual(
+    await readFile('.tmp/variation.wav'),
+    await readFile('.tmp/withVoice.wav'),
+  )
+  await p.reload()
+  await ready()
+  await p.selectOption('#mode', 'voice')
   await ready()
   await click('manual')
   await click('all')

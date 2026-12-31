@@ -27,6 +27,7 @@
         <label
           >Entrada
           <select id="mode">
+            <option value="song">Canto → música</option>
             <option value="voice">Canto ou assobio</option>
             <option value="dynamic">Voz por volume</option>
             <option value="shout">Grito → agudo</option>
@@ -115,7 +116,16 @@
           /></label>
         </div>
       </section>
-      <p id="guidance"></p>
+      <div class="resultline">
+        <p id="guidance" aria-live="polite"></p>
+        <div id="songTools" hidden>
+          <label
+            ><input type="checkbox" id="withVoice" /> Incluir voz
+            original</label
+          >
+          <button class="mini" id="vary">Outra versão</button>
+        </div>
+      </div>
       <div id="tracks" hidden></div>
       <section id="styles">
         <h2>Escolha um estilo</h2>
@@ -196,6 +206,20 @@
         <button class="icon" aria-label="Fechar" data-icon="close"></button>
       </form>
       <h2>Da voz ao arranjo</h2>
+      <p>
+        Em <strong>Canto → música</strong>, toque em
+        <strong>Cantar e gerar</strong>. Cante uma frase no seu ritmo. Toque em
+        <strong>Gerar música</strong> para ouvir a melodia com baixo, acordes e
+        bateria. Para começar com uma gravação, importe o arquivo e escolha
+        Canto → música em Entrada.
+      </p>
+      <p>
+        Use <strong>Outra versão</strong> para variar o acompanhamento. Marque
+        <strong>Incluir voz original</strong> para misturar a gravação sem
+        correção com os instrumentos. Essa escolha vale também para o WAV do
+        arranjo. No Manual, ajuste a tonalidade ou o andamento. Para tocar só o
+        que você cantou, escolha Canto ou assobio.
+      </p>
       <p>
         Use fones com fio para reduzir o atraso e evitar que o microfone capte
         os instrumentos. Clique em <strong>Calibrar mic</strong> e fique em

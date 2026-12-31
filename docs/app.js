@@ -1,3 +1,4 @@
+import { composeSong, inferSong } from './song.js'
 import { presets, buildPresets, mixer, resetMix, routing } from './panel.js'
 import { intensity } from './routes.js'
 import {
@@ -88,6 +89,20 @@ function init() {
   return ctx.resume()
 }
 let preset = 0
+let songDuration = 0,
+  variation = 0
+const isSong = () => opts().mode === 'song'
+const duration = () =>
+  !pressed('original') && songDuration ? songDuration : file?.duration || 0
+function songDefaults() {
+  const guessed = inferSong(data)
+  $('bpm').value = guessed.bpm
+  $('scale').value = guessed.scale
+  $('key').value = guessed.key
+  $('grid').value = 58
+  slider($('grid'))
+}
+
 function selection() {
   const list = instruments
     .filter((l) => chosen.has(l.id))
@@ -98,19 +113,47 @@ function selection() {
     : list
 }
 function updateMixer() {
-  mixer(events, selection(), file?.duration, pressed('auto'), () => {
-    updateMixer()
-    enable()
-    if (!pressed('original')) {
-      if ($('play').disabled && events.every((e) => e.gain === 0)) pause()
-      else replay()
-    }
-  })
+  mixer(
+    events,
+    selection(),
+    songDuration || file?.duration,
+    pressed('auto'),
+    () => {
+      updateMixer()
+      enable()
+      if (!pressed('original')) {
+        if ($('play').disabled && events.every((e) => e.gain === 0)) pause()
+        else replay()
+      }
+    },
+  )
 }
 function guidance() {
   const mode = opts().mode
   let hint = ''
-  if (mode === 'dynamic') {
+  $('songTools').hidden = !isSong() || !events.length || !!live
+  if (isSong()) {
+    if (live)
+      hint =
+        'Cante a melodia com pequenas pausas. Ao terminar, toque em Gerar música.'
+    else if (events.length) {
+      const o = opts()
+      hint =
+        names[o.key] +
+        {
+          major: ' maior',
+          minor: ' menor',
+          pent: ' pentatônica',
+          chrom: ' cromática',
+        }[o.scale] +
+        ' · ' +
+        o.bpm +
+        ' BPM · Versão ' +
+        (variation + 1)
+    } else if (data)
+      hint =
+        'Não encontrei uma melodia clara. Tente cantar uma frase com notas um pouco mais longas.'
+  } else if (mode === 'dynamic') {
     const list = selection()
     hint =
       list.length === 1
@@ -142,7 +185,10 @@ function choosePreset(index) {
   $('fx').value = fx
   press('harmony', false)
   resetMix()
-  changeSound()
+  if (isSong() && data && !live) {
+    drawSelection()
+    arrangeNow()
+  } else changeSound()
 }
 function automatic(on) {
   document.body.classList.toggle('auto', on)
@@ -154,10 +200,11 @@ function automatic(on) {
     $('scale').value = opts().mode === 'mix' ? 'chrom' : 'major'
     $('key').value = 0
     $('bpm').value = data?.bpm || 100
+    if (isSong() && data && !live) songDefaults()
     slider($('tune'))
     slider($('grid'))
     choosePreset(preset)
-    arrangeNow()
+    if (!isSong()) arrangeNow()
   } else {
     guidance()
     updateMixer()
@@ -185,7 +232,25 @@ async function bandLayers() {
         }
       }),
     )
+  if (
+    isSong() &&
+    $('withVoice').checked &&
+    events.some((e) => e.part === 'melody' && e.gain > 0)
+  ) {
+    groups.vocal = {
+      file,
+      gain:
+        clamp(0.145 / Math.max(0.001, data.peak), 0.23, 8) *
+        events.find((e) => e.part === 'melody').gain,
+    }
+  }
   return groups
+}
+async function monitorLayers() {
+  const list = await layers()
+  if (!isSong()) return list
+  const tonal = list.filter((l) => !l.hit)
+  return [tonal[0] || list[0]]
 }
 async function layers() {
   return Promise.all(
@@ -287,7 +352,11 @@ function enable() {
     'restart',
   ])
     $(id).disabled = locked
-  $('harmony').disabled = opts().mode === 'mix' || opts().mode === 'dynamic'
+  $('songTools').hidden = !isSong() || !events.length || capturing
+  $('vary').disabled = locked
+  $('withVoice').disabled = locked
+  $('harmony').disabled =
+    isSong() || opts().mode === 'mix' || opts().mode === 'dynamic'
   for (const el of document.querySelectorAll(
     '#presets button,#auto,#manual,#cards button,#cards select,#solo,#all',
   ))
@@ -303,7 +372,13 @@ function enable() {
   $('record').disabled = busy || (capturing && live.kind === 'calibrate')
   $('monitor').disabled = busy || (capturing && live.kind !== 'monitor')
   $('record').lastElementChild.textContent =
-    live?.kind === 'record' ? 'Parar' : 'Gravar'
+    live?.kind === 'record'
+      ? isSong()
+        ? 'Gerar música'
+        : 'Parar'
+      : isSong()
+        ? 'Cantar e gerar'
+        : 'Gravar'
   $('record').firstElementChild.innerHTML = icon(
     live?.kind === 'record' ? 'stop' : 'record',
   )
@@ -320,13 +395,14 @@ function overview() {
   if (!file) return
   const x = file.getChannelData(0),
     n = Math.floor(wave.clientWidth / 4)
+  const spanSamples = Math.floor(duration() * file.sampleRate)
   bars = []
   let max = 0.0001
   for (let i = 0; i < n; i++) {
     let a = 0
     for (
-      let j = Math.floor((i * x.length) / n);
-      j < ((i + 1) * x.length) / n;
+      let j = Math.floor((i * spanSamples) / n);
+      j < Math.min(x.length, ((i + 1) * spanSamples) / n);
       j += Math.max(1, Math.floor(x.length / n / 350))
     )
       a = Math.max(a, Math.abs(x[j]))
@@ -338,10 +414,10 @@ function overview() {
   $('ruler').replaceChildren()
   for (let i = 0; i <= steps; i++) {
     const span = document.createElement('span')
-    span.textContent = fmt((file.duration * i) / steps)
+    span.textContent = fmt((duration() * i) / steps)
     $('ruler').append(span)
   }
-  $('total').textContent = fmt(file.duration)
+  $('total').textContent = fmt(duration())
   paint()
 }
 function paint() {
@@ -355,7 +431,7 @@ function paint() {
   }
   pen.setTransform(d, 0, 0, d, 0, 0)
   pen.clearRect(0, 0, w, h)
-  const pct = live ? 1 : position / file.duration
+  const pct = live ? 1 : position / duration()
   const a = live ? live.peaks : bars
   const grad = pen.createLinearGradient(0, 0, w, 0)
   grad.addColorStop(0, '#ff7449')
@@ -379,9 +455,9 @@ function paint() {
 }
 function redraw() {
   if (!player) return
-  position = clamp(ctx.currentTime - player.zero, 0, file.duration)
+  position = clamp(ctx.currentTime - player.zero, 0, duration())
   paint()
-  if (position === file.duration) {
+  if (position === duration()) {
     pause()
     position = 0
     paint()
@@ -411,7 +487,7 @@ async function play() {
     const original = pressed('original') ? file : null
     const parts = original ? [] : await bandLayers()
     if (code !== revision) return
-    if (position >= file.duration - 0.01) position = 0
+    if (position >= duration() - 0.01) position = 0
     player = sequence(ctx, output, events, parts, opts().fx, position, original)
     redraw()
   } catch (e) {
@@ -429,12 +505,25 @@ function replay() {
 function compare(original) {
   press('original', original)
   press('mix', !original)
+  if (file && songDuration) {
+    position = Math.min(position, duration())
+    overview()
+  }
   enable()
   replay()
 }
 function arrangeNow() {
   if (!data || live || worker) return
-  events = arrange(data, opts())
+  if (isSong()) {
+    const song = composeSong(data, opts(), variation)
+    events = song.events
+    songDuration = song.duration
+    position = Math.min(position, duration())
+    overview()
+  } else {
+    songDuration = 0
+    events = arrange(data, opts())
+  }
   guidance()
   updateMixer()
   $('count').textContent =
@@ -443,7 +532,7 @@ function arrangeNow() {
     (opts().mode === 'beat' ? 'batida' : 'nota') +
     (events.length === 1 ? '' : 's')
   $('status').textContent = events.length ? '' : 'Sem notas · troque a entrada'
-  if (data.bass && events.length > 1) {
+  if ((data.bass || isSong()) && events.length > 1) {
     const n = new Set(events.map((e) => e.part)).size
     $('count').textContent = n + (n === 1 ? ' parte' : ' partes')
   }
@@ -451,18 +540,21 @@ function arrangeNow() {
   enable()
   if (!pressed('original')) replay()
 }
-function analyze() {
+function analyze(autoplay = false) {
   pause()
   busy = true
   position = 0
   data = null
+  songDuration = 0
+  variation = 0
+  $('withVoice').checked = false
   events = []
   resetMix()
   updateMixer()
   guidance()
   $('track').textContent = title
   $('count').textContent = ''
-  $('status').textContent = 'Analisando…'
+  $('status').textContent = isSong() ? 'Gerando música…' : 'Analisando…'
   compare(false)
   overview()
   const x = file.getChannelData(0).slice()
@@ -499,12 +591,22 @@ function analyze() {
     }
     data = msg.result
     if (data.bpm) $('bpm').value = data.bpm
-    if (pressed('auto') && !data.bass) {
+    if (isSong()) songDefaults()
+    else if (pressed('auto') && !data.bass) {
       const estimate = estimateKey(data.frames)
       $('key').value = estimate?.key ?? 0
       $('scale').value = estimate?.scale ?? 'chrom'
     }
     arrangeNow()
+    if (autoplay && isSong() && events.length) {
+      if (selection().every((l) => l.hit)) {
+        toast(
+          'Para ouvir a melodia e os acordes, ative também um instrumento melódico.',
+        )
+      }
+      position = Math.max(0, events[0].t - 0.15)
+      play()
+    }
   }
   worker.postMessage({ x, sr: file.sampleRate, mode: opts().mode }, [x.buffer])
 }
@@ -547,7 +649,7 @@ async function save() {
     await init()
     const b = orig
       ? file
-      : await render(events, await bandLayers(), opts().fx, file.duration)
+      : await render(events, await bandLayers(), opts().fx, duration())
     const a = document.createElement('a')
     a.href = URL.createObjectURL(wav(b, !orig))
     a.download = 'mouth-percution-' + (orig ? 'original' : 'arranjo') + '.wav'
@@ -566,7 +668,7 @@ async function refreshLive() {
     token = ++revision
   if (!mic || mic.kind === 'calibrate') return
   try {
-    const parts = await layers()
+    const parts = await monitorLayers()
     if (live !== mic || token !== revision) return
     mic.voice?.stop()
     mic.voice = null
@@ -676,7 +778,7 @@ async function start(kind) {
       await ctx.audioWorklet.addModule('./capture.js')
       worklet = true
     }
-    const parts = kind === 'calibrate' ? [] : await layers()
+    const parts = kind === 'calibrate' ? [] : await monitorLayers()
     stream = await navigator.mediaDevices.getUserMedia({
       audio: {
         echoCancellation: false,
@@ -710,6 +812,7 @@ async function start(kind) {
       hit: -1,
     }
     live = mic
+    guidance()
     node.port.onmessage = (e) => listen(mic, e.data)
     input.connect(node).connect(ctx.destination)
     stream.getAudioTracks()[0].onended = () => {
@@ -757,7 +860,7 @@ function finish() {
     }
     if (opts().mode === 'mix') $('mode').value = 'voice'
     title = 'Gravação de voz'
-    analyze()
+    analyze(true)
   } else {
     $('track').textContent = title
     overview()
@@ -781,6 +884,18 @@ function bind() {
       if (id === 'volume' && output)
         output.gain.value = +$('volume').value / 100
     }
+  }
+  $('vary').onclick = () => {
+    variation = (variation + 1) % 3
+    pause()
+    compare(false)
+    arrangeNow()
+    position = Math.max(0, (events[0]?.t || 0) - 0.15)
+    play()
+  }
+  $('withVoice').onchange = () => {
+    if (pressed('original')) compare(false)
+    else replay()
   }
   $('help').onclick = () => $('tips').showModal()
   $('import').onclick = () => $('file').click()
@@ -815,7 +930,7 @@ function bind() {
     replay()
   }
   $('seek').oninput = () => {
-    position = (file.duration * $('seek').value) / 1000
+    position = (duration() * $('seek').value) / 1000
     paint()
     replay()
   }
@@ -832,6 +947,10 @@ function bind() {
       arrangeNow()
     }
   $('mode').onchange = () => {
+    if (!isSong() && songDuration) {
+      $('grid').value = 25
+      slider($('grid'))
+    }
     if (opts().mode === 'mix') $('scale').value = 'chrom'
     guidance()
     if (file) analyze()
@@ -867,6 +986,7 @@ function bind() {
     $('grid').value = 25
     $('bpm').value = 100
     threshold = 0.006
+    if (isSong() && data && !live) songDefaults()
     slider($('tune'))
     slider($('grid'))
     arrangeNow()

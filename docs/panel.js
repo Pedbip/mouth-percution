@@ -86,6 +86,12 @@ export function mixer(events, layers, duration, auto, onChange) {
     const text =
       key === 'chords'
         ? list
+            .filter(
+              (e, i) =>
+                !i ||
+                list[i - 1].root !== e.root ||
+                list[i - 1].third !== e.third,
+            )
             .slice(0, 6)
             .map((e) => names[e.root] + (e.third === 3 ? 'm' : ''))
             .join(' · ')

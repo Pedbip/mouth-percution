@@ -962,3 +962,58 @@ body:not(.auto) #styles,
     width: 100%;
   }
 }
+.resultline,
+#songTools,
+#songTools label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.resultline {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+#songTools[hidden] {
+  display: none;
+}
+#songTools label {
+  gap: 6px;
+  color: #d7d4df;
+  cursor: pointer;
+  font-size: 13px;
+}
+#withVoice {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+#vary {
+  color: #d0bdff;
+  border-color: #624e80;
+  background: #2b2338;
+}
+.resultline #guidance {
+  margin: 0;
+}
+.resultline:has(#guidance:empty):has([hidden]) {
+  display: none;
+}
+@media (max-width: 720px) {
+  #songTools {
+    justify-content: space-between;
+    width: 100%;
+    gap: 6px;
+  }
+  #songTools label {
+    font-size: 12px;
+  }
+  .resultline {
+    gap: 9px;
+  }
+  .toolbar #record {
+    gap: 4px;
+    font-size: 12px;
+  }
+}

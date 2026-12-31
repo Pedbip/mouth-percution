@@ -77,6 +77,7 @@ export function rack(ctx, out, fx) {
   return {
     ctx,
     input,
+    dry: limiter,
     stop() {
       master.gain.setTargetAtTime(0, ctx.currentTime, 0.006)
       setTimeout(() => master.disconnect(), 80)
@@ -135,7 +136,8 @@ export function trigger(bus, layers, e, time, duration) {
     const notes = e.notes || [e.m]
     const volume =
       { melody: 1, bass: 0.88, chords: 0.38, drums: 1.1 }[e.part] *
-      (e.gain ?? 1)
+      (e.gain ?? 1) *
+      (layers.vocal && e.part === 'melody' ? 0.35 : 1)
     for (const m of notes)
       trigger(
         bus,
@@ -239,6 +241,14 @@ export function trigger(bus, layers, e, time, duration) {
     bend: (m) => voices.forEach((v) => v.bend(m)),
   }
 }
+function vocalTrack(bus, layers, when, offset = 0) {
+  if (!layers.vocal || offset >= layers.vocal.file.duration) return
+  const src = bus.ctx.createBufferSource()
+  src.buffer = layers.vocal.file
+  src.connect(gain(bus.ctx, layers.vocal.gain, bus.dry))
+  src.start(when, offset)
+  return src
+}
 export function sequence(ctx, out, events, layers, fx, offset, original) {
   const bus = rack(ctx, out, original ? 'clean' : fx)
   const zero = ctx.currentTime + 0.02 - offset
@@ -251,6 +261,7 @@ export function sequence(ctx, out, events, layers, fx, offset, original) {
     source.connect(bus.input)
     source.start(zero + offset, offset)
   } else {
+    source = vocalTrack(bus, layers, zero + offset, offset)
     while (i < events.length && events[i].t + events[i].d <= offset) i++
     const schedule = () => {
       while (i < events.length && events[i].t + zero < ctx.currentTime + 0.16) {
@@ -293,6 +304,7 @@ export async function render(events, layers, fx, duration) {
     sr,
   )
   const bus = rack(ctx, ctx.destination, fx)
+  vocalTrack(bus, layers, 0)
   for (const e of events) trigger(bus, layers, e, e.t, e.d)
   return ctx.startRendering()
 }
