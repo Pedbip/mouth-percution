@@ -1,10 +1,12 @@
+import { presets, buildPresets, mixer, resetMix, routing } from './panel.js'
+import { intensity } from './routes.js'
 import {
   arrange,
   clamp,
   hz,
   label,
   names,
-  pitch,
+  voiceNote,
   reduce,
   rms,
   Tracker,
@@ -85,19 +87,117 @@ function init() {
   }
   return ctx.resume()
 }
-async function layers() {
-  return Promise.all(
-    instruments
-      .filter((l) => chosen.has(l.id))
-      .map(async (l) => {
-        const i = l.index,
-          harmony = pressed('harmony') ? opts() : null
+let preset = 0
+function selection() {
+  const list = instruments
+    .filter((l) => chosen.has(l.id))
+    .map((l) => ({ ...l, hit: catalog[l.id][l.index][2] }))
+  // A one-shot cannot sustain a volume crossfade.
+  return opts().mode === 'dynamic' && list.some((l) => !l.hit)
+    ? list.filter((l) => !l.hit)
+    : list
+}
+function updateMixer() {
+  mixer(events, selection(), file?.duration, pressed('auto'), () => {
+    updateMixer()
+    enable()
+    if (!pressed('original')) {
+      if ($('play').disabled && events.every((e) => e.gain === 0)) pause()
+      else replay()
+    }
+  })
+}
+function guidance() {
+  const mode = opts().mode
+  let hint = ''
+  if (mode === 'dynamic') {
+    const list = selection()
+    hint =
+      list.length === 1
+        ? 'Selecione mais de um instrumento para alternar pelo volume.'
+        : 'Do suave ao forte · ' + list.map((l) => l.name).join(' → ')
+  } else if (mode === 'shout')
+    hint =
+      'Quanto mais forte o som, mais aguda a nota. Você não precisa forçar a voz.'
+  else if (mode === 'mix' && data?.bass)
+    hint =
+      'Partes estimadas' +
+      (data.bpm ? ' · ' + data.bpm + ' BPM' : '') +
+      (pressed('auto')
+        ? ' · Abra o Manual para ajustar cada parte.'
+        : ' · M silencia e S toca uma parte isolada.')
+  $('guidance').textContent = hint
+}
+function choosePreset(index) {
+  preset = index
+  const [, , patches, fx] = presets[index]
+  solo = false
+  chosen = new Set(Object.keys(patches))
+  for (const l of instruments) {
+    if (patches[l.id] == null) continue
+    l.index = patches[l.id]
+    $(l.id).parentNode.querySelector('select').value = l.index
+  }
+  presets.forEach((_, i) => press('preset' + i, i === index))
+  $('fx').value = fx
+  press('harmony', false)
+  resetMix()
+  changeSound()
+}
+function automatic(on) {
+  document.body.classList.toggle('auto', on)
+  press('auto', on)
+  press('manual', !on)
+  if (on) {
+    $('tune').value = 100
+    $('grid').value = 25
+    $('scale').value = opts().mode === 'mix' ? 'chrom' : 'major'
+    $('key').value = 0
+    $('bpm').value = data?.bpm || 100
+    slider($('tune'))
+    slider($('grid'))
+    choosePreset(preset)
+    arrangeNow()
+  } else {
+    guidance()
+    updateMixer()
+  }
+}
+async function bandLayers() {
+  const list = await layers()
+  if (!events.some((e) => e.part)) return list
+  const groups = routing(list, events)
+  if (groups.drums)
+    groups.drums = await Promise.all(
+      groups.drums.map(async (l) => {
+        const indices = {
+          body: [23, 8, 0],
+          chip: [457, 458, 459],
+          xy: [80, 88, 81],
+        }[l.id]
+        if (!indices) return l
+        const sounds = await Promise.all(
+          indices.map((i) => loadSample(ctx, l.id + i, catalog[l.id][i])),
+        )
         return {
           ...l,
-          harmony,
-          sample: await loadSample(ctx, l.id + i, catalog[l.id][i]),
+          kit: { kick: sounds[0], snare: sounds[1], hat: sounds[2] },
         }
       }),
+    )
+  return groups
+}
+async function layers() {
+  return Promise.all(
+    selection().map(async (l) => {
+      const i = l.index,
+        harmony = pressed('harmony') ? opts() : null
+      return {
+        ...l,
+        harmony,
+        sample: await loadSample(ctx, l.id + i, catalog[l.id][i]),
+      }
+    }),
   )
 }
 function drawSelection() {
@@ -152,8 +252,10 @@ function buildCards() {
 }
 async function changeSound(preview) {
   drawSelection()
+  guidance()
+  updateMixer()
   if (live) return refreshLive()
-  if (player && !pressed('original')) return replay()
+  if ((player || pending) && !pressed('original')) return replay()
   if (preview && !player && !busy) {
     try {
       await init()
@@ -170,7 +272,8 @@ async function changeSound(preview) {
 function enable() {
   const capturing = !!live
   const locked = busy || capturing
-  const invalid = !file || (!pressed('original') && !events.length)
+  const invalid =
+    !file || (!pressed('original') && !events.some((e) => e.gain !== 0))
   for (const id of [
     'import',
     'file',
@@ -184,6 +287,17 @@ function enable() {
     'restart',
   ])
     $(id).disabled = locked
+  $('harmony').disabled = opts().mode === 'mix' || opts().mode === 'dynamic'
+  for (const el of document.querySelectorAll(
+    '#presets button,#auto,#manual,#cards button,#cards select,#solo,#all',
+  ))
+    el.disabled = busy
+  for (const el of document.querySelectorAll(
+    '#tracks select,#tracks button,#tracks input',
+  )) {
+    if (locked) el.disabled = true
+    else if (el.closest('.lane').dataset.empty === 'false') el.disabled = false
+  }
   $('save').disabled = locked || invalid
   $('play').disabled = locked || pending || invalid
   $('record').disabled = busy || (capturing && live.kind === 'calibrate')
@@ -295,7 +409,7 @@ async function play() {
   try {
     await init()
     const original = pressed('original') ? file : null
-    const parts = original ? [] : await layers()
+    const parts = original ? [] : await bandLayers()
     if (code !== revision) return
     if (position >= file.duration - 0.01) position = 0
     player = sequence(ctx, output, events, parts, opts().fx, position, original)
@@ -321,12 +435,18 @@ function compare(original) {
 function arrangeNow() {
   if (!data || live || worker) return
   events = arrange(data, opts())
+  guidance()
+  updateMixer()
   $('count').textContent =
     events.length +
     ' ' +
     (opts().mode === 'beat' ? 'batida' : 'nota') +
     (events.length === 1 ? '' : 's')
   $('status').textContent = events.length ? '' : 'Sem notas · troque a entrada'
+  if (data.bass && events.length > 1) {
+    const n = new Set(events.map((e) => e.part)).size
+    $('count').textContent = n + (n === 1 ? ' parte' : ' partes')
+  }
   if (!events.length) compare(true)
   enable()
   if (!pressed('original')) replay()
@@ -337,6 +457,9 @@ function analyze() {
   position = 0
   data = null
   events = []
+  resetMix()
+  updateMixer()
+  guidance()
   $('track').textContent = title
   $('count').textContent = ''
   $('status').textContent = 'Analisando…'
@@ -375,6 +498,12 @@ function analyze() {
       return
     }
     data = msg.result
+    if (data.bpm) $('bpm').value = data.bpm
+    if (pressed('auto') && !data.bass) {
+      const estimate = estimateKey(data.frames)
+      $('key').value = estimate?.key ?? 0
+      $('scale').value = estimate?.scale ?? 'chrom'
+    }
     arrangeNow()
   }
   worker.postMessage({ x, sr: file.sampleRate, mode: opts().mode }, [x.buffer])
@@ -418,7 +547,7 @@ async function save() {
     await init()
     const b = orig
       ? file
-      : await render(events, await layers(), opts().fx, file.duration)
+      : await render(events, await bandLayers(), opts().fx, file.duration)
     const a = document.createElement('a')
     a.href = URL.createObjectURL(wav(b, !orig))
     a.download = 'mouth-percution-' + (orig ? 'original' : 'arranjo') + '.wav'
@@ -483,8 +612,11 @@ function listen(mic, x) {
   win.copyWithin(0, block.length)
   win.set(block, win.length - block.length)
   const accept = level > threshold * (mic.note ? 0.65 : 1)
-  const m = accept && !beat ? pitch(win, rate) : null
+  const m = accept && !beat ? voiceNote(win, rate, level, o.mode) : null
   const note = mic.tracker.feed(m, o)
+  const dynamic = o.mode === 'dynamic'
+  mic.level = 0.75 * (mic.level ?? level) + 0.25 * level
+  const expression = dynamic ? intensity(mic.level) : null
   const hit =
     level > Math.max(mic.prev * 2.05, threshold * 1.4) && t - mic.hit > 0.105
   mic.prev = Math.max(level, mic.prev * 0.8)
@@ -504,11 +636,21 @@ function listen(mic, x) {
         mic.voice = trigger(
           mic.bus,
           mic.parts,
-          { m: tuned, v },
+          { m: tuned, v, expression },
           ctx.currentTime,
         )
       $('note').textContent = note == null ? '–' : label(note)
     } else if (tuned != null) mic.voice?.bend(tuned)
+    if (dynamic) {
+      mic.voice?.volume(expression)
+      $('status').textContent =
+        mic.parts[Math.round(expression * (mic.parts.length - 1))]?.name || ''
+    }
+    if (note != null && m != null)
+      $('note').textContent = label(note) + ' · ' + Math.round(hz(m)) + ' Hz'
+    if (!dynamic && mic.kind !== 'calibrate')
+      $('status').textContent =
+        level > 0.6 ? 'Sinal alto · afaste o mic' : 'Use fones'
     if (hit && note == null && mic.parts.every((l) => l.sample.hit))
       trigger(mic.bus, mic.parts, { m: 60, v }, ctx.currentTime, 0.12)
   } else if (t - mic.hit > 0.08) $('note').textContent = '–'
@@ -560,7 +702,7 @@ async function start(kind) {
       tracker: new Tracker(),
       window: new Float32Array(
         Math.round(
-          (ctx.sampleRate / Math.round(ctx.sampleRate / 12000)) * 0.044,
+          (ctx.sampleRate / Math.round(ctx.sampleRate / 12000)) * 0.084,
         ),
       ),
       peaks: Array(Math.floor(wave.clientWidth / 4)).fill(0),
@@ -690,6 +832,8 @@ function bind() {
       arrangeNow()
     }
   $('mode').onchange = () => {
+    if (opts().mode === 'mix') $('scale').value = 'chrom'
+    guidance()
     if (file) analyze()
   }
   $('detect').onclick = () => {
@@ -713,7 +857,10 @@ function bind() {
       )
     changeSound()
   }
+  $('auto').onclick = () => automatic(true)
+  $('manual').onclick = () => automatic(false)
   $('reset').onclick = () => {
+    resetMix()
     press('harmony', false)
     for (const id of ['key', 'scale', 'fx']) $(id).selectedIndex = 0
     $('tune').value = 100
@@ -772,6 +919,8 @@ async function boot() {
   enable()
   catalog = await (await fetch('./catalog.json')).json()
   buildCards()
+  buildPresets(instruments, choosePreset)
+  choosePreset(0)
   $('catalogInfo').textContent =
     '9 bibliotecas · ' +
     Object.values(catalog).flat().length.toLocaleString('pt-BR') +

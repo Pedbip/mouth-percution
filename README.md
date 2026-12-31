@@ -4,19 +4,36 @@
 
 Transforme canto, assobio, percussão vocal ou um MP3 em notas tocadas pelos instrumentos da coleção Composer. O navegador faz a análise, toca o retorno e exporta WAV. Não envia o áudio para um servidor. Ao trocar de arquivo ou fechar a aba, a sessão é descartada.
 
-## Para começar
+## Automático e Manual
 
-1. Use fones com fio. Selecione **Calibrar mic** e fique em silêncio por dois segundos.
-2. Selecione um timbre por biblioteca. Use **Solo** e clique no instrumento desejado ou escolha **Todos**. Teste **Chiptune** com o efeito **8-bit**.
-3. Use **Testar ao vivo** para ouvir o retorno instrumental ou **Gravar** para guardar a voz na sessão. Cante uma nota por vez. Em **Percussão vocal**, os ataques disparam os sons.
-4. Para uma música pronta, importe ou arraste MP3, WAV ou outro formato aceito pelo navegador. O limite é de 5 minutos e 120 MB. Se importar voz isolada, mude Entrada para **Canto ou assobio**.
-5. Experimente **Detectar tom** e ajuste a escala. Para canto instável, escolha pentatônica e 100% de correção. **Harmonizar** adiciona intervalos quando há dois ou mais timbres melódicos. Use o ajuste de ritmo com o BPM da música para alinhar ataques à grade de semicolcheias.
-6. Compare **Original** e **Arranjo**. **Baixar WAV** exporta a opção selecionada. Salve antes de importar ou gravar outro áudio.
+O modo **Automático** abre com seis conjuntos de timbres. Selecione um estilo e importe um MP3, teste a voz ao vivo ou grave uma ideia. No celular, use fones com fio. Clique em **Calibrar mic** e fique em silêncio por dois segundos.
 
-## Implementação e limites
+| Estilo | Instrumentos |
+|---|---|
+| Estúdio | Handpan, Omnichord, Seaboard e HandMusic |
+| 8-bit · Trio | Stylophone, Omnichord e Chiptune |
+| 8-bit · Arcade | Stylophone e Chiptune |
+| 8-bit · Cristal | Omnichord e Chiptune |
+| Atmosfera | LIVEN Ø, Theremin e Seaboard |
+| Pulso eletrônico | Kaossilator, Stylophone, Seaboard e HandMusic |
 
-- O microfone entrega blocos de 10 ms via AudioWorklet. O detector YIN usa janelas de 44 ms, mediana temporal, histerese e limiar de ruído ajustável pela calibração. O tempo de resposta também depende do microfone, do navegador e da saída de áudio. O ajuste de ritmo só ocorre depois da gravação.
-- Para músicas, um Worker combina periodicidade com picos espectrais e harmônicos. Estima uma linha predominante e pode confundir baixo e voz. Não separa pistas nem transcreve todos os acordes. A harmonia é gerada a partir da escala escolhida. A estimativa de tom é aproximada, especialmente entre escalas relativas.
+Em **Manual**, ajuste os timbres, o tom, a escala, a correção, a grade rítmica e o efeito. O botão **Solo** da biblioteca mantém um instrumento por vez. O som das partes segue os instrumentos ativos. Quando faltam instrumentos, um mesmo timbre pode tocar várias partes. Para trocar de estilo volte ao Automático, que reaplica as escolhas do conjunto.
+
+## Entradas
+
+- **Canto ou assobio** segue a frequência da voz. Use a pentatônica com correção total para simplificar uma melodia instável. Escolha a escala cromática para preservar semitons.
+- **Voz por volume** destaca sucessivamente os timbres melódicos selecionados do suave ao forte. Usa uma transição contínua entre instrumentos vizinhos, inclusive durante uma nota sustentada. A faixa de transição vai de −38 a −12 dBFS. A ordem aparece na tela.
+- **Grito → agudo** usa a intensidade para elevar também sons sem altura definida. Não é necessário forçar a voz. Este é um efeito expressivo, independente da afinação real.
+- **Percussão vocal** detecta ataques da boca e os converte em batidas.
+- **Música com banda** é selecionada ao importar MP3, WAV ou outra gravação aceita pelo navegador. Limite de 5 minutos e 120 MB. Para uma gravação de voz isolada, mude a entrada após importar.
+
+No Manual, use o seletor de cada parte para trocar o instrumento, o controle deslizante para regular o volume, **M** para silenciar e **S** para ouvir isoladamente. **Baixar WAV** exporta o que estiver selecionado em Original ou Arranjo, inclusive as configurações de solo e volume. Salve antes de trocar de áudio ou sair da página.
+
+## Como funciona e limites
+
+- O microfone entrega blocos de 10 ms via AudioWorklet. O detector combina YIN, janelas de 44 e 84 ms, análise espectral dos agudos, mediana temporal e histerese. A faixa de teste cobre tons puros de Ré1 a Dó8. A resposta depende do microfone, navegador e saída de áudio. A correção rítmica se aplica após a gravação.
+- Para uma banda, um Worker usa janelas longas para o baixo, médias para a melodia e curtas para transientes, com estimativa de andamento. A harmonia procura tríades maiores e menores a partir das classes de altura e do baixo. As partes são estimativas para ressíntese. Não são os canais de áudio originais. Instrumentos sobrepostos, acordes complexos, ruído e síncopes podem produzir erros. Partes sem evidência suficiente ficam vazias.
+- Para bateria, HandMusic, Chiptune e Kaossilator usam kits dos próprios bancos. Com outros instrumentos, envelopes curtos, filtragem e ruído criam ataques percussivos a partir do timbre escolhido. Os timbres de altura fixa não reproduzem uma melodia afinada.
 - O sampler transpõe uma nota de referência por timbre. Há mudanças de duração e cor nas extremidades da faixa. Efeitos e percussões podem ter altura fixa. A interface oferece um timbre por família simultaneamente. O WAV do arranjo é estéreo PCM de 16 bits a 44,1 kHz com normalização de pico. O efeito 8-bit quantiza a amplitude antes da mixagem final.
 - Os 1.230 sons incluem variações, tomadas e efeitos. Veja os [créditos](https://pedbip.github.io/mouth-percution/credits.html).
 
@@ -43,6 +60,6 @@ npx playwright install chromium --only-shell
 npm run test:browser
 ```
 
-Os testes usam um sinal vocal sintético, um baixo, cliques e um microfone virtual do Chromium. Para verificar a publicação defina a variável de ambiente TEST_URL com a URL completa, incluindo a barra final.
+Os testes usam sinais de calibração sintéticos, uma mistura conhecida codificada em MP3 e o microfone virtual do Chromium. O teste do navegador exporta as quatro partes e verifica energia em 1.760 Hz no WAV do assobio. Para verificar a publicação defina a variável de ambiente TEST_URL com a URL completa, incluindo a barra final.
 
 Os MP3 do banco já estão incluídos. A reconstrução opcional com `python tools/bank.py` utiliza as instalações locais dos nove Composer em diretórios irmãos, com seus ambientes Python preparados, além do Node.js. Confira os nomes das pastas em `tools/bank.py` e `tools/chips.cjs`. Nenhuma gravação pessoal é necessária.

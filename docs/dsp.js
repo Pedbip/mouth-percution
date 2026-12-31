@@ -1,3 +1,6 @@
+import { intensity } from './routes.js'
+import { treble } from './spectrum.js'
+import { analyzeBand } from './band.js'
 // Frequencies are estimated in fractional MIDI semitones. Time is in seconds.
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
 export const midi = (f) => 69 + 12 * Math.log2(f / 440)
@@ -42,8 +45,11 @@ export function rms(x) {
 const parabola = (a, b, c) =>
   clamp((0.5 * (a - c)) / (a - 2 * b + c || 1), -0.5, 0.5)
 // YIN cumulative mean normalized difference. Prefer the earliest good period.
-export function pitch(x, sr, threshold = 0.24) {
-  const end = Math.min(Math.ceil(sr / 65), x.length >> 1),
+function periodPitch(x, sr, threshold = 0.24) {
+  const end = Math.min(
+      Math.ceil(sr / (x.length < sr * 0.055 ? 65 : 34)),
+      x.length >> 1,
+    ),
     count = x.length - end
   const d = new Float32Array(end + 1)
   let sum = 0,
@@ -64,62 +70,21 @@ export function pitch(x, sr, threshold = 0.24) {
   if (!best || d[best] > 0.4) return null
   return midi(sr / (best + parabola(d[best - 1], d[best], d[best + 1])))
 }
-// Spectral peaks + harmonics for backing tracks where a single period is unreliable.
-const N = 1024
-const cos = Float64Array.from({ length: N }, (_, i) =>
-  Math.cos((i * 2 * Math.PI) / N),
-)
-const sin = cos.map((_, i) => Math.sin((i * 2 * Math.PI) / N))
-const rev = cos.map((_, i) =>
-  parseInt(i.toString(2).padStart(10, '0').split('').reverse().join(''), 2),
-)
-function spectrum(x) {
-  const r = new Float64Array(N),
-    im = new Float64Array(N)
-  for (let i = 0; i < x.length; i++) r[rev[i]] = x[i] * (1 - cos[i])
-  for (let step = 1; step < N; step *= 2) {
-    for (let start = 0; start < N; start += 2 * step)
-      for (let i = 0; i < step; i++) {
-        const a = start + i,
-          b = a + step,
-          k = (i * N) / (2 * step)
-        const re = r[b] * cos[k] + im[b] * sin[k],
-          q = im[b] * cos[k] - r[b] * sin[k]
-        r[b] = r[a] - re
-        im[b] = im[a] - q
-        r[a] += re
-        im[a] += q
-      }
-  }
-  return Float32Array.from({ length: N / 2 }, (_, i) =>
-    Math.sqrt(r[i] ** 2 + im[i] ** 2),
-  )
+export function pitch(x, sr, threshold = 0.24) {
+  const recent = x.subarray(-Math.round(sr * 0.044))
+  let m = periodPitch(recent, sr, threshold)
+  if (x.length > recent.length && (m == null || m < 41))
+    m = periodPitch(x, sr, threshold) ?? m
+  const f = treble(recent, sr, m == null ? null : hz(m))
+  return f ? midi(f) : null
 }
-function prominent(x, sr, last) {
-  const a = spectrum(x),
-    bin = sr / N
-  let best = 0,
-    note = null,
-    total = 0
-  for (let i = 4; i < a.length; i++) total += a[i]
-  for (let i = Math.ceil(78 / bin); i < 1250 / bin; i++) {
-    if (a[i - 1] >= a[i] || a[i + 1] > a[i]) continue
-    const f = i + parabola(a[i - 1], a[i], a[i + 1]),
-      m = midi(f * bin)
-    let score = a[i]
-    for (let h = 2; h < 6; h++) {
-      const j = Math.round(f * h)
-      score += Math.min(a[i] * 1.6, Math.max(a[j - 1], a[j], a[j + 1]) || 0) / h
-    }
-    if (last && Math.abs(m - last) < 0.8) score *= 1.19
-    if (m < 48) score *= 0.62
-    if (m > 78) score *= 0.84
-    if (score > best) {
-      best = score
-      note = m
-    }
-  }
-  return best > 0.023 * total ? note : null
+// Optional expressive mapping. Loudness is deliberately independent of pitch
+// in normal singing mode. In shout mode it can drive unpitched bursts too.
+export function voiceNote(x, sr, level, mode) {
+  const m = pitch(x, sr)
+  if (mode !== 'shout' || level < 0.045) return m
+  const boost = clamp((20 * Math.log10(level) + 27) / 17, 0, 1)
+  return Math.max(m ?? 0, 72 + 30 * boost)
 }
 export class Tracker {
   constructor() {
@@ -153,13 +118,13 @@ export class Tracker {
 }
 export function analyze(signal, rate, mode, progress = () => {}) {
   const [x, sr] = reduce(signal, rate)
+  if (mode === 'mix') return analyzeBand(x, sr, signal, rate, progress)
   const hop = Math.round(sr * 0.01),
-    width = Math.round(sr * 0.044)
+    width = Math.round(sr * 0.084)
   const env = [],
     frames = [],
     hits = []
-  let last = null,
-    peak = 0,
+  let peak = 0,
     prev = 0,
     hit = -1
   for (let i = 0; i < x.length; i += hop) {
@@ -184,20 +149,18 @@ export function analyze(signal, rate, mode, progress = () => {}) {
     let m = null
     if (v > floor) {
       const voice = x.subarray(Math.max(0, j - (width >> 1)), j + (width >> 1))
-      if (mode === 'voice') m = pitch(voice, sr)
-      else {
-        const w = x.subarray(Math.max(0, j - N / 2), j + N / 2)
-        const p = pitch(voice, sr, 0.16)
-        const s = prominent(w, sr, last)
-        m = p != null && (!s || Math.abs(p - s) < 0.9) ? p : s
-      }
+      const short = x.subarray(
+        Math.max(0, j - Math.round(sr * 0.022)),
+        j + Math.round(sr * 0.022),
+      )
+      m = voiceNote(short, sr, v, mode)
+      if (m == null || m < 41) m = voiceNote(voice, sr, v, mode) ?? m
     }
     frames.push({ m, t, v })
-    last = m
   }
   return { frames, hits, peak, duration: signal.length / rate }
 }
-export function arrange(data, o) {
+export function arrangeLine(data, o) {
   const { frames, hits, peak, duration } = data
   const events = []
   const gain = (v) => clamp(Math.sqrt(v / (peak || 1)), 0.32, 1)
@@ -209,11 +172,11 @@ export function arrange(data, o) {
         .slice(Math.max(0, i - 2), i + 3)
         .map((f) => f.m)
         .filter((a) => a != null)
-      return around.length >= 3 ? median(around) : null
+      return around.length >= (m >= 84 ? 2 : 3) ? median(around) : null
     })
     let run
     function flush(t) {
-      if (run && run.values.length >= 3) {
+      if (run && run.values.length >= (run.note >= 84 ? 2 : 3)) {
         const m = median(run.values)
         events.push({
           m: m + (run.note - m) * o.tune,
@@ -247,6 +210,20 @@ export function arrange(data, o) {
       run.v = Math.max(run.v, v)
     })
     flush(duration)
+    if (o.mode === 'dynamic') {
+      let index = 0
+      for (const e of events) {
+        while (index < frames.length && frames[index].t < e.t) index++
+        const curve = []
+        let v = frames[index]?.v || 0
+        for (let i = index; i < frames.length && frames[i].t < e.t + e.d; i++) {
+          v = 0.58 * v + 0.42 * frames[i].v
+          curve.push([frames[i].t - e.t, intensity(v)])
+        }
+        e.expression = curve[0]?.[1] ?? 0
+        e.curve = curve
+      }
+    }
   }
   if (o.grid && events.length) {
     const unit = 60 / o.bpm / 4,
@@ -307,4 +284,33 @@ export function estimateKey(frames) {
       }
     }
   return result
+}
+export function arrange(data, o) {
+  if (o.mode !== 'mix' || !data.bass) return arrangeLine(data, o)
+  const clean = { ...o, grid: 0 }
+  const lead = arrangeLine(data, clean).map((e) => ({ ...e, part: 'melody' }))
+  const low = arrangeLine(
+    { ...data, frames: data.bass, peak: data.bassPeak },
+    clean,
+  )
+    .filter((e) => e.d >= 0.095)
+    .map((e) => ({ ...e, part: 'bass' }))
+  const drums = data.drums.map((e) => ({ ...e, part: 'drums', m: 60 }))
+  const chords = data.chords.map((e) => ({
+    ...e,
+    part: 'chords',
+    notes: e.notes.map((n) => n + (snap(n, o) - n) * o.tune),
+  }))
+  const all = [...lead, ...low, ...drums, ...chords].sort((a, b) => a.t - b.t)
+  if (o.grid && all.length) {
+    const unit = 15 / o.bpm,
+      origin = drums[0]?.t ?? all[0].t
+    for (const e of all)
+      e.t = Math.max(
+        0,
+        e.t +
+          o.grid * (Math.round((e.t - origin) / unit) * unit + origin - e.t),
+      )
+  }
+  return all
 }

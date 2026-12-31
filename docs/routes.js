@@ -1,0 +1,75 @@
+export const parts = [
+  [
+    'melody',
+    'Melodia',
+    '#ff895e',
+    ['pan', 'air', 'xy', 'chip', 'sty', 'sea', 'omni', 'live'],
+  ],
+  [
+    'bass',
+    'Baixo',
+    '#72d7c4',
+    ['sty', 'sea', 'chip', 'xy', 'live', 'omni', 'pan', 'air'],
+  ],
+  [
+    'chords',
+    'Acordes',
+    '#c0a1ff',
+    ['omni', 'live', 'sea', 'pan', 'xy', 'chip', 'sty', 'air'],
+  ],
+  [
+    'drums',
+    'Bateria',
+    '#f9c36d',
+    ['body', 'chip', 'xy', 'pan', 'sty', 'omni', 'sea', 'live', 'air'],
+  ],
+]
+// Prefer dedicated instruments. If the selection is small a voice can play
+// several roles. With extra voices, distribute them across compatible roles.
+export function routeParts(layers, available, overrides = {}) {
+  const result = {},
+    used = new Set()
+  const tonal = layers.filter((l) => !l.hit)
+  const pool = tonal.length ? tonal : layers
+  const eligible = parts.filter(([k]) => available.has(k))
+  for (const [key] of eligible) {
+    const pick = layers.find((l) => l.id === overrides[key])
+    if (pick) {
+      result[key] = [pick]
+      used.add(pick.id)
+    }
+  }
+  const automatic = eligible.filter(([k]) => !result[k])
+  for (const [key, , , prefs] of automatic) {
+    const candidates = (key === 'drums' ? layers : pool).slice()
+    const rank = (l) =>
+      (used.has(l.id) ? 12 : 0) +
+      (key === 'drums' && l.hit ? -20 : (prefs.indexOf(l.id) + 10) % 10)
+    candidates.sort((a, b) => rank(a) - rank(b))
+    if (!candidates.length) continue
+    result[key] = [candidates[0]]
+    used.add(candidates[0].id)
+  }
+  for (const l of layers) {
+    if (used.has(l.id)) continue
+    const options = automatic.filter(([k]) =>
+      l.hit ? k === 'drums' : k !== 'drums' || automatic.length === 1,
+    )
+    const cost = ([key, , , prefs]) =>
+      result[key].length * 3 + Math.max(0, prefs.indexOf(l.id))
+    options.sort((a, b) => cost(a) - cost(b))
+    if (options.length) result[options[0][0]].push(l)
+  }
+  return result
+}
+export function intensity(level) {
+  return Math.max(
+    0,
+    Math.min(1, (20 * Math.log10(Math.max(0.001, level)) + 38) / 26),
+  )
+}
+export function weight(value, index, count) {
+  return Math.cos(
+    (Math.min(1, Math.abs(value * (count - 1) - index)) * Math.PI) / 2,
+  )
+}

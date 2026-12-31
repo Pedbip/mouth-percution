@@ -12,7 +12,7 @@ const x = Float32Array.from({ length: sr * 4 }, (_, i) => {
     ? 0
     : 0.28 *
         Math.sin(
-          2 * Math.PI * t * [197, 226, 260, 325][n % 4] +
+          2 * Math.PI * t * [197, 226, 1760, 325][n % 4] +
             0.4 * Math.sin(30 * t),
         )
 })
@@ -72,6 +72,37 @@ try {
   await click('play')
   await p.waitForFunction(() => window.audible())
   await click('play')
+  assert.equal(await p.locator('#cards').isVisible(), false)
+  await click('preset1')
+  await p.setInputFiles('#file', 'tests/band.mp3')
+  await p.waitForSelector('#lane-melody')
+  await ready()
+  console.log(await p.textContent('#tracks'))
+  assert.equal(await p.textContent('#count'), '4 partes')
+  assert.match(await p.textContent('#lane-bass'), /Stylophone/)
+  assert.match(await p.textContent('#lane-melody'), /Chiptune/)
+  assert.match(await p.textContent('#lane-chords'), /Omnichord/)
+  assert.match(await p.textContent('#lane-drums'), /Chiptune/)
+  await save('trio')
+  await click('manual')
+  await p.setViewportSize({ width: 390, height: 900 })
+  await p.screenshot({ path: '.tmp/band.png', fullPage: true })
+  await p.setViewportSize({ width: 1280, height: 900 })
+  for (const key of ['melody', 'bass', 'chords', 'drums']) {
+    await p
+      .locator('#lane-' + key + ' button')
+      .last()
+      .click()
+    await save(key)
+  }
+  await p.locator('#lane-drums button').last().click()
+  await p.selectOption('#lane-melody select', 'sty')
+  await click('auto')
+  await click('preset0')
+  await save('studio')
+  await p.reload()
+  await ready()
+  await click('manual')
   await click('all')
   await click('detect')
   await click('harmony')
@@ -93,6 +124,23 @@ try {
     const rms = Math.sqrt((2 * power) / (raw.length - 44))
     console.log(name, { bytes: raw.length, peak, rms })
     assert.ok(rms > 0.002 && peak < 1)
+    if (name === 'recording') {
+      const sr = raw.readUInt32LE(24)
+      // Look for sustained energy at the whistle frequency in the exported stereo instrument.
+      let max = 0
+      for (let start = 44; start < raw.length - 4 * 4410; start += 4 * 2205) {
+        let cos = 0,
+          sin = 0
+        for (let j = 0; j < 4410; j++) {
+          const x = raw.readInt16LE(start + 4 * j) / 32768
+          const phase = (2 * Math.PI * j * 1760) / sr
+          cos += x * Math.cos(phase)
+          sin += x * Math.sin(phase)
+        }
+        max = Math.max(max, Math.hypot(cos, sin) / 4410)
+      }
+      assert.ok(max > 0.03, 'Missing 1760 Hz whistle from WAV')
+    }
   }
   await save('all')
   await click('solo')
@@ -114,8 +162,12 @@ try {
       document.querySelector('#note').textContent !== '–' && window.audible(),
   )
   console.log('Live', await p.textContent('#note'))
+  await p.waitForFunction(() =>
+    document.querySelector('#note').textContent.includes('Lá6'),
+  )
+  console.log('Whistle', await p.textContent('#note'))
   await click('record')
-  await p.waitForTimeout(1800)
+  await p.waitForTimeout(2250)
   await click('record')
   await ready()
   assert.equal(await p.textContent('#track'), 'Gravação de voz')
@@ -124,6 +176,14 @@ try {
   await save('recording')
   await click('original')
   await save('original')
+  await click('auto')
+  await click('preset1')
+  await p.selectOption('#mode', 'dynamic')
+  await ready()
+  await save('dynamic')
+  await p.selectOption('#mode', 'shout')
+  await ready()
+  await save('shout')
   for (const width of [320, 390, 720, 980, 1360]) {
     await p.setViewportSize({ width, height: 860 })
     assert.equal(

@@ -1,3 +1,4 @@
+import { weight } from './routes.js'
 import { clamp, harmonyInterval } from './dsp.js'
 const cache = new Map()
 export async function loadSample(ctx, key, [name, root, hit]) {
@@ -82,15 +83,78 @@ export function rack(ctx, out, fx) {
     },
   }
 }
+// Dedicated kits use existing one-shots. With only a pitched instrument,
+// shape its attack into low, mid and high strikes, preserving the selected timbre.
+function drum(ctx, src, pan, t, kind, level, kit) {
+  const kick = kind === 'kick',
+    hat = kind === 'hat'
+  const env = gain(ctx, 0, pan)
+  const volume = level * (kick ? 1.25 : hat ? 0.54 : 0.95)
+  const length = kit ? (hat ? 0.16 : 0.42) : kick ? 0.24 : hat ? 0.082 : 0.16
+  env.gain.setValueAtTime(0, t)
+  env.gain.linearRampToValueAtTime(volume, t + 0.002)
+  env.gain.exponentialRampToValueAtTime(0.0001, t + length)
+  if (kit) src.connect(env)
+  else {
+    const filter = ctx.createBiquadFilter()
+    filter.type = kick ? 'lowpass' : 'highpass'
+    filter.frequency.value = kick ? 340 : hat ? 2300 : 530
+    src.playbackRate.setValueAtTime(kick ? 0.56 : hat ? 10 : 3.2, t)
+    src.playbackRate.exponentialRampToValueAtTime(
+      kick ? 0.21 : hat ? 6 : 1.12,
+      t + length * 0.45,
+    )
+    src.connect(filter).connect(env)
+    if (!kick) {
+      // Add a short noise transient for timbres without bright partials.
+      const burst = ctx.createBufferSource(),
+        b = ctx.createBuffer(
+          1,
+          Math.ceil(length * ctx.sampleRate),
+          ctx.sampleRate,
+        )
+      const x = b.getChannelData(0)
+      let seed = 109
+      for (let i = 0; i < x.length; i++) {
+        seed = Math.imul(48271, seed) | 0
+        x[i] = (seed / 2147483648) * 0.32
+      }
+      burst.buffer = b
+      burst.connect(filter)
+      burst.start(t)
+    }
+  }
+  src.start(t, kit ? 0 : Math.min(0.04, src.buffer.duration * 0.12))
+  src.stop(t + length)
+}
 // Live, sequenced and offline rendering share envelopes, roles and processing.
 export function trigger(bus, layers, e, time, duration) {
+  if (e.part) {
+    const group = layers[e.part]
+    if (!group?.length || e.gain === 0) return
+    const notes = e.notes || [e.m]
+    const volume =
+      { melody: 1, bass: 0.88, chords: 0.38, drums: 1.1 }[e.part] *
+      (e.gain ?? 1)
+    for (const m of notes)
+      trigger(
+        bus,
+        group,
+        { m, v: e.v * volume, kind: e.kind, section: e.part },
+        time,
+        duration,
+      )
+    return
+  }
   const { ctx, input } = bus,
     voices = []
   const melodic = layers.filter((l) => !l.sample.hit)
-  const ensemble = melodic.length > 1
-  const norm = 0.88 / Math.sqrt(layers.length)
+  const dynamic = e.expression != null
+  const ensemble = !dynamic && !e.section && melodic.length > 1
+  const norm = 0.88 / Math.sqrt(dynamic ? 1 : layers.length)
   for (const l of layers) {
-    const { sample: s, id } = l,
+    const { id } = l,
+      s = l.kit?.[e.kind] || l.sample,
       src = ctx.createBufferSource()
     const role = ensemble && melodic[0] !== l
     const octave =
@@ -103,9 +167,16 @@ export function trigger(bus, layers, e, time, duration) {
     const start = time + offset
     src.buffer = s.buf
     const pan = ctx.createStereoPanner()
-    pan.pan.value = ensemble ? l.pan : 0
+    pan.pan.value = e.section === 'bass' ? 0 : ensemble || e.section ? l.pan : 0
     pan.connect(input)
-    const envelope = gain(ctx, 0, pan),
+    if (e.kind) {
+      drum(ctx, src, pan, start, e.kind, e.v * norm, !!l.kit)
+      continue
+    }
+    const blend = dynamic
+      ? gain(ctx, weight(e.expression, layers.indexOf(l), layers.length), pan)
+      : pan
+    const envelope = gain(ctx, 0, blend),
       env = envelope.gain
     const target = norm * e.v * (role ? 0.64 : 1) * (s.hit ? 1.15 : 1)
     const attack = s.hit
@@ -121,8 +192,16 @@ export function trigger(bus, layers, e, time, duration) {
         role && l.harmony && voice
           ? harmonyInterval(m, l.harmony, voice) - (voice === 2 ? 12 : 0)
           : octave
-      return 2 ** (clamp(m + shift - s.root, -30, 30) / 12)
+      return 2 ** (clamp(m + shift - s.root, -60, 72) / 12)
     }
+    if (dynamic && e.curve)
+      for (const [dt, value] of e.curve) {
+        if (dt < duration)
+          blend.gain.linearRampToValueAtTime(
+            weight(value, layers.indexOf(l), layers.length),
+            start + dt,
+          )
+      }
     if (!s.hit) {
       src.playbackRate.value = rate(e.m)
       src.loop = s.buf.duration > 0.28
@@ -142,12 +221,21 @@ export function trigger(bus, layers, e, time, duration) {
     else
       voices.push({
         stop,
+        volume: (value) => {
+          if (dynamic)
+            blend.gain.setTargetAtTime(
+              weight(value, layers.indexOf(l), layers.length),
+              ctx.currentTime,
+              0.032,
+            )
+        },
         bend: (m) =>
           src.playbackRate.setTargetAtTime(rate(m), ctx.currentTime, 0.018),
       })
   }
   return {
     stop: () => voices.forEach((v) => v.stop(ctx.currentTime)),
+    volume: (value) => voices.forEach((v) => v.volume(value)),
     bend: (m) => voices.forEach((v) => v.bend(m)),
   }
 }
@@ -168,7 +256,21 @@ export function sequence(ctx, out, events, layers, fx, offset, original) {
       while (i < events.length && events[i].t + zero < ctx.currentTime + 0.16) {
         const e = events[i++],
           start = Math.max(offset, e.t)
-        trigger(bus, layers, e, start + zero, e.d + e.t - start)
+        if (e.t + e.d <= offset) continue
+        if (e.kind && e.t < offset - 0.025) continue
+        const shift = start - e.t
+        if (shift > 0 && e.curve) {
+          const points = e.curve
+            .filter(([t]) => t >= shift)
+            .map(([t, v]) => [t - shift, v])
+          trigger(
+            bus,
+            layers,
+            { ...e, expression: points[0]?.[1] ?? e.expression, curve: points },
+            start + zero,
+            e.d - shift,
+          )
+        } else trigger(bus, layers, e, start + zero, e.d - shift)
       }
     }
     schedule()

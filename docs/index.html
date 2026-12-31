@@ -8,7 +8,7 @@
     <link rel="icon" href="mark.svg" />
     <link rel="stylesheet" href="style.css" />
   </head>
-  <body>
+  <body class="auto">
     <header>
       <div class="wrap top">
         <h1><img src="mark.svg" width="41" alt="" />mouth-percution</h1>
@@ -19,6 +19,25 @@
       </div>
     </header>
     <main class="wrap">
+      <div class="modebar">
+        <div class="switch">
+          <button id="auto" aria-pressed="true">Automático</button
+          ><button id="manual" aria-pressed="false">Manual</button>
+        </div>
+        <label
+          >Entrada
+          <select id="mode">
+            <option value="voice">Canto ou assobio</option>
+            <option value="dynamic">Voz por volume</option>
+            <option value="shout">Grito → agudo</option>
+            <option value="mix">Música com banda</option>
+            <option value="beat">Percussão vocal</option>
+          </select></label
+        >
+        <button class="mini" id="calibrate" title="Medir o ruído do ambiente">
+          <b data-icon="mic"></b>Calibrar mic
+        </button>
+      </div>
       <section id="studio" aria-label="Estúdio de voz">
         <div class="toolbar">
           <button id="record" class="primary">
@@ -96,6 +115,12 @@
           /></label>
         </div>
       </section>
+      <p id="guidance"></p>
+      <div id="tracks" hidden></div>
+      <section id="styles">
+        <h2>Escolha um estilo</h2>
+        <div id="presets"></div>
+      </section>
       <div class="columns">
         <section class="instruments">
           <div class="heading">
@@ -119,13 +144,6 @@
             ></button>
           </div>
           <div class="settings">
-            <label
-              >Entrada<select id="mode">
-                <option value="voice">Canto ou assobio</option>
-                <option value="mix">Música com banda</option>
-                <option value="beat">Percussão vocal</option>
-              </select></label
-            >
             <label
               >Efeito<select id="fx">
                 <option value="clean">Natural</option>
@@ -164,13 +182,6 @@
                 max="240"
                 step="1"
             /></label>
-            <button
-              class="mini"
-              id="calibrate"
-              title="Medir o ruído do ambiente"
-            >
-              <b data-icon="mic"></b>Calibrar mic
-            </button>
           </div>
         </section>
       </div>
@@ -198,8 +209,16 @@
       <p>
         <strong>Importar áudio</strong> aceita MP3, WAV e formatos que seu
         navegador decodifica. Arraste também um arquivo de até 5 minutos. Em
-        músicas completas o app estima uma linha dominante. Pode seguir o baixo
-        ou outro instrumento.
+        Música com banda, o app estima melodia, baixo, acordes e bateria. As
+        estimativas podem falhar quando os instrumentos se sobrepõem. O modo
+        Manual permite escolher o destino de cada parte, ajustar o volume,
+        silenciar (M) e ouvir isoladamente (S).
+      </p>
+      <p>
+        No Automático, escolha um dos conjuntos prontos. O Manual permite
+        combinar os timbres livremente. O modo Voz por volume alterna os
+        instrumentos pela intensidade. Grito → agudo converte sons fortes em
+        notas agudas mesmo sem altura definida. Não é preciso forçar a voz.
       </p>
       <p>
         Use Detectar tom para estimar a escala após gravar ou importar. Você
