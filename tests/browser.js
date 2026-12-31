@@ -1,0 +1,139 @@
+import { chromium } from 'playwright'
+import { mkdir, writeFile, readFile } from 'node:fs/promises'
+import assert from 'node:assert/strict'
+import path from 'node:path'
+import { host } from '../tools/server.js'
+import { wav } from '../docs/audio.js'
+const sr = 48000
+const x = Float32Array.from({ length: sr * 4 }, (_, i) => {
+  const t = i / sr,
+    n = Math.floor(t * 2)
+  return t % 0.5 > 0.44
+    ? 0
+    : 0.28 *
+        Math.sin(
+          2 * Math.PI * t * [197, 226, 260, 325][n % 4] +
+            0.4 * Math.sin(30 * t),
+        )
+})
+await mkdir('.tmp', { recursive: true })
+const voice = wav({
+  numberOfChannels: 1,
+  sampleRate: sr,
+  length: x.length,
+  getChannelData: () => x,
+})
+const micFile = path.resolve('.tmp/testmic.wav')
+await writeFile(micFile, new Uint8Array(await voice.arrayBuffer()))
+const browser = await chromium.launch({
+  args: [
+    '--use-fake-ui-for-media-stream',
+    '--use-fake-device-for-media-stream',
+    '--use-file-for-fake-audio-capture=' + micFile,
+  ],
+})
+const server = process.env.TEST_URL ? null : host(4182)
+try {
+  const p = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  p.setDefaultTimeout(12000)
+  const errors = []
+  p.on('pageerror', (e) => errors.push(e.message))
+  p.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text())
+  })
+  p.on('request', (r) => {
+    if (r.method() !== 'GET') errors.push(r.method() + ' ' + r.url())
+  })
+  // Inspect the actual instrument output without using a hardware input or speaker.
+  await p.addInitScript(() => {
+    const connect = AudioNode.prototype.connect
+    AudioNode.prototype.connect = function (dest, ...args) {
+      if (
+        dest === this.context.destination &&
+        this instanceof GainNode &&
+        this.context instanceof AudioContext
+      ) {
+        window.meter = this.context.createAnalyser()
+        connect.call(this, window.meter)
+      }
+      return connect.call(this, dest, ...args)
+    }
+    window.audible = () => {
+      const data = new Float32Array(2048)
+      meter.getFloatTimeDomainData(data)
+      return data.some((v) => Math.abs(v) > 0.002)
+    }
+  })
+  await p.goto(process.env.TEST_URL || 'http://127.0.0.1:4182')
+  const click = (id) => p.click('#' + id)
+  const ready = () => p.waitForSelector('#play:enabled')
+  await ready()
+  assert.equal(await p.textContent('#count'), '12 notas')
+  await click('play')
+  await p.waitForFunction(() => window.audible())
+  await click('play')
+  await click('all')
+  await click('detect')
+  await click('harmony')
+  await p.selectOption('#fx', 'chip')
+  assert.equal(await p.textContent('#active'), '9 ativos')
+  async function save(name) {
+    const download = p.waitForEvent('download')
+    await click('save')
+    await (await download).saveAs('.tmp/' + name + '.wav')
+    const raw = await readFile('.tmp/' + name + '.wav')
+    assert.equal(raw.subarray(0, 4).toString(), 'RIFF')
+    let power = 0,
+      peak = 0
+    for (let i = 44; i < raw.length; i += 2) {
+      const v = raw.readInt16LE(i) / 32768
+      power += v * v
+      peak = Math.max(peak, Math.abs(v))
+    }
+    const rms = Math.sqrt((2 * power) / (raw.length - 44))
+    console.log(name, { bytes: raw.length, peak, rms })
+    assert.ok(rms > 0.002 && peak < 1)
+  }
+  await save('all')
+  await click('solo')
+  await click('pan')
+  assert.equal(await p.textContent('#active'), '1 ativo')
+  await p.setInputFiles('#file', 'docs/bank/air5.mp3')
+  await p.waitForFunction(
+    () => document.querySelector('#track').textContent === 'air5.mp3',
+  )
+  await ready()
+  console.log('MP3', await p.textContent('#count'))
+  assert.equal(await p.textContent('#count'), '1 nota')
+  await save('solo')
+  await click('calibrate')
+  await p.waitForSelector('#calibrate:enabled')
+  await click('monitor')
+  await p.waitForFunction(
+    () =>
+      document.querySelector('#note').textContent !== '–' && window.audible(),
+  )
+  console.log('Live', await p.textContent('#note'))
+  await click('record')
+  await p.waitForTimeout(1800)
+  await click('record')
+  await ready()
+  assert.equal(await p.textContent('#track'), 'Gravação de voz')
+  console.log('Recorded', await p.textContent('#count'))
+  assert.ok(parseInt(await p.textContent('#count')) >= 3)
+  await save('recording')
+  await click('original')
+  await save('original')
+  for (const width of [320, 390, 720, 980, 1360]) {
+    await p.setViewportSize({ width, height: 860 })
+    assert.equal(
+      await p.evaluate(() => document.documentElement.scrollWidth),
+      width,
+    )
+  }
+  assert.deepEqual(errors, [])
+  console.log('Browser OK')
+} finally {
+  server?.close()
+  await browser.close()
+}

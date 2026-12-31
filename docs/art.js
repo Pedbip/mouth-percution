@@ -1,0 +1,156 @@
+const paths = {
+  help: 'M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20 M9 9a3 3 0 1 1 4.5 2.6Q12 12.3 12 14 M12 17v.2',
+  headset:
+    'M3 15v-3a9 9 0 1 1 18 0v3 M3 14a2 2 0 0 1 2-2h2v8H5q-2 0-2-2z M21 14a2 2 0 0 0-2-2h-2v8h2q2 0 2-2z',
+  upload: 'M12 16V3m-5 5 5-5 5 5M4 15v4q0 2 2 2h12q2 0 2-2v-4',
+  download: 'M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4',
+  loop: 'M3 11V9q0-4 4-4h13m-3-3 3 3-3 3m4 5v2q0 4-4 4H4m3 3-3-3 3-3',
+  reset: 'M3 5v6h6 M3 11a9 9 0 1 1 2 7',
+  settings:
+    'M3 7h4m5 0h9M3 17h10m5 0h3M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0',
+  wave: 'M3 10v4m4-8v12m5-15v18m5-13v8m4-6v4',
+  close: 'M5 5l14 14M19 5 5 19',
+  mic: 'M9 5a3 3 0 1 1 6 0v6a3 3 0 1 1-6 0z M5 11a7 7 0 1 0 14 0m-7 0v4m-4 0h8',
+  volume: 'M3 9h4l5-5v16l-5-5H3z M16 8q4 4 0 8m3-11q7 7 0 14',
+  check: 'M5 12l5 5 9-10',
+}
+const fills = {
+  play: 'M7 3 21 12 7 21Z',
+  pause: 'M6 4h4v16H6zM14 4h4v16h-4z',
+  back: 'M5 5h2v14H5zm14 0v14L8 12z',
+  record: 'M12 4a8 8 0 1 1 0 16 8 8 0 1 1 0-16',
+  stop: 'M5 5h14v14H5z',
+}
+export const icon = (id, size = 18) =>
+  `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24"><path d="${paths[id] || fills[id]}" ${paths[id] ? 'stroke="currentColor" fill="none" stroke-width="' + (id === 'check' ? 3 : 1.8) + '" stroke-linecap="round" stroke-linejoin="round"' : 'fill="currentColor"'}/></svg>`
+const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('')
+const rect = (x, y, w, h, c, r = 2) =>
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" rx="${r}"/>`
+const dot = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`
+const keybed = (dark = false) =>
+  many(15, (i) =>
+    rect(12 + i * 5.2, 39, 4.8, 20, dark ? '#5a5c69' : '#fff3d7', 1),
+  ) +
+  many(15, (i) =>
+    [2, 6].includes(i % 7) ? '' : rect(15 + i * 5.2, 38, 3, 12, '#10111a', 0.5),
+  )
+const dials = (x, y, n) =>
+  many(
+    n,
+    (i) =>
+      dot(x + 9 * i, y + 1, 3.4, '#13141d') +
+      dot(x + 9 * i, y - 1, 3, '#777785') +
+      rect(x + 9 * i, y - 4, 0.9, 3, '#fff'),
+  )
+const buttons = (x, y, n, c) => many(n, (i) => rect(x + i * 6, y, 4.7, 4, c, 1))
+const face = (c, w = 90, x = 6) =>
+  rect(x, 21, w, 46, '#09090c', 5) +
+  rect(x, 19, w, 45, '#525361', 5) +
+  rect(x, 16, w, 46, c, 5)
+export function art(id) {
+  let a = '',
+    rot = -12
+  switch (id) {
+    case 'pan':
+      a = `<g transform="translate(50 42) rotate(-12) scale(1 .79)">
+      <defs><radialGradient id="steel" cx=".34" cy=".22" r=".85"><stop stop-color="#ffdfab"/><stop offset=".28" stop-color="#c69261"/><stop offset=".66" stop-color="#875334"/><stop offset=".89" stop-color="#452a21"/><stop offset="1" stop-color="#cf8550"/></radialGradient></defs>
+      ${dot(0, 4, 44, '#5a3627') + dot(0, 0, 45, '#c08762') + dot(0, -2, 43, 'url(#steel)')}
+      ${many(8, (i) => `<g transform="rotate(${45 * i}) translate(0 -32) scale(1 .7)">${dot(0, 1, 10, '#efbf8099') + dot(0, 0, 10, '#502f2277') + dot(0, 0, 6, 'url(#steel)')}</g>`)}
+      ${dot(0, -2, 18, '#55372c') + dot(0, -4, 17, 'url(#steel)') + dot(0, -6, 10, 'url(#steel)')}</g>`
+      rot = 0
+      break
+    case 'omni':
+      a =
+        '<path d="M4 25Q4 11 20 12L83 17Q97 18 96 37L93 53Q92 64 82 64H14Q4 64 4 54Z" fill="#ab8660"/><path d="M4 22Q4 8 20 9L83 14Q97 15 96 34L93 50Q92 60 82 60H14Q4 60 4 50Z" fill="#ffe3b2"/>' +
+        rect(10, 16, 47, 37, '#7e4232', 5) +
+        rect(61, 18, 28, 37, '#9b6850', 6) +
+        many(15, (i) => rect(64, 21 + i * 2, 22, 1, '#edba80')) +
+        many(3, (i) =>
+          buttons(13, 35 + i * 5, 7, ['#f27649', '#e9bc84', '#cfc7a6'][i]),
+        ) +
+        dials(17, 24, 4)
+      break
+    case 'sea':
+      a =
+        face('#353742') +
+        rect(11, 20, 80, 39, '#13141c') +
+        many(15, (i) => rect(12 + i * 5.2, 24, 4, 31, '#363844')) +
+        many(15, (i) =>
+          [2, 6].includes(i % 7)
+            ? ''
+            : rect(15 + i * 5.2, 25, 3.5, 17, '#101017'),
+        ) +
+        many(5, (i) =>
+          dot(
+            16 + i * 15,
+            56,
+            1.4,
+            ['#f25581', '#53d9eb', '#e7cf49', '#74e2c3', '#b89bff'][i],
+          ),
+        )
+      break
+    case 'xy':
+      a =
+        face('#f4bf38', 62, 19) +
+        rect(23, 19, 54, 39, '#292631', 4) +
+        rect(28, 30, 44, 25, '#918982') +
+        rect(30, 32, 40, 21, '#383744') +
+        dot(52, 23, 4, '#171624') +
+        rect(29, 21, 14, 6, '#c33440') +
+        buttons(62, 22, 2, '#dec77c') +
+        many(7, (i) => rect(33 + i * 5, 33, 0.5, 19, '#7d7282')) +
+        many(4, (i) => rect(31, 35 + i * 5, 38, 0.5, '#7d7282'))
+      break
+    case 'live':
+      a =
+        face('#8c82c1') +
+        rect(10, 19, 82, 24, '#27283a') +
+        dials(16, 26, 7) +
+        dials(16, 37, 6) +
+        rect(74, 24, 14, 8, '#85f1da') +
+        buttons(12, 46, 13, '#c3b9ee') +
+        buttons(12, 53, 13, '#3d3a59')
+      break
+    case 'sty':
+      a =
+        face('#dcdad4') +
+        rect(10, 19, 82, 39, '#24232b') +
+        many(8, (i) => rect(14, 22 + i * 1.6, 31, 0.8, '#b8b8bd')) +
+        rect(71, 23, 15, 5, '#dd634d') +
+        many(19, (i) => rect(14 + i * 4, 39, 3.5, 15, '#b4b5bb', 0.4)) +
+        '<path d="M87 30Q112 4 80 7L58 18" fill="none" stroke="#a5a6ab" stroke-width="2"/><path d="m67 10-22 35 5 1 23-33Z" fill="#ff7955"/>'
+      break
+    case 'chip':
+      a =
+        rect(29, 7, 46, 65, '#9076be', 7) +
+        rect(26, 5, 46, 64, '#c1a4fc', 7) +
+        rect(31, 10, 36, 29, '#353143', 4) +
+        rect(36, 14, 26, 20, '#aadaaa') +
+        rect(35, 45, 5, 15, '#302f41', 1) +
+        rect(30, 50, 15, 5, '#302f41', 1) +
+        dot(55, 53, 4, '#a92970') +
+        dot(64, 49, 4, '#a92970') +
+        rect(44, 62, 7, 2, '#645687') +
+        rect(54, 62, 7, 2, '#645687') +
+        '<path d="M38 25h5v-6h5v10h5v-7h6" stroke="#405b51" fill="none" stroke-width="2"/>'
+      break
+    case 'air':
+      a =
+        rect(16, 42, 73, 24, '#5e3026', 4) +
+        rect(16, 36, 73, 19, '#c87540', 4) +
+        rect(21, 38, 62, 15, '#393339') +
+        dials(29, 45, 5) +
+        '<path d="M82 40V3M18 47C-8 45 2 18 17 35Z" stroke="#cbcfda" stroke-width="3.7" fill="none"/>'
+      rot = -5
+      break
+    case 'body':
+      a = many(
+        2,
+        (i) =>
+          `<g transform="translate(${i ? 48 : 22} 47) rotate(${i ? 35 : -18})"><path fill="${i ? '#ffbd81' : '#cd7148'}" d="M-12 20Q-16 14-22-3C-26-14-20-15-13-6L-14-26Q-12-33-8-27L-6-10V-33Q-3-40 0-33L1-11 3-35Q6-42 9-34L8-8 12-29Q16-34 18-28L16 2Q14 16 9 22Z"/></g>`,
+      )
+      rot = 0
+      break
+  }
+  return `<svg class="art" aria-hidden="true" viewBox="0 0 100 80"><g transform="rotate(${rot} 50 40)">${a}</g></svg>`
+}

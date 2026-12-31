@@ -1,0 +1,6170 @@
+{
+ "pan": [
+  [
+   "handpan · stainless",
+   60,
+   false
+  ],
+  [
+   "handpan · nitrided",
+   60,
+   false
+  ],
+  [
+   "handpan · ember",
+   60,
+   false
+  ],
+  [
+   "handpan · deep",
+   60,
+   false
+  ],
+  [
+   "handpan · bright",
+   60,
+   false
+  ],
+  [
+   "handpan · muted",
+   60,
+   false
+  ],
+  [
+   "hang · integral",
+   60,
+   false
+  ],
+  [
+   "hang · first",
+   60,
+   false
+  ],
+  [
+   "hang · low",
+   60,
+   false
+  ],
+  [
+   "tongue · octave",
+   60,
+   false
+  ],
+  [
+   "tongue · classic",
+   60,
+   false
+  ],
+  [
+   "tongue · overtone",
+   60,
+   false
+  ],
+  [
+   "tongue · mini",
+   60,
+   false
+  ]
+ ],
+ "omni": [
+  [
+   "pulse",
+   60,
+   false
+  ],
+  [
+   "trem",
+   60,
+   false
+  ],
+  [
+   "steady",
+   60,
+   false
+  ],
+  [
+   "fm",
+   60,
+   false
+  ],
+  [
+   "harp",
+   60,
+   false
+  ],
+  [
+   "celeste",
+   60,
+   false
+  ],
+  [
+   "piano",
+   60,
+   false
+  ],
+  [
+   "guitar",
+   60,
+   false
+  ],
+  [
+   "organ",
+   60,
+   false
+  ],
+  [
+   "vibes",
+   60,
+   false
+  ],
+  [
+   "banjo",
+   60,
+   false
+  ],
+  [
+   "chord",
+   60,
+   false
+  ],
+  [
+   "bass",
+   60,
+   false
+  ],
+  [
+   "strings",
+   60,
+   false
+  ],
+  [
+   "octaves",
+   60,
+   false
+  ],
+  [
+   "pad",
+   60,
+   false
+  ],
+  [
+   "trumpet",
+   60,
+   false
+  ],
+  [
+   "harmonica",
+   60,
+   false
+  ],
+  [
+   "electricbass",
+   60,
+   false
+  ],
+  [
+   "humanvoice",
+   60,
+   false
+  ],
+  [
+   "calliope",
+   60,
+   false
+  ],
+  [
+   "harp27",
+   60,
+   false
+  ],
+  [
+   "marimba",
+   60,
+   false
+  ],
+  [
+   "steeldrum",
+   60,
+   false
+  ],
+  [
+   "flute",
+   60,
+   false
+  ],
+  [
+   "brass",
+   60,
+   false
+  ],
+  [
+   "jazzorgan",
+   60,
+   false
+  ],
+  [
+   "chimes",
+   60,
+   false
+  ],
+  [
+   "synth",
+   60,
+   false
+  ]
+ ],
+ "sea": [
+  [
+   "silk",
+   60,
+   false
+  ],
+  [
+   "cello",
+   60,
+   false
+  ],
+  [
+   "violin",
+   60,
+   false
+  ],
+  [
+   "flute",
+   60,
+   false
+  ],
+  [
+   "reed",
+   60,
+   false
+  ],
+  [
+   "brass",
+   60,
+   false
+  ],
+  [
+   "choir",
+   60,
+   false
+  ],
+  [
+   "tide",
+   60,
+   false
+  ],
+  [
+   "velvet",
+   60,
+   false
+  ],
+  [
+   "felt",
+   60,
+   false
+  ],
+  [
+   "glass",
+   60,
+   false
+  ],
+  [
+   "kalimba",
+   60,
+   false
+  ],
+  [
+   "pluck",
+   60,
+   false
+  ],
+  [
+   "ember",
+   60,
+   false
+  ],
+  [
+   "sub",
+   60,
+   false
+  ],
+  [
+   "theremin",
+   60,
+   false
+  ],
+  [
+   "tenor",
+   60,
+   false
+  ],
+  [
+   "archtop",
+   60,
+   false
+  ],
+  [
+   "jbass",
+   60,
+   false
+  ],
+  [
+   "accordion",
+   60,
+   false
+  ]
+ ],
+ "sty": [
+  [
+   "bass",
+   52,
+   false
+  ],
+  [
+   "classic",
+   64,
+   false
+  ],
+  [
+   "lead",
+   76,
+   false
+  ],
+  [
+   "cross",
+   60,
+   false
+  ],
+  [
+   "blip",
+   60,
+   false
+  ],
+  [
+   "sub",
+   60,
+   false
+  ],
+  [
+   "pad",
+   60,
+   false
+  ],
+  [
+   "arp",
+   60,
+   false
+  ],
+  [
+   "pluck",
+   60,
+   false
+  ],
+  [
+   "saw",
+   60,
+   false
+  ]
+ ],
+ "air": [
+  [
+   "campo",
+   60,
+   false
+  ],
+  [
+   "pedal-1",
+   60,
+   false
+  ],
+  [
+   "pedal-2",
+   60,
+   false
+  ],
+  [
+   "pedal-3",
+   60,
+   false
+  ],
+  [
+   "seno",
+   60,
+   false
+  ],
+  [
+   "veludo",
+   60,
+   false
+  ],
+  [
+   "lirico",
+   60,
+   false
+  ],
+  [
+   "soprano",
+   60,
+   false
+  ],
+  [
+   "cello",
+   60,
+   false
+  ],
+  [
+   "junco",
+   60,
+   false
+  ],
+  [
+   "orbital",
+   60,
+   false
+  ],
+  [
+   "vidro",
+   60,
+   false
+  ],
+  [
+   "pulso",
+   60,
+   false
+  ],
+  [
+   "triangulo",
+   60,
+   false
+  ],
+  [
+   "serra",
+   60,
+   false
+  ],
+  [
+   "radio",
+   60,
+   false
+  ],
+  [
+   "flauta",
+   60,
+   false
+  ],
+  [
+   "oboé",
+   60,
+   false
+  ],
+  [
+   "névoa",
+   60,
+   false
+  ],
+  [
+   "metal",
+   60,
+   false
+  ],
+  [
+   "farol",
+   60,
+   false
+  ],
+  [
+   "bocal",
+   60,
+   false
+  ],
+  [
+   "alto",
+   60,
+   false
+  ],
+  [
+   "abismo",
+   60,
+   false
+  ],
+  [
+   "vórtice",
+   60,
+   false
+  ],
+  [
+   "nasal",
+   60,
+   false
+  ],
+  [
+   "coral",
+   60,
+   false
+  ],
+  [
+   "aço",
+   60,
+   false
+  ],
+  [
+   "âmbar",
+   60,
+   false
+  ],
+  [
+   "fita",
+   60,
+   false
+  ],
+  [
+   "cristal",
+   60,
+   false
+  ],
+  [
+   "madeira",
+   60,
+   false
+  ]
+ ],
+ "live": [
+  [
+   "basalto · pad1",
+   60,
+   false
+  ],
+  [
+   "basalto · drone1",
+   60,
+   false
+  ],
+  [
+   "basalto · pad2",
+   60,
+   false
+  ],
+  [
+   "basalto · drone2",
+   60,
+   false
+  ],
+  [
+   "breu · pad1",
+   60,
+   false
+  ],
+  [
+   "breu · drone1",
+   60,
+   false
+  ],
+  [
+   "breu · pad2",
+   60,
+   false
+  ],
+  [
+   "breu · drone2",
+   60,
+   false
+  ],
+  [
+   "turfa · pad1",
+   60,
+   false
+  ],
+  [
+   "turfa · drone1",
+   60,
+   false
+  ],
+  [
+   "turfa · pad2",
+   60,
+   false
+  ],
+  [
+   "turfa · drone2",
+   60,
+   false
+  ],
+  [
+   "ferro · pad1",
+   60,
+   false
+  ],
+  [
+   "ferro · drone1",
+   60,
+   false
+  ],
+  [
+   "ferro · pad2",
+   60,
+   false
+  ],
+  [
+   "ferro · drone2",
+   60,
+   false
+  ],
+  [
+   "cobre · pad1",
+   60,
+   false
+  ],
+  [
+   "cobre · drone1",
+   60,
+   false
+  ],
+  [
+   "cobre · pad2",
+   60,
+   false
+  ],
+  [
+   "cobre · drone2",
+   60,
+   false
+  ],
+  [
+   "ambar · pad1",
+   60,
+   false
+  ],
+  [
+   "ambar · drone1",
+   60,
+   false
+  ],
+  [
+   "ambar · pad2",
+   60,
+   false
+  ],
+  [
+   "ambar · drone2",
+   60,
+   false
+  ],
+  [
+   "cedro · pad1",
+   60,
+   false
+  ],
+  [
+   "cedro · drone1",
+   60,
+   false
+  ],
+  [
+   "cedro · pad2",
+   60,
+   false
+  ],
+  [
+   "cedro · drone2",
+   60,
+   false
+  ],
+  [
+   "terra · pad1",
+   60,
+   false
+  ],
+  [
+   "terra · drone1",
+   60,
+   false
+  ],
+  [
+   "terra · pad2",
+   60,
+   false
+  ],
+  [
+   "terra · drone2",
+   60,
+   false
+  ],
+  [
+   "linho · pad1",
+   60,
+   false
+  ],
+  [
+   "linho · drone1",
+   60,
+   false
+  ],
+  [
+   "linho · pad2",
+   60,
+   false
+  ],
+  [
+   "linho · drone2",
+   60,
+   false
+  ],
+  [
+   "seda · pad1",
+   60,
+   false
+  ],
+  [
+   "seda · drone1",
+   60,
+   false
+  ],
+  [
+   "seda · pad2",
+   60,
+   false
+  ],
+  [
+   "seda · drone2",
+   60,
+   false
+  ],
+  [
+   "nuvem · pad1",
+   60,
+   false
+  ],
+  [
+   "nuvem · drone1",
+   60,
+   false
+  ],
+  [
+   "nuvem · pad2",
+   60,
+   false
+  ],
+  [
+   "nuvem · drone2",
+   60,
+   false
+  ],
+  [
+   "musgo · pad1",
+   60,
+   false
+  ],
+  [
+   "musgo · drone1",
+   60,
+   false
+  ],
+  [
+   "musgo · pad2",
+   60,
+   false
+  ],
+  [
+   "musgo · drone2",
+   60,
+   false
+  ],
+  [
+   "algodao · pad1",
+   60,
+   false
+  ],
+  [
+   "algodao · drone1",
+   60,
+   false
+  ],
+  [
+   "algodao · pad2",
+   60,
+   false
+  ],
+  [
+   "algodao · drone2",
+   60,
+   false
+  ],
+  [
+   "neve · pad1",
+   60,
+   false
+  ],
+  [
+   "neve · drone1",
+   60,
+   false
+  ],
+  [
+   "neve · pad2",
+   60,
+   false
+  ],
+  [
+   "neve · drone2",
+   60,
+   false
+  ],
+  [
+   "papel · pad1",
+   60,
+   false
+  ],
+  [
+   "papel · drone1",
+   60,
+   false
+  ],
+  [
+   "papel · pad2",
+   60,
+   false
+  ],
+  [
+   "papel · drone2",
+   60,
+   false
+  ],
+  [
+   "bruma · pad1",
+   60,
+   false
+  ],
+  [
+   "bruma · drone1",
+   60,
+   false
+  ],
+  [
+   "bruma · pad2",
+   60,
+   false
+  ],
+  [
+   "bruma · drone2",
+   60,
+   false
+  ],
+  [
+   "prisma · pad1",
+   60,
+   false
+  ],
+  [
+   "prisma · drone1",
+   60,
+   false
+  ],
+  [
+   "prisma · pad2",
+   60,
+   false
+  ],
+  [
+   "prisma · drone2",
+   60,
+   false
+  ],
+  [
+   "cristal · pad1",
+   60,
+   false
+  ],
+  [
+   "cristal · drone1",
+   60,
+   false
+  ],
+  [
+   "cristal · pad2",
+   60,
+   false
+  ],
+  [
+   "cristal · drone2",
+   60,
+   false
+  ],
+  [
+   "sino · pad1",
+   60,
+   false
+  ],
+  [
+   "sino · drone1",
+   60,
+   false
+  ],
+  [
+   "sino · pad2",
+   60,
+   false
+  ],
+  [
+   "sino · drone2",
+   60,
+   false
+  ],
+  [
+   "lupa · pad1",
+   60,
+   false
+  ],
+  [
+   "lupa · drone1",
+   60,
+   false
+  ],
+  [
+   "lupa · pad2",
+   60,
+   false
+  ],
+  [
+   "lupa · drone2",
+   60,
+   false
+  ],
+  [
+   "opala · pad1",
+   60,
+   false
+  ],
+  [
+   "opala · drone1",
+   60,
+   false
+  ],
+  [
+   "opala · pad2",
+   60,
+   false
+  ],
+  [
+   "opala · drone2",
+   60,
+   false
+  ],
+  [
+   "mica · pad1",
+   60,
+   false
+  ],
+  [
+   "mica · drone1",
+   60,
+   false
+  ],
+  [
+   "mica · pad2",
+   60,
+   false
+  ],
+  [
+   "mica · drone2",
+   60,
+   false
+  ],
+  [
+   "gelo · pad1",
+   60,
+   false
+  ],
+  [
+   "gelo · drone1",
+   60,
+   false
+  ],
+  [
+   "gelo · pad2",
+   60,
+   false
+  ],
+  [
+   "gelo · drone2",
+   60,
+   false
+  ],
+  [
+   "quartzo · pad1",
+   60,
+   false
+  ],
+  [
+   "quartzo · drone1",
+   60,
+   false
+  ],
+  [
+   "quartzo · pad2",
+   60,
+   false
+  ],
+  [
+   "quartzo · drone2",
+   60,
+   false
+  ],
+  [
+   "junco · pad1",
+   60,
+   false
+  ],
+  [
+   "junco · drone1",
+   60,
+   false
+  ],
+  [
+   "junco · pad2",
+   60,
+   false
+  ],
+  [
+   "junco · drone2",
+   60,
+   false
+  ],
+  [
+   "fole · pad1",
+   60,
+   false
+  ],
+  [
+   "fole · drone1",
+   60,
+   false
+  ],
+  [
+   "fole · pad2",
+   60,
+   false
+  ],
+  [
+   "fole · drone2",
+   60,
+   false
+  ],
+  [
+   "arco · pad1",
+   60,
+   false
+  ],
+  [
+   "arco · drone1",
+   60,
+   false
+  ],
+  [
+   "arco · pad2",
+   60,
+   false
+  ],
+  [
+   "arco · drone2",
+   60,
+   false
+  ],
+  [
+   "vime · pad1",
+   60,
+   false
+  ],
+  [
+   "vime · drone1",
+   60,
+   false
+  ],
+  [
+   "vime · pad2",
+   60,
+   false
+  ],
+  [
+   "vime · drone2",
+   60,
+   false
+  ],
+  [
+   "farol · pad1",
+   60,
+   false
+  ],
+  [
+   "farol · drone1",
+   60,
+   false
+  ],
+  [
+   "farol · pad2",
+   60,
+   false
+  ],
+  [
+   "farol · drone2",
+   60,
+   false
+  ],
+  [
+   "eclipse · pad1",
+   60,
+   false
+  ],
+  [
+   "eclipse · drone1",
+   60,
+   false
+  ],
+  [
+   "eclipse · pad2",
+   60,
+   false
+  ],
+  [
+   "eclipse · drone2",
+   60,
+   false
+  ],
+  [
+   "orbita · pad1",
+   60,
+   false
+  ],
+  [
+   "orbita · drone1",
+   60,
+   false
+  ],
+  [
+   "orbita · pad2",
+   60,
+   false
+  ],
+  [
+   "orbita · drone2",
+   60,
+   false
+  ],
+  [
+   "halo · pad1",
+   60,
+   false
+  ],
+  [
+   "halo · drone1",
+   60,
+   false
+  ],
+  [
+   "halo · pad2",
+   60,
+   false
+  ],
+  [
+   "halo · drone2",
+   60,
+   false
+  ]
+ ],
+ "body": [
+  [
+   "estalo-01",
+   60,
+   true
+  ],
+  [
+   "estalo-02",
+   60,
+   true
+  ],
+  [
+   "estalo-03",
+   60,
+   true
+  ],
+  [
+   "estalo-04",
+   60,
+   true
+  ],
+  [
+   "estalo-05",
+   60,
+   true
+  ],
+  [
+   "estalo-06",
+   60,
+   true
+  ],
+  [
+   "estalo-07",
+   60,
+   true
+  ],
+  [
+   "forte-01",
+   60,
+   true
+  ],
+  [
+   "palma-01",
+   60,
+   true
+  ],
+  [
+   "palma-02",
+   60,
+   true
+  ],
+  [
+   "palma-03",
+   60,
+   true
+  ],
+  [
+   "palma-04",
+   60,
+   true
+  ],
+  [
+   "palma-05",
+   60,
+   true
+  ],
+  [
+   "palma-06",
+   60,
+   true
+  ],
+  [
+   "palma-07",
+   60,
+   true
+  ],
+  [
+   "palma-08",
+   60,
+   true
+  ],
+  [
+   "resposta-01",
+   60,
+   true
+  ],
+  [
+   "resposta-02",
+   60,
+   true
+  ],
+  [
+   "resposta-03",
+   60,
+   true
+  ],
+  [
+   "resposta-04",
+   60,
+   true
+  ],
+  [
+   "resposta-05",
+   60,
+   true
+  ],
+  [
+   "resposta-06",
+   60,
+   true
+  ],
+  [
+   "resposta-07",
+   60,
+   true
+  ],
+  [
+   "peito-01",
+   60,
+   true
+  ],
+  [
+   "peito-02",
+   60,
+   true
+  ],
+  [
+   "peito-03",
+   60,
+   true
+  ],
+  [
+   "peito-04",
+   60,
+   true
+  ],
+  [
+   "peito-05",
+   60,
+   true
+  ],
+  [
+   "peito-06",
+   60,
+   true
+  ],
+  [
+   "peito-07",
+   60,
+   true
+  ],
+  [
+   "dedos-01",
+   60,
+   true
+  ],
+  [
+   "dedos-02",
+   60,
+   true
+  ],
+  [
+   "dedos-03",
+   60,
+   true
+  ],
+  [
+   "dedos-04",
+   60,
+   true
+  ],
+  [
+   "dedos-05",
+   60,
+   true
+  ],
+  [
+   "passo-01",
+   60,
+   true
+  ],
+  [
+   "passo-02",
+   60,
+   true
+  ],
+  [
+   "passo-03",
+   60,
+   true
+  ],
+  [
+   "passo-04",
+   60,
+   true
+  ],
+  [
+   "passo-05",
+   60,
+   true
+  ],
+  [
+   "passo-06",
+   60,
+   true
+  ],
+  [
+   "passo-07",
+   60,
+   true
+  ],
+  [
+   "passo-08",
+   60,
+   true
+  ],
+  [
+   "salto-01",
+   60,
+   true
+  ],
+  [
+   "salto-02",
+   60,
+   true
+  ],
+  [
+   "salto-03",
+   60,
+   true
+  ],
+  [
+   "salto-04",
+   60,
+   true
+  ],
+  [
+   "salto-05",
+   60,
+   true
+  ],
+  [
+   "coxa-01",
+   60,
+   true
+  ],
+  [
+   "coxa-02",
+   60,
+   true
+  ],
+  [
+   "coxa-03",
+   60,
+   true
+  ],
+  [
+   "coxa-04",
+   60,
+   true
+  ],
+  [
+   "coxa-05",
+   60,
+   true
+  ],
+  [
+   "coxa-06",
+   60,
+   true
+  ],
+  [
+   "coxa-07",
+   60,
+   true
+  ],
+  [
+   "coxa-08",
+   60,
+   true
+  ],
+  [
+   "synth · cheek",
+   60,
+   true
+  ],
+  [
+   "synth · chest",
+   60,
+   true
+  ],
+  [
+   "synth · chopstick:bamboo",
+   60,
+   true
+  ],
+  [
+   "synth · chopstick:book",
+   60,
+   true
+  ],
+  [
+   "synth · chopstick:bottle",
+   60,
+   true
+  ],
+  [
+   "synth · chopstick:can",
+   60,
+   true
+  ],
+  [
+   "synth · chopstick:cardboard",
+   60,
+   true
+  ],
+  [
+   "synth · chopstick:glass",
+   60,
+   true
+  ],
+  [
+   "synth · chopstick:glass_cup",
+   60,
+   true
+  ],
+  [
+   "synth · chopstick:metal",
+   60,
+   true
+  ],
+  [
+   "synth · chopstick:mug",
+   60,
+   true
+  ],
+  [
+   "synth · chopstick:pan",
+   60,
+   true
+  ],
+  [
+   "synth · chopstick:paper_cup",
+   60,
+   true
+  ],
+  [
+   "synth · chopstick:plastic",
+   60,
+   true
+  ],
+  [
+   "synth · chopstick:plastic_cup",
+   60,
+   true
+  ],
+  [
+   "synth · chopstick:plate",
+   60,
+   true
+  ],
+  [
+   "synth · chopstick:stone",
+   60,
+   true
+  ],
+  [
+   "synth · chopstick:wood",
+   60,
+   true
+  ],
+  [
+   "synth · clap",
+   60,
+   true
+  ],
+  [
+   "synth · crowd",
+   60,
+   true
+  ],
+  [
+   "synth · cup_clap",
+   60,
+   true
+  ],
+  [
+   "synth · cup_flip:bamboo",
+   60,
+   true
+  ],
+  [
+   "synth · cup_flip:book",
+   60,
+   true
+  ],
+  [
+   "synth · cup_flip:bottle",
+   60,
+   true
+  ],
+  [
+   "synth · cup_flip:can",
+   60,
+   true
+  ],
+  [
+   "synth · cup_flip:cardboard",
+   60,
+   true
+  ],
+  [
+   "synth · cup_flip:glass",
+   60,
+   true
+  ],
+  [
+   "synth · cup_flip:glass_cup",
+   60,
+   true
+  ],
+  [
+   "synth · cup_flip:metal",
+   60,
+   true
+  ],
+  [
+   "synth · cup_flip:mug",
+   60,
+   true
+  ],
+  [
+   "synth · cup_flip:pan",
+   60,
+   true
+  ],
+  [
+   "synth · cup_flip:paper_cup",
+   60,
+   true
+  ],
+  [
+   "synth · cup_flip:plastic",
+   60,
+   true
+  ],
+  [
+   "synth · cup_flip:plastic_cup",
+   60,
+   true
+  ],
+  [
+   "synth · cup_flip:plate",
+   60,
+   true
+  ],
+  [
+   "synth · cup_flip:stone",
+   60,
+   true
+  ],
+  [
+   "synth · cup_flip:wood",
+   60,
+   true
+  ],
+  [
+   "synth · cup_slide:bamboo",
+   60,
+   true
+  ],
+  [
+   "synth · cup_slide:book",
+   60,
+   true
+  ],
+  [
+   "synth · cup_slide:bottle",
+   60,
+   true
+  ],
+  [
+   "synth · cup_slide:can",
+   60,
+   true
+  ],
+  [
+   "synth · cup_slide:cardboard",
+   60,
+   true
+  ],
+  [
+   "synth · cup_slide:glass",
+   60,
+   true
+  ],
+  [
+   "synth · cup_slide:glass_cup",
+   60,
+   true
+  ],
+  [
+   "synth · cup_slide:metal",
+   60,
+   true
+  ],
+  [
+   "synth · cup_slide:mug",
+   60,
+   true
+  ],
+  [
+   "synth · cup_slide:pan",
+   60,
+   true
+  ],
+  [
+   "synth · cup_slide:paper_cup",
+   60,
+   true
+  ],
+  [
+   "synth · cup_slide:plastic",
+   60,
+   true
+  ],
+  [
+   "synth · cup_slide:plastic_cup",
+   60,
+   true
+  ],
+  [
+   "synth · cup_slide:plate",
+   60,
+   true
+  ],
+  [
+   "synth · cup_slide:stone",
+   60,
+   true
+  ],
+  [
+   "synth · cup_slide:wood",
+   60,
+   true
+  ],
+  [
+   "synth · double_snap",
+   60,
+   true
+  ],
+  [
+   "synth · drag:bamboo",
+   60,
+   true
+  ],
+  [
+   "synth · drag:book",
+   60,
+   true
+  ],
+  [
+   "synth · drag:bottle",
+   60,
+   true
+  ],
+  [
+   "synth · drag:can",
+   60,
+   true
+  ],
+  [
+   "synth · drag:cardboard",
+   60,
+   true
+  ],
+  [
+   "synth · drag:glass",
+   60,
+   true
+  ],
+  [
+   "synth · drag:glass_cup",
+   60,
+   true
+  ],
+  [
+   "synth · drag:metal",
+   60,
+   true
+  ],
+  [
+   "synth · drag:mug",
+   60,
+   true
+  ],
+  [
+   "synth · drag:pan",
+   60,
+   true
+  ],
+  [
+   "synth · drag:paper_cup",
+   60,
+   true
+  ],
+  [
+   "synth · drag:plastic",
+   60,
+   true
+  ],
+  [
+   "synth · drag:plastic_cup",
+   60,
+   true
+  ],
+  [
+   "synth · drag:plate",
+   60,
+   true
+  ],
+  [
+   "synth · drag:stone",
+   60,
+   true
+  ],
+  [
+   "synth · drag:wood",
+   60,
+   true
+  ],
+  [
+   "synth · edge:bamboo",
+   60,
+   true
+  ],
+  [
+   "synth · edge:book",
+   60,
+   true
+  ],
+  [
+   "synth · edge:bottle",
+   60,
+   true
+  ],
+  [
+   "synth · edge:can",
+   60,
+   true
+  ],
+  [
+   "synth · edge:cardboard",
+   60,
+   true
+  ],
+  [
+   "synth · edge:glass",
+   60,
+   true
+  ],
+  [
+   "synth · edge:glass_cup",
+   60,
+   true
+  ],
+  [
+   "synth · edge:metal",
+   60,
+   true
+  ],
+  [
+   "synth · edge:mug",
+   60,
+   true
+  ],
+  [
+   "synth · edge:pan",
+   60,
+   true
+  ],
+  [
+   "synth · edge:paper_cup",
+   60,
+   true
+  ],
+  [
+   "synth · edge:plastic",
+   60,
+   true
+  ],
+  [
+   "synth · edge:plastic_cup",
+   60,
+   true
+  ],
+  [
+   "synth · edge:plate",
+   60,
+   true
+  ],
+  [
+   "synth · edge:stone",
+   60,
+   true
+  ],
+  [
+   "synth · edge:wood",
+   60,
+   true
+  ],
+  [
+   "synth · finger:bamboo",
+   60,
+   true
+  ],
+  [
+   "synth · finger:book",
+   60,
+   true
+  ],
+  [
+   "synth · finger:bottle",
+   60,
+   true
+  ],
+  [
+   "synth · finger:can",
+   60,
+   true
+  ],
+  [
+   "synth · finger:cardboard",
+   60,
+   true
+  ],
+  [
+   "synth · finger:glass",
+   60,
+   true
+  ],
+  [
+   "synth · finger:glass_cup",
+   60,
+   true
+  ],
+  [
+   "synth · finger:metal",
+   60,
+   true
+  ],
+  [
+   "synth · finger:mug",
+   60,
+   true
+  ],
+  [
+   "synth · finger:pan",
+   60,
+   true
+  ],
+  [
+   "synth · finger:paper_cup",
+   60,
+   true
+  ],
+  [
+   "synth · finger:plastic",
+   60,
+   true
+  ],
+  [
+   "synth · finger:plastic_cup",
+   60,
+   true
+  ],
+  [
+   "synth · finger:plate",
+   60,
+   true
+  ],
+  [
+   "synth · finger:stone",
+   60,
+   true
+  ],
+  [
+   "synth · finger:wood",
+   60,
+   true
+  ],
+  [
+   "synth · finger_clap",
+   60,
+   true
+  ],
+  [
+   "synth · finger_flick",
+   60,
+   true
+  ],
+  [
+   "synth · finger_rub",
+   60,
+   true
+  ],
+  [
+   "synth · fist:bamboo",
+   60,
+   true
+  ],
+  [
+   "synth · fist:book",
+   60,
+   true
+  ],
+  [
+   "synth · fist:bottle",
+   60,
+   true
+  ],
+  [
+   "synth · fist:can",
+   60,
+   true
+  ],
+  [
+   "synth · fist:cardboard",
+   60,
+   true
+  ],
+  [
+   "synth · fist:glass",
+   60,
+   true
+  ],
+  [
+   "synth · fist:glass_cup",
+   60,
+   true
+  ],
+  [
+   "synth · fist:metal",
+   60,
+   true
+  ],
+  [
+   "synth · fist:mug",
+   60,
+   true
+  ],
+  [
+   "synth · fist:pan",
+   60,
+   true
+  ],
+  [
+   "synth · fist:paper_cup",
+   60,
+   true
+  ],
+  [
+   "synth · fist:plastic",
+   60,
+   true
+  ],
+  [
+   "synth · fist:plastic_cup",
+   60,
+   true
+  ],
+  [
+   "synth · fist:plate",
+   60,
+   true
+  ],
+  [
+   "synth · fist:stone",
+   60,
+   true
+  ],
+  [
+   "synth · fist:wood",
+   60,
+   true
+  ],
+  [
+   "synth · fist_clap",
+   60,
+   true
+  ],
+  [
+   "synth · flam",
+   60,
+   true
+  ],
+  [
+   "synth · flat_clap",
+   60,
+   true
+  ],
+  [
+   "synth · fork:bamboo",
+   60,
+   true
+  ],
+  [
+   "synth · fork:book",
+   60,
+   true
+  ],
+  [
+   "synth · fork:bottle",
+   60,
+   true
+  ],
+  [
+   "synth · fork:can",
+   60,
+   true
+  ],
+  [
+   "synth · fork:cardboard",
+   60,
+   true
+  ],
+  [
+   "synth · fork:glass",
+   60,
+   true
+  ],
+  [
+   "synth · fork:glass_cup",
+   60,
+   true
+  ],
+  [
+   "synth · fork:metal",
+   60,
+   true
+  ],
+  [
+   "synth · fork:mug",
+   60,
+   true
+  ],
+  [
+   "synth · fork:pan",
+   60,
+   true
+  ],
+  [
+   "synth · fork:paper_cup",
+   60,
+   true
+  ],
+  [
+   "synth · fork:plastic",
+   60,
+   true
+  ],
+  [
+   "synth · fork:plastic_cup",
+   60,
+   true
+  ],
+  [
+   "synth · fork:plate",
+   60,
+   true
+  ],
+  [
+   "synth · fork:stone",
+   60,
+   true
+  ],
+  [
+   "synth · fork:wood",
+   60,
+   true
+  ],
+  [
+   "synth · fork_scrape:bamboo",
+   60,
+   true
+  ],
+  [
+   "synth · fork_scrape:book",
+   60,
+   true
+  ],
+  [
+   "synth · fork_scrape:bottle",
+   60,
+   true
+  ],
+  [
+   "synth · fork_scrape:can",
+   60,
+   true
+  ],
+  [
+   "synth · fork_scrape:cardboard",
+   60,
+   true
+  ],
+  [
+   "synth · fork_scrape:glass",
+   60,
+   true
+  ],
+  [
+   "synth · fork_scrape:glass_cup",
+   60,
+   true
+  ],
+  [
+   "synth · fork_scrape:metal",
+   60,
+   true
+  ],
+  [
+   "synth · fork_scrape:mug",
+   60,
+   true
+  ],
+  [
+   "synth · fork_scrape:pan",
+   60,
+   true
+  ],
+  [
+   "synth · fork_scrape:paper_cup",
+   60,
+   true
+  ],
+  [
+   "synth · fork_scrape:plastic",
+   60,
+   true
+  ],
+  [
+   "synth · fork_scrape:plastic_cup",
+   60,
+   true
+  ],
+  [
+   "synth · fork_scrape:plate",
+   60,
+   true
+  ],
+  [
+   "synth · fork_scrape:stone",
+   60,
+   true
+  ],
+  [
+   "synth · fork_scrape:wood",
+   60,
+   true
+  ],
+  [
+   "synth · glass_cup:bamboo",
+   60,
+   true
+  ],
+  [
+   "synth · glass_cup:book",
+   60,
+   true
+  ],
+  [
+   "synth · glass_cup:bottle",
+   60,
+   true
+  ],
+  [
+   "synth · glass_cup:can",
+   60,
+   true
+  ],
+  [
+   "synth · glass_cup:cardboard",
+   60,
+   true
+  ],
+  [
+   "synth · glass_cup:glass",
+   60,
+   true
+  ],
+  [
+   "synth · glass_cup:glass_cup",
+   60,
+   true
+  ],
+  [
+   "synth · glass_cup:metal",
+   60,
+   true
+  ],
+  [
+   "synth · glass_cup:mug",
+   60,
+   true
+  ],
+  [
+   "synth · glass_cup:pan",
+   60,
+   true
+  ],
+  [
+   "synth · glass_cup:paper_cup",
+   60,
+   true
+  ],
+  [
+   "synth · glass_cup:plastic",
+   60,
+   true
+  ],
+  [
+   "synth · glass_cup:plastic_cup",
+   60,
+   true
+  ],
+  [
+   "synth · glass_cup:plate",
+   60,
+   true
+  ],
+  [
+   "synth · glass_cup:stone",
+   60,
+   true
+  ],
+  [
+   "synth · glass_cup:wood",
+   60,
+   true
+  ],
+  [
+   "synth · hand_pop",
+   60,
+   true
+  ],
+  [
+   "synth · hand_whistle",
+   60,
+   true
+  ],
+  [
+   "synth · knife:bamboo",
+   60,
+   true
+  ],
+  [
+   "synth · knife:book",
+   60,
+   true
+  ],
+  [
+   "synth · knife:bottle",
+   60,
+   true
+  ],
+  [
+   "synth · knife:can",
+   60,
+   true
+  ],
+  [
+   "synth · knife:cardboard",
+   60,
+   true
+  ],
+  [
+   "synth · knife:glass",
+   60,
+   true
+  ],
+  [
+   "synth · knife:glass_cup",
+   60,
+   true
+  ],
+  [
+   "synth · knife:metal",
+   60,
+   true
+  ],
+  [
+   "synth · knife:mug",
+   60,
+   true
+  ],
+  [
+   "synth · knife:pan",
+   60,
+   true
+  ],
+  [
+   "synth · knife:paper_cup",
+   60,
+   true
+  ],
+  [
+   "synth · knife:plastic",
+   60,
+   true
+  ],
+  [
+   "synth · knife:plastic_cup",
+   60,
+   true
+  ],
+  [
+   "synth · knife:plate",
+   60,
+   true
+  ],
+  [
+   "synth · knife:stone",
+   60,
+   true
+  ],
+  [
+   "synth · knife:wood",
+   60,
+   true
+  ],
+  [
+   "synth · knuckle:bamboo",
+   60,
+   true
+  ],
+  [
+   "synth · knuckle:book",
+   60,
+   true
+  ],
+  [
+   "synth · knuckle:bottle",
+   60,
+   true
+  ],
+  [
+   "synth · knuckle:can",
+   60,
+   true
+  ],
+  [
+   "synth · knuckle:cardboard",
+   60,
+   true
+  ],
+  [
+   "synth · knuckle:glass",
+   60,
+   true
+  ],
+  [
+   "synth · knuckle:glass_cup",
+   60,
+   true
+  ],
+  [
+   "synth · knuckle:metal",
+   60,
+   true
+  ],
+  [
+   "synth · knuckle:mug",
+   60,
+   true
+  ],
+  [
+   "synth · knuckle:pan",
+   60,
+   true
+  ],
+  [
+   "synth · knuckle:paper_cup",
+   60,
+   true
+  ],
+  [
+   "synth · knuckle:plastic",
+   60,
+   true
+  ],
+  [
+   "synth · knuckle:plastic_cup",
+   60,
+   true
+  ],
+  [
+   "synth · knuckle:plate",
+   60,
+   true
+  ],
+  [
+   "synth · knuckle:stone",
+   60,
+   true
+  ],
+  [
+   "synth · knuckle:wood",
+   60,
+   true
+  ],
+  [
+   "synth · mute_clap",
+   60,
+   true
+  ],
+  [
+   "synth · nail:bamboo",
+   60,
+   true
+  ],
+  [
+   "synth · nail:book",
+   60,
+   true
+  ],
+  [
+   "synth · nail:bottle",
+   60,
+   true
+  ],
+  [
+   "synth · nail:can",
+   60,
+   true
+  ],
+  [
+   "synth · nail:cardboard",
+   60,
+   true
+  ],
+  [
+   "synth · nail:glass",
+   60,
+   true
+  ],
+  [
+   "synth · nail:glass_cup",
+   60,
+   true
+  ],
+  [
+   "synth · nail:metal",
+   60,
+   true
+  ],
+  [
+   "synth · nail:mug",
+   60,
+   true
+  ],
+  [
+   "synth · nail:pan",
+   60,
+   true
+  ],
+  [
+   "synth · nail:paper_cup",
+   60,
+   true
+  ],
+  [
+   "synth · nail:plastic",
+   60,
+   true
+  ],
+  [
+   "synth · nail:plastic_cup",
+   60,
+   true
+  ],
+  [
+   "synth · nail:plate",
+   60,
+   true
+  ],
+  [
+   "synth · nail:stone",
+   60,
+   true
+  ],
+  [
+   "synth · nail:wood",
+   60,
+   true
+  ],
+  [
+   "synth · nails",
+   60,
+   true
+  ],
+  [
+   "synth · palm:bamboo",
+   60,
+   true
+  ],
+  [
+   "synth · palm:book",
+   60,
+   true
+  ],
+  [
+   "synth · palm:bottle",
+   60,
+   true
+  ],
+  [
+   "synth · palm:can",
+   60,
+   true
+  ],
+  [
+   "synth · palm:cardboard",
+   60,
+   true
+  ],
+  [
+   "synth · palm:glass",
+   60,
+   true
+  ],
+  [
+   "synth · palm:glass_cup",
+   60,
+   true
+  ],
+  [
+   "synth · palm:metal",
+   60,
+   true
+  ],
+  [
+   "synth · palm:mug",
+   60,
+   true
+  ],
+  [
+   "synth · palm:pan",
+   60,
+   true
+  ],
+  [
+   "synth · palm:paper_cup",
+   60,
+   true
+  ],
+  [
+   "synth · palm:plastic",
+   60,
+   true
+  ],
+  [
+   "synth · palm:plastic_cup",
+   60,
+   true
+  ],
+  [
+   "synth · palm:plate",
+   60,
+   true
+  ],
+  [
+   "synth · palm:stone",
+   60,
+   true
+  ],
+  [
+   "synth · palm:wood",
+   60,
+   true
+  ],
+  [
+   "synth · palm_rub",
+   60,
+   true
+  ],
+  [
+   "synth · plastic_cup:bamboo",
+   60,
+   true
+  ],
+  [
+   "synth · plastic_cup:book",
+   60,
+   true
+  ],
+  [
+   "synth · plastic_cup:bottle",
+   60,
+   true
+  ],
+  [
+   "synth · plastic_cup:can",
+   60,
+   true
+  ],
+  [
+   "synth · plastic_cup:cardboard",
+   60,
+   true
+  ],
+  [
+   "synth · plastic_cup:glass",
+   60,
+   true
+  ],
+  [
+   "synth · plastic_cup:glass_cup",
+   60,
+   true
+  ],
+  [
+   "synth · plastic_cup:metal",
+   60,
+   true
+  ],
+  [
+   "synth · plastic_cup:mug",
+   60,
+   true
+  ],
+  [
+   "synth · plastic_cup:pan",
+   60,
+   true
+  ],
+  [
+   "synth · plastic_cup:paper_cup",
+   60,
+   true
+  ],
+  [
+   "synth · plastic_cup:plastic",
+   60,
+   true
+  ],
+  [
+   "synth · plastic_cup:plastic_cup",
+   60,
+   true
+  ],
+  [
+   "synth · plastic_cup:plate",
+   60,
+   true
+  ],
+  [
+   "synth · plastic_cup:stone",
+   60,
+   true
+  ],
+  [
+   "synth · plastic_cup:wood",
+   60,
+   true
+  ],
+  [
+   "synth · roll:bamboo",
+   60,
+   true
+  ],
+  [
+   "synth · roll:book",
+   60,
+   true
+  ],
+  [
+   "synth · roll:bottle",
+   60,
+   true
+  ],
+  [
+   "synth · roll:can",
+   60,
+   true
+  ],
+  [
+   "synth · roll:cardboard",
+   60,
+   true
+  ],
+  [
+   "synth · roll:glass",
+   60,
+   true
+  ],
+  [
+   "synth · roll:glass_cup",
+   60,
+   true
+  ],
+  [
+   "synth · roll:metal",
+   60,
+   true
+  ],
+  [
+   "synth · roll:mug",
+   60,
+   true
+  ],
+  [
+   "synth · roll:pan",
+   60,
+   true
+  ],
+  [
+   "synth · roll:paper_cup",
+   60,
+   true
+  ],
+  [
+   "synth · roll:plastic",
+   60,
+   true
+  ],
+  [
+   "synth · roll:plastic_cup",
+   60,
+   true
+  ],
+  [
+   "synth · roll:plate",
+   60,
+   true
+  ],
+  [
+   "synth · roll:stone",
+   60,
+   true
+  ],
+  [
+   "synth · roll:wood",
+   60,
+   true
+  ],
+  [
+   "synth · scratch:bamboo",
+   60,
+   true
+  ],
+  [
+   "synth · scratch:book",
+   60,
+   true
+  ],
+  [
+   "synth · scratch:bottle",
+   60,
+   true
+  ],
+  [
+   "synth · scratch:can",
+   60,
+   true
+  ],
+  [
+   "synth · scratch:cardboard",
+   60,
+   true
+  ],
+  [
+   "synth · scratch:glass",
+   60,
+   true
+  ],
+  [
+   "synth · scratch:glass_cup",
+   60,
+   true
+  ],
+  [
+   "synth · scratch:metal",
+   60,
+   true
+  ],
+  [
+   "synth · scratch:mug",
+   60,
+   true
+  ],
+  [
+   "synth · scratch:pan",
+   60,
+   true
+  ],
+  [
+   "synth · scratch:paper_cup",
+   60,
+   true
+  ],
+  [
+   "synth · scratch:plastic",
+   60,
+   true
+  ],
+  [
+   "synth · scratch:plastic_cup",
+   60,
+   true
+  ],
+  [
+   "synth · scratch:plate",
+   60,
+   true
+  ],
+  [
+   "synth · scratch:stone",
+   60,
+   true
+  ],
+  [
+   "synth · scratch:wood",
+   60,
+   true
+  ],
+  [
+   "synth · slap:bamboo",
+   60,
+   true
+  ],
+  [
+   "synth · slap:book",
+   60,
+   true
+  ],
+  [
+   "synth · slap:bottle",
+   60,
+   true
+  ],
+  [
+   "synth · slap:can",
+   60,
+   true
+  ],
+  [
+   "synth · slap:cardboard",
+   60,
+   true
+  ],
+  [
+   "synth · slap:glass",
+   60,
+   true
+  ],
+  [
+   "synth · slap:glass_cup",
+   60,
+   true
+  ],
+  [
+   "synth · slap:metal",
+   60,
+   true
+  ],
+  [
+   "synth · slap:mug",
+   60,
+   true
+  ],
+  [
+   "synth · slap:pan",
+   60,
+   true
+  ],
+  [
+   "synth · slap:paper_cup",
+   60,
+   true
+  ],
+  [
+   "synth · slap:plastic",
+   60,
+   true
+  ],
+  [
+   "synth · slap:plastic_cup",
+   60,
+   true
+  ],
+  [
+   "synth · slap:plate",
+   60,
+   true
+  ],
+  [
+   "synth · slap:stone",
+   60,
+   true
+  ],
+  [
+   "synth · slap:wood",
+   60,
+   true
+  ],
+  [
+   "synth · snap",
+   60,
+   true
+  ],
+  [
+   "synth · snap_high",
+   60,
+   true
+  ],
+  [
+   "synth · snap_low",
+   60,
+   true
+  ],
+  [
+   "synth · spoon:bamboo",
+   60,
+   true
+  ],
+  [
+   "synth · spoon:book",
+   60,
+   true
+  ],
+  [
+   "synth · spoon:bottle",
+   60,
+   true
+  ],
+  [
+   "synth · spoon:can",
+   60,
+   true
+  ],
+  [
+   "synth · spoon:cardboard",
+   60,
+   true
+  ],
+  [
+   "synth · spoon:glass",
+   60,
+   true
+  ],
+  [
+   "synth · spoon:glass_cup",
+   60,
+   true
+  ],
+  [
+   "synth · spoon:metal",
+   60,
+   true
+  ],
+  [
+   "synth · spoon:mug",
+   60,
+   true
+  ],
+  [
+   "synth · spoon:pan",
+   60,
+   true
+  ],
+  [
+   "synth · spoon:paper_cup",
+   60,
+   true
+  ],
+  [
+   "synth · spoon:plastic",
+   60,
+   true
+  ],
+  [
+   "synth · spoon:plastic_cup",
+   60,
+   true
+  ],
+  [
+   "synth · spoon:plate",
+   60,
+   true
+  ],
+  [
+   "synth · spoon:stone",
+   60,
+   true
+  ],
+  [
+   "synth · spoon:wood",
+   60,
+   true
+  ],
+  [
+   "synth · thigh",
+   60,
+   true
+  ],
+  [
+   "synth · thumb:bamboo",
+   60,
+   true
+  ],
+  [
+   "synth · thumb:book",
+   60,
+   true
+  ],
+  [
+   "synth · thumb:bottle",
+   60,
+   true
+  ],
+  [
+   "synth · thumb:can",
+   60,
+   true
+  ],
+  [
+   "synth · thumb:cardboard",
+   60,
+   true
+  ],
+  [
+   "synth · thumb:glass",
+   60,
+   true
+  ],
+  [
+   "synth · thumb:glass_cup",
+   60,
+   true
+  ],
+  [
+   "synth · thumb:metal",
+   60,
+   true
+  ],
+  [
+   "synth · thumb:mug",
+   60,
+   true
+  ],
+  [
+   "synth · thumb:pan",
+   60,
+   true
+  ],
+  [
+   "synth · thumb:paper_cup",
+   60,
+   true
+  ],
+  [
+   "synth · thumb:plastic",
+   60,
+   true
+  ],
+  [
+   "synth · thumb:plastic_cup",
+   60,
+   true
+  ],
+  [
+   "synth · thumb:plate",
+   60,
+   true
+  ],
+  [
+   "synth · thumb:stone",
+   60,
+   true
+  ],
+  [
+   "synth · thumb:wood",
+   60,
+   true
+  ],
+  [
+   "synth · thumb_pop",
+   60,
+   true
+  ]
+ ],
+ "xy": [
+  [
+   "L.00 · Ambient Lead",
+   60,
+   false
+  ],
+  [
+   "L.01 · LR 5th Lead",
+   60,
+   false
+  ],
+  [
+   "L.02 · Unison Lead",
+   60,
+   false
+  ],
+  [
+   "L.03 · Tell Min",
+   60,
+   false
+  ],
+  [
+   "L.04 · Feedback Lead",
+   60,
+   false
+  ],
+  [
+   "L.05 · Sync Lead",
+   60,
+   false
+  ],
+  [
+   "L.06 · Square Bell",
+   60,
+   false
+  ],
+  [
+   "L.07 · Wide Saw Lead",
+   60,
+   false
+  ],
+  [
+   "L.08 · XMod Lead",
+   60,
+   false
+  ],
+  [
+   "L.09 · Square Lead",
+   60,
+   false
+  ],
+  [
+   "L.10 · Unison Sweep",
+   60,
+   false
+  ],
+  [
+   "L.11 · 3Octave Lead",
+   60,
+   false
+  ],
+  [
+   "L.12 · XY Scale",
+   60,
+   false
+  ],
+  [
+   "L.13 · Wave Seq",
+   60,
+   false
+  ],
+  [
+   "L.14 · Digital Talk",
+   60,
+   false
+  ],
+  [
+   "L.15 · LFO Lead",
+   60,
+   false
+  ],
+  [
+   "L.16 · XMod Saw Lead",
+   60,
+   false
+  ],
+  [
+   "L.17 · Flap Lead",
+   60,
+   false
+  ],
+  [
+   "L.18 · Tape Bell Lead",
+   60,
+   false
+  ],
+  [
+   "L.19 · Pitch Mod Lead",
+   60,
+   false
+  ],
+  [
+   "a.20 · Trumpet",
+   60,
+   false
+  ],
+  [
+   "a.21 · Piano",
+   60,
+   false
+  ],
+  [
+   "a.22 · Digerido",
+   60,
+   false
+  ],
+  [
+   "a.23 · Electric Sitar",
+   60,
+   false
+  ],
+  [
+   "a.24 · Duo Strings",
+   60,
+   false
+  ],
+  [
+   "a.25 · VPM Bell",
+   60,
+   false
+  ],
+  [
+   "a.26 · Jazz Guitar",
+   60,
+   false
+  ],
+  [
+   "a.27 · Tenor Sax",
+   60,
+   false
+  ],
+  [
+   "a.28 · Harmonica",
+   60,
+   false
+  ],
+  [
+   "a.29 · Flute",
+   60,
+   false
+  ],
+  [
+   "b.30 · Hoover",
+   60,
+   false
+  ],
+  [
+   "b.31 · Kick Bass",
+   60,
+   false
+  ],
+  [
+   "b.32 · Reso Bass",
+   60,
+   false
+  ],
+  [
+   "b.33 · Acid Bass",
+   60,
+   false
+  ],
+  [
+   "b.34 · Sync LFO Bass",
+   60,
+   false
+  ],
+  [
+   "b.35 · Unison Bass",
+   60,
+   false
+  ],
+  [
+   "b.36 · Boost Bass",
+   60,
+   false
+  ],
+  [
+   "b.37 · XMod Bass",
+   60,
+   false
+  ],
+  [
+   "b.38 · Fall Bass",
+   60,
+   false
+  ],
+  [
+   "b.39 · VPM Bass",
+   60,
+   false
+  ],
+  [
+   "b.40 · Modulation Bass",
+   60,
+   false
+  ],
+  [
+   "b.41 · Dark Bass",
+   60,
+   false
+  ],
+  [
+   "b.42 · Ring Bass",
+   60,
+   false
+  ],
+  [
+   "b.43 · Square Bass",
+   60,
+   false
+  ],
+  [
+   "b.44 · Dist Saw Bass",
+   60,
+   false
+  ],
+  [
+   "b.45 · MG Bass",
+   60,
+   false
+  ],
+  [
+   "b.46 · Bit Bass",
+   60,
+   false
+  ],
+  [
+   "b.47 · Synth Bass",
+   60,
+   false
+  ],
+  [
+   "b.48 · Valve Bass",
+   60,
+   false
+  ],
+  [
+   "b.49 · Organ Bass",
+   60,
+   false
+  ],
+  [
+   "c.50 · Trance Chord",
+   60,
+   false
+  ],
+  [
+   "c.51 · Sine Chord",
+   60,
+   false
+  ],
+  [
+   "c.52 · Organ Chord",
+   60,
+   false
+  ],
+  [
+   "c.53 · Sweep Chord",
+   60,
+   false
+  ],
+  [
+   "c.54 · Choir Chord",
+   60,
+   false
+  ],
+  [
+   "c.55 · Power Chord",
+   60,
+   false
+  ],
+  [
+   "c.56 · BPF Chord",
+   60,
+   false
+  ],
+  [
+   "c.57 · E.Piano Chord",
+   60,
+   false
+  ],
+  [
+   "c.58 · Rave Chord",
+   60,
+   false
+  ],
+  [
+   "c.59 · Chord Hit",
+   60,
+   false
+  ],
+  [
+   "S.60 · Kaoss Drone",
+   60,
+   true
+  ],
+  [
+   "S.61 · Rise & Fall",
+   60,
+   false
+  ],
+  [
+   "S.62 · Feedback Loop",
+   60,
+   true
+  ],
+  [
+   "S.63 · L->R",
+   60,
+   false
+  ],
+  [
+   "S.64 · Noise Filter",
+   60,
+   true
+  ],
+  [
+   "S.65 · 8bit Game",
+   60,
+   false
+  ],
+  [
+   "S.66 · Metal",
+   60,
+   false
+  ],
+  [
+   "S.67 · Siren",
+   60,
+   true
+  ],
+  [
+   "S.68 · Missile",
+   60,
+   true
+  ],
+  [
+   "S.69 · Random",
+   60,
+   false
+  ],
+  [
+   "S.70 · Beam Saber",
+   60,
+   false
+  ],
+  [
+   "S.71 · Synth Looper",
+   60,
+   true
+  ],
+  [
+   "S.72 · Ring Mod SFX",
+   60,
+   false
+  ],
+  [
+   "S.73 · Square LFO",
+   60,
+   false
+  ],
+  [
+   "S.74 · Dot Eat",
+   60,
+   true
+  ],
+  [
+   "S.75 · Voice Looper",
+   60,
+   false
+  ],
+  [
+   "S.76 · Sweep",
+   60,
+   false
+  ],
+  [
+   "S.77 · Jet",
+   60,
+   true
+  ],
+  [
+   "S.78 · Reflection SFX",
+   60,
+   false
+  ],
+  [
+   "S.79 · Drop",
+   60,
+   true
+  ],
+  [
+   "d.80 · BD/SD1",
+   60,
+   true
+  ],
+  [
+   "d.81 · Zap/HH",
+   60,
+   true
+  ],
+  [
+   "d.82 · Conga",
+   60,
+   true
+  ],
+  [
+   "d.83 · BD/SD2",
+   60,
+   true
+  ],
+  [
+   "d.84 · Breakdown",
+   60,
+   true
+  ],
+  [
+   "d.85 · XMod Perc",
+   60,
+   false
+  ],
+  [
+   "d.86 · BD/SD3",
+   60,
+   true
+  ],
+  [
+   "d.87 · Timpani",
+   60,
+   false
+  ],
+  [
+   "d.88 · Filter Snare",
+   60,
+   true
+  ],
+  [
+   "d.89 · BD/SD4",
+   60,
+   true
+  ],
+  [
+   "P.90 · Grain Beat1",
+   60,
+   true
+  ],
+  [
+   "P.91 · Bass&Drum",
+   60,
+   true
+  ],
+  [
+   "P.92 · HPF Drum",
+   60,
+   true
+  ],
+  [
+   "P.93 · Grain Beat2",
+   60,
+   true
+  ],
+  [
+   "P.94 · Beat Box",
+   60,
+   true
+  ],
+  [
+   "P.95 · Dirty Drum",
+   60,
+   true
+  ],
+  [
+   "P.96 · Grain Beat3",
+   60,
+   true
+  ],
+  [
+   "P.97 · House",
+   60,
+   true
+  ],
+  [
+   "P.98 · Auto Techno",
+   60,
+   true
+  ],
+  [
+   "P.99 · Electro",
+   60,
+   true
+  ]
+ ],
+ "chip": [
+  [
+   "bb · chip wave",
+   60,
+   false
+  ],
+  [
+   "bb · FM (expert)",
+   60,
+   false
+  ],
+  [
+   "bb · basic noise",
+   4,
+   true
+  ],
+  [
+   "bb · spectrum",
+   60,
+   false
+  ],
+  [
+   "bb · drumset",
+   4,
+   true
+  ],
+  [
+   "bb · harmonics",
+   60,
+   false
+  ],
+  [
+   "bb · pulse width",
+   60,
+   false
+  ],
+  [
+   "bb · picked string",
+   60,
+   false
+  ],
+  [
+   "bb · supersaw",
+   60,
+   false
+  ],
+  [
+   "bb · square wave",
+   60,
+   false
+  ],
+  [
+   "bb · triangle wave",
+   60,
+   false
+  ],
+  [
+   "bb · square lead",
+   60,
+   false
+  ],
+  [
+   "bb · sawtooth lead 1",
+   60,
+   false
+  ],
+  [
+   "bb · sawtooth lead 2",
+   60,
+   false
+  ],
+  [
+   "bb · chip noise",
+   4,
+   true
+  ],
+  [
+   "bb · FM twang",
+   60,
+   false
+  ],
+  [
+   "bb · FM bass",
+   40,
+   false
+  ],
+  [
+   "bb · FM flute",
+   60,
+   false
+  ],
+  [
+   "bb · FM organ",
+   60,
+   false
+  ],
+  [
+   "bb · supersaw lead",
+   60,
+   false
+  ],
+  [
+   "bb · grand piano",
+   60,
+   false
+  ],
+  [
+   "bb · bright piano",
+   60,
+   false
+  ],
+  [
+   "bb · electric grand",
+   60,
+   false
+  ],
+  [
+   "bb · honky-tonk piano",
+   60,
+   false
+  ],
+  [
+   "bb · electric piano 1",
+   60,
+   false
+  ],
+  [
+   "bb · electric piano 2",
+   60,
+   false
+  ],
+  [
+   "bb · harpsichord",
+   60,
+   false
+  ],
+  [
+   "bb · clavinet",
+   60,
+   false
+  ],
+  [
+   "bb · dulcimer",
+   60,
+   false
+  ],
+  [
+   "bb · celesta",
+   60,
+   false
+  ],
+  [
+   "bb · glockenspiel",
+   60,
+   false
+  ],
+  [
+   "bb · music box 1",
+   60,
+   false
+  ],
+  [
+   "bb · music box 2",
+   60,
+   false
+  ],
+  [
+   "bb · vibraphone",
+   60,
+   false
+  ],
+  [
+   "bb · marimba",
+   60,
+   false
+  ],
+  [
+   "bb · kalimba",
+   60,
+   false
+  ],
+  [
+   "bb · xylophone",
+   60,
+   false
+  ],
+  [
+   "bb · tubular bell",
+   60,
+   false
+  ],
+  [
+   "bb · bell synth",
+   60,
+   false
+  ],
+  [
+   "bb · rain drop",
+   60,
+   false
+  ],
+  [
+   "bb · crystal",
+   60,
+   false
+  ],
+  [
+   "bb · tinkle bell",
+   60,
+   false
+  ],
+  [
+   "bb · agogo",
+   60,
+   false
+  ],
+  [
+   "bb · nylon guitar",
+   60,
+   false
+  ],
+  [
+   "bb · steel guitar",
+   60,
+   false
+  ],
+  [
+   "bb · jazz guitar",
+   60,
+   false
+  ],
+  [
+   "bb · clean guitar",
+   60,
+   false
+  ],
+  [
+   "bb · muted guitar",
+   60,
+   false
+  ],
+  [
+   "bb · acoustic bass",
+   40,
+   false
+  ],
+  [
+   "bb · fingered bass",
+   40,
+   false
+  ],
+  [
+   "bb · picked bass",
+   40,
+   false
+  ],
+  [
+   "bb · fretless bass",
+   40,
+   false
+  ],
+  [
+   "bb · slap bass 1",
+   40,
+   false
+  ],
+  [
+   "bb · slap bass 2",
+   40,
+   false
+  ],
+  [
+   "bb · bass synth 1",
+   40,
+   false
+  ],
+  [
+   "bb · bass synth 2",
+   40,
+   false
+  ],
+  [
+   "bb · bass & lead",
+   40,
+   false
+  ],
+  [
+   "bb · dubstep yoi yoi",
+   60,
+   false
+  ],
+  [
+   "bb · pizzicato strings",
+   60,
+   false
+  ],
+  [
+   "bb · harp",
+   60,
+   false
+  ],
+  [
+   "bb · sitar",
+   60,
+   false
+  ],
+  [
+   "bb · banjo",
+   60,
+   false
+  ],
+  [
+   "bb · ukulele",
+   60,
+   false
+  ],
+  [
+   "bb · shamisen",
+   60,
+   false
+  ],
+  [
+   "bb · koto",
+   60,
+   false
+  ],
+  [
+   "bb · overdrive guitar",
+   60,
+   false
+  ],
+  [
+   "bb · distortion guitar",
+   60,
+   false
+  ],
+  [
+   "bb · charango synth",
+   60,
+   false
+  ],
+  [
+   "bb · guitar harmonics",
+   60,
+   false
+  ],
+  [
+   "bb · PWM overdrive",
+   60,
+   false
+  ],
+  [
+   "bb · PWM distortion",
+   60,
+   false
+  ],
+  [
+   "bb · FM overdrive",
+   60,
+   false
+  ],
+  [
+   "bb · FM distortion",
+   60,
+   false
+  ],
+  [
+   "bb · drawbar organ 1",
+   60,
+   false
+  ],
+  [
+   "bb · drawbar organ 2",
+   60,
+   false
+  ],
+  [
+   "bb · percussive organ",
+   60,
+   false
+  ],
+  [
+   "bb · rock organ",
+   60,
+   false
+  ],
+  [
+   "bb · pipe organ",
+   60,
+   false
+  ],
+  [
+   "bb · reed organ",
+   60,
+   false
+  ],
+  [
+   "bb · accordion",
+   60,
+   false
+  ],
+  [
+   "bb · bandoneon",
+   60,
+   false
+  ],
+  [
+   "bb · bagpipe",
+   60,
+   false
+  ],
+  [
+   "bb · violin",
+   60,
+   false
+  ],
+  [
+   "bb · viola",
+   60,
+   false
+  ],
+  [
+   "bb · cello",
+   60,
+   false
+  ],
+  [
+   "bb · contrabass",
+   40,
+   false
+  ],
+  [
+   "bb · fiddle",
+   60,
+   false
+  ],
+  [
+   "bb · tremolo strings",
+   60,
+   false
+  ],
+  [
+   "bb · strings",
+   60,
+   false
+  ],
+  [
+   "bb · slow strings",
+   60,
+   false
+  ],
+  [
+   "bb · strings synth 1",
+   60,
+   false
+  ],
+  [
+   "bb · strings synth 2",
+   60,
+   false
+  ],
+  [
+   "bb · orchestra hit 1",
+   60,
+   false
+  ],
+  [
+   "bb · orchestra hit 2",
+   60,
+   false
+  ],
+  [
+   "bb · supersaw string",
+   60,
+   false
+  ],
+  [
+   "bb · choir soprano",
+   60,
+   false
+  ],
+  [
+   "bb · choir tenor",
+   60,
+   false
+  ],
+  [
+   "bb · choir bass",
+   40,
+   false
+  ],
+  [
+   "bb · solo soprano",
+   60,
+   false
+  ],
+  [
+   "bb · solo tenor",
+   60,
+   false
+  ],
+  [
+   "bb · solo bass",
+   40,
+   false
+  ],
+  [
+   "bb · voice ooh",
+   60,
+   false
+  ],
+  [
+   "bb · voice synth",
+   60,
+   false
+  ],
+  [
+   "bb · vox synth lead",
+   60,
+   false
+  ],
+  [
+   "bb · tiny robot",
+   60,
+   false
+  ],
+  [
+   "bb · yowie",
+   60,
+   false
+  ],
+  [
+   "bb · mouse",
+   60,
+   false
+  ],
+  [
+   "bb · gumdrop",
+   60,
+   false
+  ],
+  [
+   "bb · echo drop",
+   60,
+   false
+  ],
+  [
+   "bb · dark choir",
+   60,
+   false
+  ],
+  [
+   "bb · trumpet",
+   60,
+   false
+  ],
+  [
+   "bb · trombone",
+   60,
+   false
+  ],
+  [
+   "bb · tuba",
+   60,
+   false
+  ],
+  [
+   "bb · muted trumpet",
+   60,
+   false
+  ],
+  [
+   "bb · french horn",
+   60,
+   false
+  ],
+  [
+   "bb · brass section",
+   60,
+   false
+  ],
+  [
+   "bb · brass synth 1",
+   60,
+   false
+  ],
+  [
+   "bb · brass synth 2",
+   60,
+   false
+  ],
+  [
+   "bb · pulse brass",
+   60,
+   false
+  ],
+  [
+   "bb · soprano sax",
+   60,
+   false
+  ],
+  [
+   "bb · alto sax",
+   60,
+   false
+  ],
+  [
+   "bb · tenor sax",
+   60,
+   false
+  ],
+  [
+   "bb · baritone sax",
+   60,
+   false
+  ],
+  [
+   "bb · sax synth",
+   60,
+   false
+  ],
+  [
+   "bb · shehnai",
+   60,
+   false
+  ],
+  [
+   "bb · oboe",
+   60,
+   false
+  ],
+  [
+   "bb · english horn",
+   60,
+   false
+  ],
+  [
+   "bb · bassoon",
+   40,
+   false
+  ],
+  [
+   "bb · clarinet",
+   60,
+   false
+  ],
+  [
+   "bb · harmonica",
+   60,
+   false
+  ],
+  [
+   "bb · flute",
+   60,
+   false
+  ],
+  [
+   "bb · recorder",
+   60,
+   false
+  ],
+  [
+   "bb · whistle",
+   60,
+   false
+  ],
+  [
+   "bb · ocarina",
+   60,
+   false
+  ],
+  [
+   "bb · piccolo",
+   60,
+   false
+  ],
+  [
+   "bb · shakuhachi",
+   60,
+   false
+  ],
+  [
+   "bb · pan flute",
+   60,
+   false
+  ],
+  [
+   "bb · blown bottle",
+   60,
+   false
+  ],
+  [
+   "bb · calliope",
+   60,
+   false
+  ],
+  [
+   "bb · chiffer",
+   60,
+   false
+  ],
+  [
+   "bb · breath noise",
+   60,
+   false
+  ],
+  [
+   "bb · new age pad",
+   60,
+   false
+  ],
+  [
+   "bb · warm pad",
+   60,
+   false
+  ],
+  [
+   "bb · polysynth pad",
+   60,
+   false
+  ],
+  [
+   "bb · space voice pad",
+   60,
+   false
+  ],
+  [
+   "bb · bowed glass pad",
+   60,
+   false
+  ],
+  [
+   "bb · metallic pad",
+   60,
+   false
+  ],
+  [
+   "bb · sweep pad",
+   60,
+   false
+  ],
+  [
+   "bb · atmosphere",
+   60,
+   false
+  ],
+  [
+   "bb · brightness",
+   60,
+   false
+  ],
+  [
+   "bb · goblins",
+   60,
+   false
+  ],
+  [
+   "bb · sci-fi",
+   60,
+   false
+  ],
+  [
+   "bb · flutter pad",
+   60,
+   false
+  ],
+  [
+   "bb · feedback pad",
+   60,
+   false
+  ],
+  [
+   "bb · supersaw pad",
+   60,
+   false
+  ],
+  [
+   "bb · standard drumset",
+   4,
+   true
+  ],
+  [
+   "bb · steel pan",
+   60,
+   false
+  ],
+  [
+   "bb · steel pan synth",
+   60,
+   false
+  ],
+  [
+   "bb · timpani",
+   60,
+   false
+  ],
+  [
+   "bb · dark strike",
+   60,
+   false
+  ],
+  [
+   "bb · woodblock",
+   4,
+   true
+  ],
+  [
+   "bb · taiko drum",
+   4,
+   true
+  ],
+  [
+   "bb · melodic drum",
+   4,
+   true
+  ],
+  [
+   "bb · drum synth",
+   4,
+   true
+  ],
+  [
+   "bb · tom-tom",
+   4,
+   true
+  ],
+  [
+   "bb · metal pipe",
+   4,
+   true
+  ],
+  [
+   "bb · synth kick",
+   40,
+   false
+  ],
+  [
+   "bb · guitar fret noise",
+   60,
+   false
+  ],
+  [
+   "bb · fifth saw lead",
+   60,
+   false
+  ],
+  [
+   "bb · fifth swell",
+   60,
+   false
+  ],
+  [
+   "bb · soundtrack",
+   60,
+   false
+  ],
+  [
+   "bb · reverse cymbal",
+   4,
+   true
+  ],
+  [
+   "bb · seashore",
+   4,
+   true
+  ],
+  [
+   "bb · bird tweet",
+   60,
+   false
+  ],
+  [
+   "bb · telephone ring",
+   60,
+   false
+  ],
+  [
+   "bb · helicopter",
+   4,
+   true
+  ],
+  [
+   "bb · applause",
+   4,
+   true
+  ],
+  [
+   "bb · gunshot",
+   4,
+   true
+  ],
+  [
+   "bb · scoot",
+   60,
+   false
+  ],
+  [
+   "bb · buzz saw",
+   60,
+   false
+  ],
+  [
+   "bb · mosquito",
+   60,
+   false
+  ],
+  [
+   "bb · breathing",
+   4,
+   true
+  ],
+  [
+   "bb · klaxon synth",
+   4,
+   true
+  ],
+  [
+   "bb · theremin",
+   60,
+   false
+  ],
+  [
+   "bb · sonar ping",
+   60,
+   false
+  ],
+  [
+   "bb · rounded",
+   60,
+   false
+  ],
+  [
+   "bb · triangle",
+   60,
+   false
+  ],
+  [
+   "bb · square",
+   60,
+   false
+  ],
+  [
+   "bb · 1/4 pulse",
+   60,
+   false
+  ],
+  [
+   "bb · 1/8 pulse",
+   60,
+   false
+  ],
+  [
+   "bb · sawtooth",
+   60,
+   false
+  ],
+  [
+   "bb · double saw",
+   60,
+   false
+  ],
+  [
+   "bb · double pulse",
+   60,
+   false
+  ],
+  [
+   "bb · spiky",
+   60,
+   false
+  ],
+  [
+   "bb · retro",
+   4,
+   true
+  ],
+  [
+   "bb · white",
+   4,
+   true
+  ],
+  [
+   "bb · clang",
+   4,
+   true
+  ],
+  [
+   "bb · buzz",
+   4,
+   true
+  ],
+  [
+   "bb · hollow",
+   4,
+   true
+  ],
+  [
+   "jb · chip wave",
+   60,
+   false
+  ],
+  [
+   "jb · FM (expert)",
+   60,
+   false
+  ],
+  [
+   "jb · basic noise",
+   4,
+   true
+  ],
+  [
+   "jb · spectrum",
+   60,
+   false
+  ],
+  [
+   "jb · drumset",
+   4,
+   true
+  ],
+  [
+   "jb · harmonics",
+   60,
+   false
+  ],
+  [
+   "jb · pulse width",
+   60,
+   false
+  ],
+  [
+   "jb · picked string",
+   60,
+   false
+  ],
+  [
+   "jb · supersaw",
+   60,
+   false
+  ],
+  [
+   "jb · custom chip",
+   60,
+   false
+  ],
+  [
+   "jb · square wave",
+   60,
+   false
+  ],
+  [
+   "jb · triangle wave",
+   60,
+   false
+  ],
+  [
+   "jb · square lead",
+   60,
+   false
+  ],
+  [
+   "jb · sawtooth lead 1",
+   60,
+   false
+  ],
+  [
+   "jb · sawtooth lead 2",
+   60,
+   false
+  ],
+  [
+   "jb · chip noise",
+   4,
+   true
+  ],
+  [
+   "jb · FM twang",
+   60,
+   false
+  ],
+  [
+   "jb · FM bass",
+   40,
+   false
+  ],
+  [
+   "jb · FM flute",
+   60,
+   false
+  ],
+  [
+   "jb · FM organ",
+   60,
+   false
+  ],
+  [
+   "jb · NES Pulse",
+   60,
+   false
+  ],
+  [
+   "jb · Gameboy Pulse",
+   60,
+   false
+  ],
+  [
+   "jb · VRC6 Sawtooth",
+   60,
+   false
+  ],
+  [
+   "jb · Atari Square",
+   60,
+   false
+  ],
+  [
+   "jb · Atari Bass",
+   40,
+   false
+  ],
+  [
+   "jb · Sunsoft Bass",
+   40,
+   false
+  ],
+  [
+   "jb · supersaw lead",
+   60,
+   false
+  ],
+  [
+   "jb · grand piano 1",
+   60,
+   false
+  ],
+  [
+   "jb · bright piano",
+   60,
+   false
+  ],
+  [
+   "jb · electric grand",
+   60,
+   false
+  ],
+  [
+   "jb · honky-tonk piano",
+   60,
+   false
+  ],
+  [
+   "jb · electric piano 1",
+   60,
+   false
+  ],
+  [
+   "jb · electric piano 2",
+   60,
+   false
+  ],
+  [
+   "jb · harpsichord",
+   60,
+   false
+  ],
+  [
+   "jb · clavinet",
+   60,
+   false
+  ],
+  [
+   "jb · dulcimer",
+   60,
+   false
+  ],
+  [
+   "jb · grand piano 2",
+   60,
+   false
+  ],
+  [
+   "jb · grand piano 3",
+   60,
+   false
+  ],
+  [
+   "jb · celesta",
+   60,
+   false
+  ],
+  [
+   "jb · glockenspiel",
+   60,
+   false
+  ],
+  [
+   "jb · music box 1",
+   60,
+   false
+  ],
+  [
+   "jb · music box 2",
+   60,
+   false
+  ],
+  [
+   "jb · vibraphone",
+   60,
+   false
+  ],
+  [
+   "jb · marimba",
+   60,
+   false
+  ],
+  [
+   "jb · kalimba",
+   60,
+   false
+  ],
+  [
+   "jb · xylophone",
+   60,
+   false
+  ],
+  [
+   "jb · tubular bell",
+   60,
+   false
+  ],
+  [
+   "jb · bell synth",
+   60,
+   false
+  ],
+  [
+   "jb · rain drop",
+   60,
+   false
+  ],
+  [
+   "jb · crystal",
+   60,
+   false
+  ],
+  [
+   "jb · tinkle bell",
+   60,
+   false
+  ],
+  [
+   "jb · agogo",
+   60,
+   false
+  ],
+  [
+   "jb · nylon guitar",
+   60,
+   false
+  ],
+  [
+   "jb · steel guitar",
+   60,
+   false
+  ],
+  [
+   "jb · jazz guitar",
+   60,
+   false
+  ],
+  [
+   "jb · clean guitar",
+   60,
+   false
+  ],
+  [
+   "jb · muted guitar",
+   60,
+   false
+  ],
+  [
+   "jb · acoustic bass",
+   40,
+   false
+  ],
+  [
+   "jb · fingered bass",
+   40,
+   false
+  ],
+  [
+   "jb · picked bass",
+   40,
+   false
+  ],
+  [
+   "jb · fretless bass",
+   40,
+   false
+  ],
+  [
+   "jb · slap bass 1",
+   40,
+   false
+  ],
+  [
+   "jb · slap bass 2",
+   40,
+   false
+  ],
+  [
+   "jb · bass synth 1",
+   40,
+   false
+  ],
+  [
+   "jb · bass synth 2",
+   40,
+   false
+  ],
+  [
+   "jb · bass & lead",
+   40,
+   false
+  ],
+  [
+   "jb · dubstep yoi yoi",
+   60,
+   false
+  ],
+  [
+   "jb · pizzicato strings",
+   60,
+   false
+  ],
+  [
+   "jb · harp",
+   60,
+   false
+  ],
+  [
+   "jb · sitar",
+   60,
+   false
+  ],
+  [
+   "jb · banjo",
+   60,
+   false
+  ],
+  [
+   "jb · ukulele",
+   60,
+   false
+  ],
+  [
+   "jb · shamisen",
+   60,
+   false
+  ],
+  [
+   "jb · koto",
+   60,
+   false
+  ],
+  [
+   "jb · overdrive guitar",
+   60,
+   false
+  ],
+  [
+   "jb · distortion guitar",
+   60,
+   false
+  ],
+  [
+   "jb · charango synth",
+   60,
+   false
+  ],
+  [
+   "jb · guitar harmonics",
+   60,
+   false
+  ],
+  [
+   "jb · PWM overdrive",
+   60,
+   false
+  ],
+  [
+   "jb · PWM distortion",
+   60,
+   false
+  ],
+  [
+   "jb · FM overdrive",
+   60,
+   false
+  ],
+  [
+   "jb · FM distortion",
+   60,
+   false
+  ],
+  [
+   "jb · drawbar organ 1",
+   60,
+   false
+  ],
+  [
+   "jb · drawbar organ 2",
+   60,
+   false
+  ],
+  [
+   "jb · percussive organ",
+   60,
+   false
+  ],
+  [
+   "jb · rock organ",
+   60,
+   false
+  ],
+  [
+   "jb · pipe organ",
+   60,
+   false
+  ],
+  [
+   "jb · reed organ",
+   60,
+   false
+  ],
+  [
+   "jb · accordion",
+   60,
+   false
+  ],
+  [
+   "jb · bandoneon",
+   60,
+   false
+  ],
+  [
+   "jb · bagpipe",
+   60,
+   false
+  ],
+  [
+   "jb · violin 1",
+   60,
+   false
+  ],
+  [
+   "jb · viola",
+   60,
+   false
+  ],
+  [
+   "jb · cello",
+   60,
+   false
+  ],
+  [
+   "jb · contrabass",
+   40,
+   false
+  ],
+  [
+   "jb · fiddle",
+   60,
+   false
+  ],
+  [
+   "jb · tremolo strings",
+   60,
+   false
+  ],
+  [
+   "jb · strings",
+   60,
+   false
+  ],
+  [
+   "jb · slow strings",
+   60,
+   false
+  ],
+  [
+   "jb · strings synth 1",
+   60,
+   false
+  ],
+  [
+   "jb · strings synth 2",
+   60,
+   false
+  ],
+  [
+   "jb · orchestra hit 1",
+   60,
+   false
+  ],
+  [
+   "jb · violin 2",
+   60,
+   false
+  ],
+  [
+   "jb · orchestra hit 2",
+   60,
+   false
+  ],
+  [
+   "jb · supersaw string",
+   60,
+   false
+  ],
+  [
+   "jb · supersaw string 2",
+   60,
+   false
+  ],
+  [
+   "jb · choir soprano",
+   60,
+   false
+  ],
+  [
+   "jb · choir tenor",
+   60,
+   false
+  ],
+  [
+   "jb · choir bass",
+   40,
+   false
+  ],
+  [
+   "jb · solo soprano",
+   60,
+   false
+  ],
+  [
+   "jb · solo tenor",
+   60,
+   false
+  ],
+  [
+   "jb · solo bass",
+   40,
+   false
+  ],
+  [
+   "jb · voice ooh",
+   60,
+   false
+  ],
+  [
+   "jb · voice synth",
+   60,
+   false
+  ],
+  [
+   "jb · vox synth lead",
+   60,
+   false
+  ],
+  [
+   "jb · tiny robot",
+   60,
+   false
+  ],
+  [
+   "jb · yowie",
+   60,
+   false
+  ],
+  [
+   "jb · mouse",
+   60,
+   false
+  ],
+  [
+   "jb · gumdrop",
+   60,
+   false
+  ],
+  [
+   "jb · echo drop",
+   60,
+   false
+  ],
+  [
+   "jb · dark choir",
+   60,
+   false
+  ],
+  [
+   "jb · trumpet",
+   60,
+   false
+  ],
+  [
+   "jb · trombone",
+   60,
+   false
+  ],
+  [
+   "jb · tuba",
+   60,
+   false
+  ],
+  [
+   "jb · muted trumpet",
+   60,
+   false
+  ],
+  [
+   "jb · french horn",
+   60,
+   false
+  ],
+  [
+   "jb · brass section",
+   60,
+   false
+  ],
+  [
+   "jb · brass synth 1",
+   60,
+   false
+  ],
+  [
+   "jb · brass synth 2",
+   60,
+   false
+  ],
+  [
+   "jb · pulse brass",
+   60,
+   false
+  ],
+  [
+   "jb · soprano sax",
+   60,
+   false
+  ],
+  [
+   "jb · alto sax",
+   60,
+   false
+  ],
+  [
+   "jb · tenor sax",
+   60,
+   false
+  ],
+  [
+   "jb · baritone sax",
+   60,
+   false
+  ],
+  [
+   "jb · sax synth",
+   60,
+   false
+  ],
+  [
+   "jb · shehnai",
+   60,
+   false
+  ],
+  [
+   "jb · oboe",
+   60,
+   false
+  ],
+  [
+   "jb · english horn",
+   60,
+   false
+  ],
+  [
+   "jb · bassoon",
+   40,
+   false
+  ],
+  [
+   "jb · clarinet",
+   60,
+   false
+  ],
+  [
+   "jb · harmonica",
+   60,
+   false
+  ],
+  [
+   "jb · flute 1",
+   60,
+   false
+  ],
+  [
+   "jb · recorder",
+   60,
+   false
+  ],
+  [
+   "jb · whistle",
+   60,
+   false
+  ],
+  [
+   "jb · ocarina",
+   60,
+   false
+  ],
+  [
+   "jb · piccolo",
+   60,
+   false
+  ],
+  [
+   "jb · shakuhachi",
+   60,
+   false
+  ],
+  [
+   "jb · pan flute",
+   60,
+   false
+  ],
+  [
+   "jb · blown bottle",
+   60,
+   false
+  ],
+  [
+   "jb · calliope",
+   60,
+   false
+  ],
+  [
+   "jb · chiffer",
+   60,
+   false
+  ],
+  [
+   "jb · breath noise",
+   60,
+   false
+  ],
+  [
+   "jb · flute 2",
+   60,
+   false
+  ],
+  [
+   "jb · new age pad",
+   60,
+   false
+  ],
+  [
+   "jb · warm pad",
+   60,
+   false
+  ],
+  [
+   "jb · polysynth pad",
+   60,
+   false
+  ],
+  [
+   "jb · space voice pad",
+   60,
+   false
+  ],
+  [
+   "jb · bowed glass pad",
+   60,
+   false
+  ],
+  [
+   "jb · metallic pad",
+   60,
+   false
+  ],
+  [
+   "jb · sweep pad",
+   60,
+   false
+  ],
+  [
+   "jb · atmosphere",
+   60,
+   false
+  ],
+  [
+   "jb · brightness",
+   60,
+   false
+  ],
+  [
+   "jb · goblins",
+   60,
+   false
+  ],
+  [
+   "jb · sci-fi",
+   60,
+   false
+  ],
+  [
+   "jb · flutter pad",
+   60,
+   false
+  ],
+  [
+   "jb · feedback pad",
+   60,
+   false
+  ],
+  [
+   "jb · supersaw pad",
+   60,
+   false
+  ],
+  [
+   "jb · standard drumset",
+   4,
+   true
+  ],
+  [
+   "jb · steel pan",
+   60,
+   false
+  ],
+  [
+   "jb · steel pan synth",
+   60,
+   false
+  ],
+  [
+   "jb · timpani",
+   60,
+   false
+  ],
+  [
+   "jb · dark strike",
+   60,
+   false
+  ],
+  [
+   "jb · woodblock",
+   4,
+   true
+  ],
+  [
+   "jb · taiko drum",
+   4,
+   true
+  ],
+  [
+   "jb · melodic drum",
+   4,
+   true
+  ],
+  [
+   "jb · drum synth",
+   4,
+   true
+  ],
+  [
+   "jb · tom-tom",
+   4,
+   true
+  ],
+  [
+   "jb · metal pipe",
+   4,
+   true
+  ],
+  [
+   "jb · synth kick",
+   40,
+   false
+  ],
+  [
+   "jb · guitar fret noise",
+   60,
+   false
+  ],
+  [
+   "jb · fifth saw lead",
+   60,
+   false
+  ],
+  [
+   "jb · fifth swell",
+   60,
+   false
+  ],
+  [
+   "jb · soundtrack",
+   60,
+   false
+  ],
+  [
+   "jb · reverse cymbal",
+   4,
+   true
+  ],
+  [
+   "jb · seashore",
+   4,
+   true
+  ],
+  [
+   "jb · bird tweet",
+   60,
+   false
+  ],
+  [
+   "jb · telephone ring",
+   60,
+   false
+  ],
+  [
+   "jb · helicopter",
+   4,
+   true
+  ],
+  [
+   "jb · applause",
+   4,
+   true
+  ],
+  [
+   "jb · gunshot",
+   4,
+   true
+  ],
+  [
+   "jb · scoot",
+   60,
+   false
+  ],
+  [
+   "jb · buzz saw",
+   60,
+   false
+  ],
+  [
+   "jb · mosquito",
+   60,
+   false
+  ],
+  [
+   "jb · breathing",
+   4,
+   true
+  ],
+  [
+   "jb · klaxon synth",
+   4,
+   true
+  ],
+  [
+   "jb · theremin",
+   60,
+   false
+  ],
+  [
+   "jb · sonar ping",
+   60,
+   false
+  ],
+  [
+   "jb · rounded",
+   60,
+   false
+  ],
+  [
+   "jb · triangle",
+   60,
+   false
+  ],
+  [
+   "jb · square",
+   60,
+   false
+  ],
+  [
+   "jb · 1/4 pulse",
+   60,
+   false
+  ],
+  [
+   "jb · 1/8 pulse",
+   60,
+   false
+  ],
+  [
+   "jb · sawtooth",
+   60,
+   false
+  ],
+  [
+   "jb · double saw",
+   60,
+   false
+  ],
+  [
+   "jb · double pulse",
+   60,
+   false
+  ],
+  [
+   "jb · spiky",
+   60,
+   false
+  ],
+  [
+   "jb · sine",
+   60,
+   false
+  ],
+  [
+   "jb · flute",
+   60,
+   false
+  ],
+  [
+   "jb · harp",
+   60,
+   false
+  ],
+  [
+   "jb · sharp clarinet",
+   60,
+   false
+  ],
+  [
+   "jb · soft clarinet",
+   60,
+   false
+  ],
+  [
+   "jb · alto sax",
+   60,
+   false
+  ],
+  [
+   "jb · bassoon",
+   40,
+   false
+  ],
+  [
+   "jb · trumpet",
+   60,
+   false
+  ],
+  [
+   "jb · electric guitar",
+   60,
+   false
+  ],
+  [
+   "jb · organ",
+   60,
+   false
+  ],
+  [
+   "jb · pan flute",
+   60,
+   false
+  ],
+  [
+   "jb · glitch",
+   60,
+   false
+  ],
+  [
+   "jb · retro",
+   4,
+   true
+  ],
+  [
+   "jb · white",
+   4,
+   true
+  ],
+  [
+   "jb · clang",
+   4,
+   true
+  ],
+  [
+   "jb · buzz",
+   4,
+   true
+  ],
+  [
+   "jb · hollow",
+   4,
+   true
+  ],
+  [
+   "jb · shine",
+   4,
+   true
+  ],
+  [
+   "jb · deep",
+   4,
+   true
+  ],
+  [
+   "jb · cutter",
+   4,
+   true
+  ],
+  [
+   "jb · metallic",
+   4,
+   true
+  ],
+  [
+   "m8 · Pulso 12,5%",
+   60,
+   false
+  ],
+  [
+   "m8 · Pulso 25%",
+   60,
+   false
+  ],
+  [
+   "m8 · Quadrada 50%",
+   60,
+   false
+  ],
+  [
+   "m8 · Triângulo em degraus",
+   60,
+   false
+  ],
+  [
+   "m8 · 4bit Pure Random",
+   60,
+   false
+  ],
+  [
+   "m8 · 1bit Long Cycle",
+   60,
+   false
+  ],
+  [
+   "m8 · 1bit Short Cycle",
+   60,
+   false
+  ],
+  [
+   "sfxr · pickupCoin",
+   60,
+   true
+  ],
+  [
+   "sfxr · laserShoot",
+   60,
+   true
+  ],
+  [
+   "sfxr · explosion",
+   60,
+   true
+  ],
+  [
+   "sfxr · powerUp",
+   60,
+   true
+  ],
+  [
+   "sfxr · hitHurt",
+   60,
+   true
+  ],
+  [
+   "sfxr · jump",
+   60,
+   true
+  ],
+  [
+   "sfxr · blipSelect",
+   60,
+   true
+  ],
+  [
+   "sfxr · synth",
+   60,
+   true
+  ],
+  [
+   "sfxr · tone",
+   60,
+   true
+  ],
+  [
+   "sfxr · click",
+   60,
+   true
+  ],
+  [
+   "sfxr · random",
+   60,
+   true
+  ],
+  [
+   "zz · Default",
+   60,
+   true
+  ],
+  [
+   "zz · Pickup",
+   60,
+   true
+  ],
+  [
+   "zz · Powerup",
+   60,
+   true
+  ],
+  [
+   "zz · Jump",
+   60,
+   true
+  ],
+  [
+   "zz · Shoot",
+   60,
+   true
+  ],
+  [
+   "zz · Blip",
+   60,
+   true
+  ],
+  [
+   "zz · Hit",
+   60,
+   true
+  ],
+  [
+   "zz · Explosion",
+   60,
+   true
+  ],
+  [
+   "zz · Music",
+   60,
+   true
+  ],
+  [
+   "zz · Random",
+   60,
+   true
+  ],
+  [
+   "chip · Farol · 25%",
+   60,
+   false
+  ],
+  [
+   "chip · Chuva · 12,5%",
+   60,
+   false
+  ],
+  [
+   "chip · Baixo triangular",
+   40,
+   false
+  ],
+  [
+   "chip · Bumbo triangular",
+   40,
+   false
+  ],
+  [
+   "chip · Caixa LFSR",
+   60,
+   false
+  ],
+  [
+   "chip · Chimbal LFSR",
+   60,
+   false
+  ],
+  [
+   "chip · Salto",
+   60,
+   false
+  ],
+  [
+   "chip · Lago · tabela 4-bit",
+   60,
+   false
+  ],
+  [
+   "chip · Grave · tabela 4-bit",
+   60,
+   false
+  ],
+  [
+   "chip · Ruído curto",
+   60,
+   false
+  ],
+  [
+   "chip · Neblina · PWM",
+   60,
+   false
+  ],
+  [
+   "chip · Órbita · anel",
+   60,
+   false
+  ],
+  [
+   "chip · Serra filtrada",
+   60,
+   false
+  ],
+  [
+   "chip · Sincronia",
+   60,
+   false
+  ],
+  [
+   "chip · Arpejo 50 Hz",
+   60,
+   false
+  ],
+  [
+   "chip · Sino quadrado",
+   60,
+   false
+  ],
+  [
+   "chip · Baixo quadrado",
+   40,
+   false
+  ],
+  [
+   "chip · Cristal",
+   60,
+   false
+  ],
+  [
+   "chip · Ruído periódico",
+   60,
+   false
+  ],
+  [
+   "chip · Serra de sete níveis",
+   60,
+   false
+  ],
+  [
+   "chip · Pulso estreito",
+   60,
+   false
+  ],
+  [
+   "chip · Brisa · tabela 6-bit",
+   60,
+   false
+  ],
+  [
+   "chip · Vidro · tabela 4-bit",
+   60,
+   false
+  ],
+  [
+   "chip · Órgão · tabela 5-bit",
+   60,
+   false
+  ],
+  [
+   "chip · Palheta · tabela 5-bit",
+   60,
+   false
+  ],
+  [
+   "chip · Bipe seco",
+   60,
+   false
+  ],
+  [
+   "chip · Zumbido de 4 bits",
+   60,
+   false
+  ],
+  [
+   "chip · Faísca de 5 bits",
+   60,
+   false
+  ],
+  [
+   "chip · Gota FM",
+   60,
+   false
+  ],
+  [
+   "chip · Baixo FM",
+   40,
+   false
+  ],
+  [
+   "chip · Aurora FM",
+   60,
+   false
+  ],
+  [
+   "chip · Pulso com mudança de largura",
+   60,
+   false
+  ],
+  [
+   "chip · Arpejo menor",
+   60,
+   false
+  ],
+  [
+   "chip · Arpejo maior",
+   60,
+   false
+  ],
+  [
+   "chip · Quadrada de vidro",
+   60,
+   false
+  ],
+  [
+   "chip · Quadrada velada",
+   60,
+   false
+  ],
+  [
+   "chip · Oitava de pulso",
+   60,
+   false
+  ],
+  [
+   "chip · Pedal · pulso duplo",
+   60,
+   false
+  ],
+  [
+   "chip · Pedal velado",
+   60,
+   false
+  ],
+  [
+   "chip · Palheta curta",
+   60,
+   false
+  ],
+  [
+   "chip · Contratempo",
+   60,
+   false
+  ],
+  [
+   "chip · Subgrave · pulso",
+   60,
+   false
+  ],
+  [
+   "chip · Baixo · ataque",
+   40,
+   false
+  ],
+  [
+   "chip · Bumbo descendente",
+   40,
+   false
+  ],
+  [
+   "chip · Caixa difusa",
+   60,
+   false
+  ],
+  [
+   "chip · Chimbal suave",
+   60,
+   false
+  ]
+ ]
+}

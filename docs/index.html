@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#101013" />
+    <title>Mouth Percution · Estúdio de voz</title>
+    <link rel="icon" href="mark.svg" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <h1><img src="mark.svg" width="41" alt="" />mouth-percution</h1>
+        <span class="private"><i></i>Processamento local</span>
+        <button class="plain" id="help">
+          <b data-icon="help"></b>Como usar
+        </button>
+      </div>
+    </header>
+    <main class="wrap">
+      <section id="studio" aria-label="Estúdio de voz">
+        <div class="toolbar">
+          <button id="record" class="primary">
+            <b data-icon="record"></b><span>Gravar</span>
+          </button>
+          <button id="monitor">
+            <b data-icon="headset"></b><span>Testar ao vivo</span>
+          </button>
+          <button id="import"><b data-icon="upload"></b>Importar áudio</button>
+          <input
+            type="file"
+            id="file"
+            accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac"
+            hidden
+          />
+          <button id="save" class="light" disabled>
+            <b data-icon="download"></b>Baixar WAV
+          </button>
+        </div>
+        <div class="display">
+          <div class="info">
+            <b data-icon="wave"></b
+            ><strong id="track">Carregando estúdio…</strong>
+            <span id="count"></span>
+            <span id="status" role="status"></span>
+            <span id="note">–</span>
+          </div>
+          <div id="scope">
+            <canvas id="wave"></canvas>
+            <input
+              id="seek"
+              type="range"
+              min="0"
+              max="1000"
+              value="0"
+              aria-label="Posição do áudio"
+            />
+          </div>
+          <div id="ruler" aria-hidden="true"></div>
+        </div>
+        <div class="transport">
+          <button
+            class="icon"
+            title="Voltar ao início"
+            aria-label="Voltar ao início"
+            id="restart"
+            data-icon="back"
+          ></button>
+          <button
+            class="icon circle"
+            id="play"
+            aria-label="Reproduzir"
+            data-icon="play"
+            disabled
+          ></button>
+          <button
+            class="icon"
+            id="loop"
+            title="Repetir"
+            aria-label="Repetir"
+            aria-pressed="false"
+            data-icon="loop"
+          ></button>
+          <time
+            ><span id="time">00:00</span> <em>/</em>
+            <span id="total">00:00</span></time
+          >
+          <div class="switch" role="group" aria-label="Comparar áudio">
+            <button id="original" aria-pressed="false">Original</button
+            ><button id="mix" aria-pressed="true">Arranjo</button>
+          </div>
+          <label class="volume"
+            ><b data-icon="volume"></b
+            ><input id="volume" aria-label="Volume" type="range" value="70"
+          /></label>
+        </div>
+      </section>
+      <div class="columns">
+        <section class="instruments">
+          <div class="heading">
+            <h2>Instrumentos</h2>
+            <span class="badge" id="active"></span>
+            <button id="all" class="mini">Todos</button>
+            <button id="solo" aria-pressed="false" class="mini">Solo</button>
+          </div>
+          <div id="cards"></div>
+        </section>
+        <section class="controls">
+          <div class="heading">
+            <b data-icon="settings"></b>
+            <h2>Ajustes</h2>
+            <button
+              class="plain icon"
+              id="reset"
+              title="Restaurar ajustes"
+              aria-label="Restaurar ajustes"
+              data-icon="reset"
+            ></button>
+          </div>
+          <div class="settings">
+            <label
+              >Entrada<select id="mode">
+                <option value="voice">Canto ou assobio</option>
+                <option value="mix">Música com banda</option>
+                <option value="beat">Percussão vocal</option>
+              </select></label
+            >
+            <label
+              >Efeito<select id="fx">
+                <option value="clean">Natural</option>
+                <option value="chip">8-bit</option>
+                <option value="space">Ambiente</option>
+                <option value="echo">Eco</option>
+              </select></label
+            >
+            <label>Tom<select id="key"></select></label>
+            <label
+              >Escala<select id="scale">
+                <option value="major">Maior</option>
+                <option value="minor">Menor</option>
+                <option value="pent">Pentatônica</option>
+                <option value="chrom">Cromática</option>
+              </select></label
+            >
+            <label class="full"
+              >Correção de afinação <output for="tune"></output
+              ><input id="tune" type="range" value="100"
+            /></label>
+            <label class="full"
+              >Ajuste de ritmo <output for="grid"></output
+              ><input type="range" id="grid" value="25"
+            /></label>
+            <button class="mini" id="detect">Detectar tom</button>
+            <button class="mini" id="harmony" aria-pressed="false">
+              Harmonizar
+            </button>
+            <label class="tempo"
+              >BPM<input
+                id="bpm"
+                type="number"
+                value="100"
+                min="40"
+                max="240"
+                step="1"
+            /></label>
+            <button
+              class="mini"
+              id="calibrate"
+              title="Medir o ruído do ambiente"
+            >
+              <b data-icon="mic"></b>Calibrar mic
+            </button>
+          </div>
+        </section>
+      </div>
+      <footer>
+        <span id="catalogInfo"></span
+        ><a href="https://github.com/Pedbip/mouth-percution">GitHub ↗</a
+        ><a href="credits.html">Créditos</a>
+      </footer>
+    </main>
+    <dialog id="tips">
+      <form method="dialog">
+        <button class="icon" aria-label="Fechar" data-icon="close"></button>
+      </form>
+      <h2>Da voz ao arranjo</h2>
+      <p>
+        Use fones com fio para reduzir o atraso e evitar que o microfone capte
+        os instrumentos. Clique em <strong>Calibrar mic</strong> e fique em
+        silêncio por dois segundos.
+      </p>
+      <p>
+        <strong>Testar ao vivo</strong> toca enquanto você canta, sem salvar. Em
+        <strong>Gravar</strong>, cante uma nota de cada vez, com pequenas
+        pausas. Diga “tum, tchá” em Percussão vocal para marcar batidas.
+      </p>
+      <p>
+        <strong>Importar áudio</strong> aceita MP3, WAV e formatos que seu
+        navegador decodifica. Arraste também um arquivo de até 5 minutos. Em
+        músicas completas o app estima uma linha dominante. Pode seguir o baixo
+        ou outro instrumento.
+      </p>
+      <p>
+        Use Detectar tom para estimar a escala após gravar ou importar. Você
+        pode corrigir o resultado manualmente. Com dois ou mais timbres
+        melódicos, Harmonizar distribui a melodia, a terça e a quinta entre
+        eles. Para uma voz instável, teste a pentatônica com 100% de correção.
+        Para preservar semitons, escolha Cromática. O ajuste de ritmo aproxima
+        os ataques da grade de semicolcheias após gravar.
+      </p>
+      <p>
+        Selecione um ou mais instrumentos. <strong>Solo</strong> mantém só um de
+        cada vez. O efeito <strong>8-bit</strong> reduz a resolução do som.
+        Escolha também Chiptune para ondas de videogame.
+      </p>
+      <p>
+        Compare <strong>Original</strong> e <strong>Arranjo</strong>. Baixar WAV
+        salva a versão selecionada. Salve antes de trocar de áudio ou fechar a
+        página. Tudo é processado neste dispositivo.
+      </p>
+    </dialog>
+    <div id="toast" role="alert" hidden></div>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
