@@ -4,6 +4,12 @@
 
 Transforme canto, assobio, percussão vocal ou um MP3 em notas tocadas pelos instrumentos da coleção Composer. O navegador faz a análise, toca o retorno e exporta WAV. Não envia o áudio para um servidor. Ao trocar de arquivo ou fechar a aba, a sessão é descartada.
 
+## Escolha instrumentos completos
+
+Importe um MP3 no modo Automático. Em **Instrumentos**, toque em **Omnichord** para ouvir um arranjo inteiramente dessa família. Para adicionar Stylophone ou Chiptune, toque em **Combinar** e selecione os instrumentos. **Só um** volta à seleção individual. O arranjo é recalculado sem precisar importar o arquivo de novo. A mesma escolha funciona com a banda criada a partir de canto.
+
+O app distribui as partes entre as famílias escolhidas e seleciona sons por registro, duração, andamento e função musical. Uma mesma linha pode alternar ataques curtos e notas sustentadas. A tela mostra quais sons foram usados. Por exemplo, um arranjo de Omnichord pode combinar flauta, baixo elétrico, cordas, varreduras de harpa e bateria OM-108. As escolhas dependem das partes detectadas.
+
 ## Cante para criar música
 
 1. Na entrada **Canto → música**, escolha o estilo e toque em **Cantar e gerar**. Use fones e cante ou assobie uma frase no seu ritmo. O retorno toca a melodia durante a gravação.
@@ -27,7 +33,7 @@ O modo **Automático** abre com seis conjuntos de timbres. Selecione um estilo e
 | Atmosfera | LIVEN Ø, Theremin e Seaboard |
 | Pulso eletrônico | Kaossilator, Stylophone, Seaboard e HandMusic |
 
-Em **Manual**, ajuste os timbres, o tom, a escala, a correção, a grade rítmica e o efeito. O botão **Solo** da biblioteca mantém um instrumento por vez. O som das partes segue os instrumentos ativos. Quando faltam instrumentos, um mesmo timbre pode tocar várias partes. Para trocar de estilo volte ao Automático, que reaplica as escolhas do conjunto.
+Em **Manual**, ajuste os timbres, o tom, a escala, a correção, a grade rítmica e o efeito. O botão **Solo** da biblioteca mantém um instrumento por vez. O som das partes segue os instrumentos ativos. Mantenha **Automático · instrumento completo** para deixar o app escolher os sons ou fixe um timbre para as partes melódicas daquela família. Ao retornar ao Automático, os timbres voltam a ser escolhidos pelo app.
 
 ## Entradas
 
@@ -43,9 +49,9 @@ No Manual, use o seletor de cada parte para trocar o instrumento, o controle des
 
 - O microfone entrega blocos de 10 ms via AudioWorklet. O detector combina YIN, janelas de 44 e 84 ms, análise espectral dos agudos, mediana temporal e histerese. A faixa de teste cobre tons puros de Ré1 a Dó8. A resposta depende do microfone, navegador e saída de áudio. A correção rítmica se aplica após a gravação.
 - Para uma banda, um Worker usa janelas longas para o baixo, médias para a melodia e curtas para transientes, com estimativa de andamento. A harmonia procura tríades maiores e menores a partir das classes de altura e do baixo. As partes são estimativas para ressíntese. Não são os canais de áudio originais. Instrumentos sobrepostos, acordes complexos, ruído e síncopes podem produzir erros. Partes sem evidência suficiente ficam vazias.
-- Para bateria, HandMusic, Chiptune e Kaossilator usam kits dos próprios bancos. Com outros instrumentos, envelopes curtos, filtragem e ruído criam ataques percussivos a partir do timbre escolhido. Os timbres de altura fixa não reproduzem uma melodia afinada.
-- O sampler transpõe uma nota de referência por timbre. Há mudanças de duração e cor nas extremidades da faixa. Efeitos e percussões podem ter altura fixa. A interface oferece um timbre por família simultaneamente. O WAV do arranjo é estéreo PCM de 16 bits a 44,1 kHz com normalização de pico. O efeito 8-bit quantiza a amplitude antes da mixagem final.
-- Os 1.230 sons incluem variações, tomadas e efeitos. Veja os [créditos](https://pedbip.github.io/mouth-percution/credits.html).
+- Para bateria, HandMusic, Chiptune, Handpan, Omnichord e Kaossilator usam kits dos próprios motores. Nas demais famílias, envelopes curtos, filtragem e ruído transformam três sons da família em percussão. Se HandMusic for o único instrumento, as notas usam ressonâncias afinadas excitadas por estalos, batidas no peito e palmas do próprio banco.
+- O sampler transpõe uma nota de referência por timbre. Há mudanças de duração e cor nas extremidades da faixa. Efeitos e percussões podem ter altura fixa. Os sons são modelos e amostras dos motores Composer. O arranjo automático não reproduz todas as funções de cada aparelho físico. O WAV do arranjo é estéreo PCM de 16 bits a 44,1 kHz com normalização de pico. O efeito 8-bit quantiza a amplitude antes da mixagem final.
+- Há 1.230 sons selecionáveis e 18 articulações adicionais para uso automático. Veja os [créditos](https://pedbip.github.io/mouth-percution/credits.html).
 
 | Biblioteca | Sons |
 | --- | ---: |
@@ -72,4 +78,4 @@ npm run test:browser
 
 Os testes usam sinais de calibração sintéticos, uma mistura conhecida codificada em MP3 e o microfone virtual do Chromium. O teste do navegador exporta as quatro partes e verifica energia em 1.760 Hz no WAV do assobio. Para verificar a publicação defina a variável de ambiente TEST_URL com a URL completa, incluindo a barra final.
 
-Os MP3 do banco já estão incluídos. A reconstrução opcional com `python tools/bank.py` utiliza as instalações locais dos nove Composer em diretórios irmãos, com seus ambientes Python preparados, além do Node.js. Confira os nomes das pastas em `tools/bank.py` e `tools/chips.cjs`. Nenhuma gravação pessoal é necessária.
+Os MP3 do banco já estão incluídos. A reconstrução opcional com `python tools/bank.py` e `python tools/articulations.py` utiliza as instalações locais dos nove Composer em diretórios irmãos, com seus ambientes Python preparados, além do Node.js. Confira os nomes das pastas em `tools/bank.py` e `tools/chips.cjs`. Nenhuma gravação pessoal é necessária.

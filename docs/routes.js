@@ -21,7 +21,7 @@ export const parts = [
     'drums',
     'Bateria',
     '#f9c36d',
-    ['body', 'chip', 'xy', 'pan', 'sty', 'omni', 'sea', 'live', 'air'],
+    ['body', 'chip', 'omni', 'xy', 'pan', 'sty', 'sea', 'live', 'air'],
   ],
 ]
 // Prefer dedicated instruments. If the selection is small a voice can play

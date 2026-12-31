@@ -1,3 +1,4 @@
+import { orchestrate } from './orchestra.js'
 import { parts, routeParts } from './routes.js'
 import { art, icon } from './art.js'
 import { names } from './dsp.js'
@@ -44,7 +45,12 @@ export function resetMix() {
 }
 resetMix()
 export function routing(layers, events) {
-  return routeParts(layers, new Set(events.map((e) => e.part)), overrides)
+  const groups = routeParts(
+    layers,
+    new Set(events.map((e) => e.part)),
+    overrides,
+  )
+  return orchestrate(groups, events, layers[0]?.bpm || 100)
 }
 function plot(canvas, list, duration, key) {
   const ctx = canvas.getContext('2d')
@@ -112,11 +118,19 @@ export function mixer(events, layers, duration, auto, onChange) {
     if (auto) {
       const target = document.createElement('span')
       target.textContent = voices
+      if (groups[key]) {
+        const label = document.createElement('small')
+        label.textContent = groups[key].map((l) => l.description).join(' + ')
+        target.title = label.textContent
+        target.append(label)
+      }
       row.append(target)
       continue
     }
     const select = document.createElement('select')
     select.ariaLabel = 'Instrumento · ' + name
+    select.title =
+      groups[key]?.map((l) => l.name + ' · ' + l.description).join(' + ') || ''
     select.add(new Option('Auto · ' + voices, ''))
     for (const l of layers)
       if (key === 'drums' || !l.hit || layers.every((v) => v.hit))

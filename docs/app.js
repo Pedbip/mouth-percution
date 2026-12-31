@@ -89,6 +89,32 @@ function init() {
   return ctx.resume()
 }
 let preset = 0
+let combine = false
+function showChoices(value) {
+  if (value) combine = preset === null && chosen.size > 1
+  document.body.classList.toggle('byInstrument', value)
+  press('pickInstruments', value)
+  press('pickStyles', !value)
+  drawSelection()
+}
+function pickFamilies(ids) {
+  const clearFx = preset !== null
+  preset = null
+  chosen = new Set(ids)
+  for (const l of instruments) {
+    l.index = l.defaultIndex
+    l.fixed = false
+    $(l.id).parentNode.querySelector('select').value = 'auto'
+  }
+  presets.forEach((_, i) => press('preset' + i, false))
+  if (clearFx) $('fx').value = 'clean'
+  resetMix()
+  if (isSong() && data && !live) {
+    drawSelection()
+    arrangeNow()
+  } else changeSound()
+}
+
 let songDuration = 0,
   variation = 0
 const isSong = () => opts().mode === 'song'
@@ -106,7 +132,13 @@ function songDefaults() {
 function selection() {
   const list = instruments
     .filter((l) => chosen.has(l.id))
-    .map((l) => ({ ...l, hit: catalog[l.id][l.index][2] }))
+    .map((l) => ({
+      ...l,
+      hit: catalog[l.id][l.index][2],
+      bank: catalog[l.id],
+      fx: opts().fx,
+      bpm: opts().bpm,
+    }))
   // A one-shot cannot sustain a volume crossfade.
   return opts().mode === 'dynamic' && list.some((l) => !l.hit)
     ? list.filter((l) => !l.hit)
@@ -177,9 +209,9 @@ function choosePreset(index) {
   solo = false
   chosen = new Set(Object.keys(patches))
   for (const l of instruments) {
-    if (patches[l.id] == null) continue
-    l.index = patches[l.id]
-    $(l.id).parentNode.querySelector('select').value = l.index
+    l.fixed = false
+    l.index = patches[l.id] ?? l.defaultIndex
+    $(l.id).parentNode.querySelector('select').value = 'auto'
   }
   presets.forEach((_, i) => press('preset' + i, i === index))
   $('fx').value = fx
@@ -195,6 +227,7 @@ function automatic(on) {
   press('auto', on)
   press('manual', !on)
   if (on) {
+    solo = false
     $('tune').value = 100
     $('grid').value = 25
     $('scale').value = opts().mode === 'mix' ? 'chrom' : 'major'
@@ -203,35 +236,48 @@ function automatic(on) {
     if (isSong() && data && !live) songDefaults()
     slider($('tune'))
     slider($('grid'))
-    choosePreset(preset)
+    if (preset !== null) choosePreset(preset)
+    else {
+      showChoices(true)
+      pickFamilies([...chosen])
+    }
     if (!isSong()) arrangeNow()
   } else {
+    solo = false
+    drawSelection()
     guidance()
     updateMixer()
   }
 }
 async function bandLayers() {
-  const list = await layers()
-  if (!events.some((e) => e.part)) return list
-  const groups = routing(list, events)
-  if (groups.drums)
-    groups.drums = await Promise.all(
-      groups.drums.map(async (l) => {
-        const indices = {
-          body: [23, 8, 0],
-          chip: [457, 458, 459],
-          xy: [80, 88, 81],
-        }[l.id]
-        if (!indices) return l
-        const sounds = await Promise.all(
-          indices.map((i) => loadSample(ctx, l.id + i, catalog[l.id][i])),
-        )
-        return {
-          ...l,
-          kit: { kick: sounds[0], snare: sounds[1], hat: sounds[2] },
-        }
-      }),
-    )
+  if (!events.some((e) => e.part)) return layers()
+  const groups = routing(selection(), events)
+  const load = (spec) => loadSample(ctx, spec.key, spec.info)
+  await Promise.all(
+    Object.entries(groups).map(async ([role, list]) => {
+      groups[role] = await Promise.all(
+        list.map(async (l) => {
+          if (l.hits) {
+            const kit = Object.fromEntries(
+              await Promise.all(
+                Object.entries(l.hits).map(async ([kind, s]) => [
+                  kind,
+                  await load(s),
+                ]),
+              ),
+            )
+            return { ...l, kit, sample: kit.kick }
+          }
+          const [sample, alternate, strum] = await Promise.all([
+            load(l.voice),
+            l.sustain && load(l.sustain),
+            l.sweep && load(l.sweep),
+          ])
+          return { ...l, sample, alternate, strum }
+        }),
+      )
+    }),
+  )
   if (
     isSong() &&
     $('withVoice').checked &&
@@ -275,6 +321,16 @@ function drawSelection() {
     chosen.size + (chosen.size === 1 ? ' ativo' : ' ativos')
   press('all', chosen.size === instruments.length)
   press('solo', solo)
+  press('single', !combine && chosen.size === 1)
+  press('combine', combine)
+  $('wholeHint').textContent =
+    preset !== null
+      ? combine
+        ? 'Escolha o primeiro instrumento e depois os que quer combinar.'
+        : 'Toque em um instrumento para usá-lo sozinho ou escolha Combinar.'
+      : combine
+        ? 'Toque para adicionar ou remover. Os timbres de cada parte são automáticos.'
+        : 'Escolha um instrumento completo. O app escolhe os timbres de cada parte.'
 }
 function buildCards() {
   for (const l of instruments) {
@@ -284,15 +340,29 @@ function buildCards() {
     card.innerHTML = `<button id="${id}">${art(id)}${name}<span class="check">${icon('check', 14)}</span></button><select aria-label="Timbre de ${name}"></select>`
     $('cards').append(card)
     const select = card.querySelector('select')
+    l.defaultIndex = index
+    select.add(new Option('Automático · instrumento completo', 'auto'))
     catalog[id].forEach(([n], i) => select.add(new Option(n, i)))
-    select.value = index
+    select.value = 'auto'
     select.onchange = () => {
-      l.index = +select.value
+      l.fixed = select.value !== 'auto'
+      l.index = l.fixed ? +select.value : l.defaultIndex
+      preset = null
       if (solo) chosen.clear()
       chosen.add(id)
       changeSound(l)
     }
     $(id).onclick = () => {
+      if (pressed('auto')) {
+        if (!combine || preset !== null) {
+          pickFamilies([id])
+        } else if (!chosen.has(id)) pickFamilies([...chosen, id])
+        else if (chosen.size > 1)
+          pickFamilies([...chosen].filter((k) => k !== id))
+        else toast('Toque em outro instrumento para combinar.')
+        return
+      }
+      preset = null
       let preview
       if (solo || !chosen.has(id)) {
         if (solo) chosen.clear()
@@ -303,12 +373,25 @@ function buildCards() {
       changeSound(preview)
     }
   }
+  $('pickStyles').onclick = () => showChoices(false)
+  $('pickInstruments').onclick = () => showChoices(true)
+  $('single').onclick = () => {
+    combine = false
+    if (chosen.size > 1) pickFamilies([[...chosen].at(-1)])
+    else drawSelection()
+  }
+  $('combine').onclick = () => {
+    combine = true
+    drawSelection()
+  }
   $('all').onclick = () => {
+    preset = null
     chosen = new Set(instruments.map((l) => l.id))
     solo = false
     changeSound()
   }
   $('solo').onclick = () => {
+    preset = null
     solo = !solo
     if (solo) chosen = new Set([[...chosen].at(-1)])
     changeSound()
@@ -358,7 +441,7 @@ function enable() {
   $('harmony').disabled =
     isSong() || opts().mode === 'mix' || opts().mode === 'dynamic'
   for (const el of document.querySelectorAll(
-    '#presets button,#auto,#manual,#cards button,#cards select,#solo,#all',
+    '#presets button,#auto,#manual,#cards button,#cards select,#solo,#all,#single,#combine,#pickInstruments,#pickStyles',
   ))
     el.disabled = busy
   for (const el of document.querySelectorAll(
@@ -599,7 +682,7 @@ function analyze(autoplay = false) {
     }
     arrangeNow()
     if (autoplay && isSong() && events.length) {
-      if (selection().every((l) => l.hit)) {
+      if (selection().every((l) => l.hit && l.fixed)) {
         toast(
           'Para ouvir a melodia e os acordes, ative também um instrumento melódico.',
         )
@@ -626,6 +709,7 @@ async function importFile(f) {
     file = decoded
     title = f.name
     $('mode').value = 'mix'
+    if (pressed('auto')) showChoices(true)
     $('scale').value = 'chrom'
     analyze()
   } catch (e) {
@@ -1039,6 +1123,7 @@ async function boot() {
   enable()
   catalog = await (await fetch('./catalog.json')).json()
   buildCards()
+  showChoices(false)
   buildPresets(instruments, choosePreset)
   choosePreset(0)
   $('catalogInfo').textContent =

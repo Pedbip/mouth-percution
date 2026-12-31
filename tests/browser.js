@@ -100,8 +100,72 @@ try {
   await p.locator('#lane-drums button').last().click()
   await p.selectOption('#lane-melody select', 'sty')
   await click('auto')
+  await click('pickStyles')
   await click('preset0')
   await save('studio')
+  await click('pickInstruments')
+  const requests = []
+  p.on('request', (r) => {
+    if (r.url().includes('/bank/')) requests.push(r.url().split('/').at(-1))
+  })
+  for (const id of [
+    'omni',
+    'pan',
+    'sea',
+    'air',
+    'chip',
+    'xy',
+    'live',
+    'sty',
+    'body',
+  ]) {
+    requests.length = 0
+    await click(id)
+    assert.equal(await p.locator('#cards [aria-pressed=true]').count(), 1)
+    assert.equal(await p.locator('#cards select').first().isVisible(), false)
+    await save('whole-' + id)
+    assert.ok(
+      requests.every((key) => key.startsWith(id)),
+      JSON.stringify(requests),
+    )
+    if (id === 'omni') {
+      const labels = await p
+        .locator('#tracks .lane > span small')
+        .allTextContents()
+      assert.equal(new Set(labels).size, 4)
+      assert.ok(labels[1].includes('Baixo'))
+      assert.ok(labels[3].includes('OM-108'))
+      await click('play')
+      await p.waitForFunction(() => window.audible())
+      await click('play')
+    }
+  }
+  await click('omni')
+  await click('combine')
+  await click('sty')
+  await click('chip')
+  assert.equal(await p.locator('#cards [aria-pressed=true]').count(), 3)
+  assert.match(await p.textContent('#lane-bass'), /Stylophone/)
+  assert.match(await p.textContent('#lane-chords'), /Omnichord/)
+  assert.match(await p.textContent('#lane-melody'), /Chiptune/)
+  await save('custom')
+  await click('manual')
+  const select = p.locator('#omni + select')
+  assert.equal(await select.inputValue(), 'auto')
+  await select.selectOption('4')
+  assert.match(
+    await p.locator('#lane-chords select').getAttribute('title'),
+    /Harpa/,
+  )
+  await click('auto')
+  assert.equal(await p.locator('#cards [aria-pressed=true]').count(), 3)
+  for (const width of [320, 360, 390, 720, 980, 1360]) {
+    await p.setViewportSize({ width, height: 860 })
+    assert.equal(
+      await p.evaluate(() => document.documentElement.scrollWidth),
+      width,
+    )
+  }
   await p.reload()
   await ready()
   await click('record')
@@ -207,6 +271,7 @@ try {
   await click('original')
   await save('original')
   await click('auto')
+  await click('pickStyles')
   await click('preset1')
   await p.selectOption('#mode', 'dynamic')
   await ready()

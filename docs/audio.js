@@ -142,10 +142,31 @@ export function trigger(bus, layers, e, time, duration) {
       trigger(
         bus,
         group,
-        { m, v: e.v * volume, kind: e.kind, section: e.part },
+        { m, v: e.v * volume, kind: e.kind, section: e.part, held: e.d },
         time,
         duration,
       )
+    if (e.part === 'chords' && notes.length > 1 && duration > 0.28) {
+      // Omnichord's plate and held buttons are independent layers.
+      const spread = Math.min(0.048, duration / (notes.length * 3))
+      for (const l of group)
+        if (l.strum) {
+          for (const [i, m] of notes.entries()) {
+            const delay = (i + 1) * spread
+            trigger(
+              bus,
+              [{ ...l, sample: l.strum }],
+              {
+                m: m + 12,
+                v: (e.v * volume * 0.54) / Math.sqrt(group.length),
+                section: 'chords',
+              },
+              time + delay,
+              Math.min(0.34, duration - delay),
+            )
+          }
+        }
+    }
     return
   }
   const { ctx, input } = bus,
@@ -156,7 +177,9 @@ export function trigger(bus, layers, e, time, duration) {
   const norm = 0.88 / Math.sqrt(dynamic ? 1 : layers.length)
   for (const l of layers) {
     const { id } = l,
-      s = l.kit?.[e.kind] || l.sample,
+      s =
+        l.kit?.[e.kind] ||
+        (l.alternate && e.held >= l.boundary ? l.alternate : l.sample),
       src = ctx.createBufferSource()
     const role = ensemble && melodic[0] !== l
     const octave =
@@ -172,7 +195,7 @@ export function trigger(bus, layers, e, time, duration) {
     pan.pan.value = e.section === 'bass' ? 0 : ensemble || e.section ? l.pan : 0
     pan.connect(input)
     if (e.kind) {
-      drum(ctx, src, pan, start, e.kind, e.v * norm, !!l.kit)
+      drum(ctx, src, pan, start, e.kind, e.v * norm, !!l.kit && !l.derived)
       continue
     }
     const blend = dynamic

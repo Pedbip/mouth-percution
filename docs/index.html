@@ -126,9 +126,24 @@
           <button class="mini" id="vary">Outra versão</button>
         </div>
       </div>
+      <div id="choose" class="heading">
+        <div class="switch" role="group" aria-label="Escolha do arranjo">
+          <button id="pickStyles">Estilos prontos</button>
+          <button id="pickInstruments">Instrumentos</button>
+        </div>
+        <div
+          class="switch"
+          id="quantity"
+          role="group"
+          aria-label="Quantidade de instrumentos"
+        >
+          <button id="single">Só um</button>
+          <button id="combine">Combinar</button>
+        </div>
+      </div>
+      <p id="wholeHint"></p>
       <div id="tracks" hidden></div>
       <section id="styles">
-        <h2>Escolha um estilo</h2>
         <div id="presets"></div>
       </section>
       <div class="columns">
@@ -239,10 +254,22 @@
         silenciar (M) e ouvir isoladamente (S).
       </p>
       <p>
-        No Automático, escolha um dos conjuntos prontos. O Manual permite
-        combinar os timbres livremente. O modo Voz por volume alterna os
-        instrumentos pela intensidade. Grito → agudo converte sons fortes em
-        notas agudas mesmo sem altura definida. Não é preciso forçar a voz.
+        No <strong>Automático</strong>, abra <strong>Instrumentos</strong> e
+        toque em uma família para ouvi-la sozinha. Use
+        <strong>Combinar</strong> para acrescentar outras. O app escolhe os
+        timbres de cada parte de acordo com as notas e o andamento. Em
+        <strong>Estilos prontos</strong>, cada conjunto já vem com um efeito.
+      </p>
+      <p>
+        A opção <strong>Automático · instrumento completo</strong> também está
+        disponível no Manual. Escolha um som específico apenas se quiser fixar o
+        timbre das partes melódicas. A bateria continua usando o kit da família.
+      </p>
+      <p>
+        O Manual permite combinar os timbres livremente. O modo Voz por volume
+        alterna os instrumentos pela intensidade. Grito → agudo converte sons
+        fortes em notas agudas mesmo sem altura definida. Não é preciso forçar a
+        voz.
       </p>
       <p>
         Use Detectar tom para estimar a escala após gravar ou importar. Você

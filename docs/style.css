@@ -1017,3 +1017,141 @@ body:not(.auto) #styles,
     font-size: 12px;
   }
 }
+body:not(.auto) #choose,
+body:not(.auto) #wholeHint,
+body:not(.byInstrument) #quantity,
+body:not(.byInstrument) #wholeHint,
+.auto.byInstrument #styles,
+.auto.byInstrument .controls,
+.auto.byInstrument .instruments .heading,
+.auto.byInstrument .card select {
+  display: none;
+}
+#choose {
+  height: auto;
+  margin: 20px 0 13px;
+  flex-wrap: wrap;
+}
+#choose .switch {
+  margin: 0;
+  background: #1b1b22;
+}
+#choose button {
+  font-size: 14px;
+  height: 35px;
+}
+#choose [aria-pressed='true'] {
+  background: #483655;
+  color: #f1dfff;
+}
+#choose #quantity {
+  margin-left: auto;
+}
+#choose #quantity [aria-pressed='true'] {
+  background: #492e27;
+  color: #ffad92;
+}
+#wholeHint {
+  font-size: 12px;
+  color: var(--sub);
+  margin: 0 0 14px;
+}
+.auto.byInstrument .columns {
+  display: block;
+  margin: 0 0 22px;
+}
+.auto.byInstrument #tracks {
+  order: 1;
+}
+.auto.byInstrument #cards {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 9px;
+}
+.auto.byInstrument .card button {
+  font-size: 15px;
+  height: 73px;
+  padding: 0 10px 0 4px;
+}
+.auto.byInstrument .card button .art {
+  height: 64px;
+}
+.auto.byInstrument main {
+  display: flex;
+  flex-direction: column;
+}
+.auto.byInstrument footer {
+  order: 2;
+}
+.auto .lane > span {
+  min-width: 0;
+}
+.auto .lane > span small {
+  font-size: 11px;
+  line-height: 1.3;
+  color: #c3becd;
+  white-space: normal;
+}
+@media (max-width: 1100px) {
+  .auto.byInstrument #cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  #choose {
+    gap: 6px;
+    margin-top: 12px;
+  }
+  #choose .switch {
+    flex: 1;
+    justify-content: center;
+  }
+  #choose button {
+    height: 31px;
+    padding: 0 8px;
+    font-size: 12px;
+    flex: auto;
+  }
+  .auto.byInstrument #cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .auto.byInstrument .card button {
+    flex-direction: column;
+    position: relative;
+    height: 86px;
+    gap: 1px;
+    padding: 3px;
+    font-size: 13px;
+  }
+  .auto.byInstrument .card button .art {
+    height: 49px;
+    width: 61px;
+  }
+  .auto.byInstrument .card .check {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 15px;
+    height: 15px;
+  }
+  .auto .lane > span small {
+    font-size: 10px;
+  }
+  .auto .lane {
+    grid-template-columns: 74px minmax(0, 1fr) 104px;
+  }
+}
+@media (max-width: 410px) {
+  #choose button {
+    padding: 0 6px;
+    font-size: 11px;
+  }
+  .auto.byInstrument .card button {
+    font-size: 12px;
+  }
+}
+@media (max-width: 360px) {
+  #choose .switch {
+    flex-basis: 100%;
+  }
+}

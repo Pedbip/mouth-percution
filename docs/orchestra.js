@@ -1,0 +1,218 @@
+// A family is a palette. A fixed sound is only used on explicit manual selection.
+// Numeric references address the existing catalogue. Named ones are additional
+// articulations rendered by tools/articulations.py.
+const extras = {
+  omni: {
+    bass: ['Baixo OM-84', 40],
+    electric: ['Baixo elétrico', 40],
+    organ: ['Órgão OM-84', 60],
+    pulse: ['Pulso OM-84', 64],
+    trem: ['Trêmolo OM-84', 64],
+  },
+  body: {
+    chest: ['Peito afinado', 40],
+    clap: ['Palma afinada', 60],
+    snap: ['Estalo afinado', 64],
+    tap: ['Dedos afinados', 60],
+  },
+}
+const portuguese = {
+  harp: 'Harpa',
+  harp27: 'Harpa OM-27',
+  flute: 'Flauta',
+  strings: 'Cordas',
+  jazzorgan: 'Órgão jazz',
+  piano: 'Piano',
+  celeste: 'Celesta',
+  bass: 'Baixo',
+  choir: 'Coro',
+  cello: 'Violoncelo',
+  violin: 'Violino',
+  sub: 'Subgrave',
+}
+function sound(layer, ref) {
+  const { id, bank } = layer
+  if (typeof ref === 'number') {
+    const [name, root, hit] = bank[ref]
+    return {
+      key: id + ref,
+      info: [name, root, hit],
+      label:
+        portuguese[name] ||
+        name.replace(/^chip · |^handpan · |^\w\.\d+ · /, ''),
+    }
+  }
+  const [name, root] = extras[id]?.[ref] || [ref, 60]
+  return {
+    key: id + '-' + ref,
+    info: [name, root, !extras[id]?.[ref]],
+    label: name,
+  }
+}
+
+function features(events, bpm) {
+  const step = 60 / bpm
+  const lead = events.filter((e) => e.part === 'melody')
+  const bass = events.filter((e) => e.part === 'bass')
+  const chords = events.filter((e) => e.part === 'chords')
+  const avg = (list, key) =>
+    list.reduce((sum, e) => sum + e[key], 0) / (list.length || 1)
+  const boundary = Math.max(0.31, step * 0.85)
+  const held = lead.filter((e) => e.d >= boundary).length
+  const short = lead.length - held
+  return {
+    high: avg(lead, 'm') > 71,
+    low: avg(lead, 'm') < 54,
+    deep: avg(bass, 'm') < 38,
+    moving: avg(bass, 'd') < step * 0.85,
+    spacious: avg(chords, 'd') > step * 1.55,
+    brisk: bpm >= 119 || avg(lead, 'd') < 0.28,
+    short,
+    held,
+    boundary,
+  }
+}
+
+function palette(layer, f) {
+  const { high, low, deep, moving, spacious, brisk } = f
+  const chip = layer.fx === 'chip',
+    soft = layer.fx === 'space'
+  const vintage = chip || !brisk
+  const omKit = vintage ? 'om84' : 'om108'
+  // Separate attacks, sustained leads, low register and chord textures.
+  switch (layer.id) {
+    case 'omni':
+      return {
+        short: high ? 5 : brisk ? 6 : 4,
+        held: high ? 24 : low ? 26 : soft ? 13 : brisk ? 'pulse' : 'trem',
+        bass: moving || !vintage ? 'electric' : 'bass',
+        pad: spacious && !chip ? 13 : 'organ',
+        sweep: spacious ? 4 : 21,
+        drums: ['kick', 'snare', 'hat'].map((n) => omKit + '-' + n),
+        kitName: vintage ? 'Bateria OM-84' : 'Bateria OM-108',
+      }
+    case 'pan':
+      return {
+        short: brisk ? 1 : 4,
+        held: high ? 10 : 2,
+        bass: deep ? 8 : 3,
+        pad: spacious ? 9 : 6,
+        drums: ['gu', 'slap', 'chick'],
+        kitName: 'Gu, slap e chick',
+      }
+    case 'sea':
+      return {
+        short: high ? 11 : 12,
+        held: high ? 3 : low ? 1 : 2,
+        bass: deep && !moving ? 14 : 18,
+        pad: spacious ? 0 : 8,
+        drums: [13, 9, 10],
+        derived: true,
+        kitName: 'Ember, felt e glass',
+      }
+    case 'sty':
+      return {
+        short: brisk ? 4 : 8,
+        held: high ? 2 : 1,
+        bass: deep ? 5 : 0,
+        pad: spacious ? 6 : 3,
+        drums: [deep ? 0 : 5, 9, 7],
+        derived: true,
+        kitName: 'Pulso, saw e arp',
+      }
+    case 'air':
+      return {
+        short: high ? 30 : 11,
+        held: high ? 7 : low ? 8 : 6,
+        bass: deep ? 23 : 13,
+        pad: spacious ? 26 : 5,
+        drums: [14, 19, 27],
+        derived: true,
+        kitName: 'Serra, metal e aço',
+      }
+    case 'live':
+      return {
+        short: brisk ? 68 : 72,
+        held: high ? 64 : 104,
+        bass: deep ? 1 : 9,
+        pad: spacious ? 36 : 50,
+        drums: [13, 16, 92],
+        derived: true,
+        kitName: 'Ferro, cobre e quartzo',
+      }
+    case 'chip':
+      return {
+        short: high ? 471 : 469,
+        held: high ? 489 : brisk ? 474 : 454,
+        bass: deep ? 456 : moving ? 496 : 483,
+        pad: spacious ? 477 : 475,
+        drums: brisk ? [497, 498, 499] : [457, 458, 459],
+        kitName: brisk ? 'Bateria digital' : 'Bateria de pulso',
+      }
+    case 'xy':
+      return {
+        short: high ? 6 : 21,
+        held: high ? 29 : low ? 27 : 0,
+        bass: deep ? 41 : moving ? 43 : 47,
+        pad: spacious ? 24 : 26,
+        drums: [80, 88, 81],
+        kitName: 'BD, Filter Snare e HH',
+      }
+    case 'body':
+      return {
+        short: 'snap',
+        held: 'tap',
+        bass: 'chest',
+        pad: 'clap',
+        drums: brisk ? [35, 8, 0] : [23, 16, 30],
+        kitName: brisk ? 'Passo, palma e estalo' : 'Peito, palma e dedos',
+      }
+  }
+}
+export function orchestrate(groups, events, bpm) {
+  const result = {}
+  const f = features(events, bpm)
+  for (const [role, list] of Object.entries(groups)) {
+    result[role] = list.map((layer) => {
+      const p = palette(layer, f)
+      const pick = (ref) => sound(layer, ref)
+      const plan = { ...layer }
+      if (role === 'drums') {
+        const kit = p.drums.map(pick)
+        plan.hits = { kick: kit[0], snare: kit[1], hat: kit[2] }
+        plan.derived = !!p.derived
+        plan.description = p.kitName
+        return plan
+      }
+      const key =
+        role === 'melody'
+          ? f.held > f.short
+            ? 'held'
+            : 'short'
+          : role === 'bass'
+            ? 'bass'
+            : 'pad'
+      plan.voice = pick(layer.fixed ? layer.index : p[key])
+      plan.description = plan.voice.label
+      if (!layer.fixed && role === 'melody' && f.held && f.short) {
+        plan.voice = pick(p.short)
+        plan.sustain = pick(p.held)
+        plan.boundary = f.boundary
+        plan.description = plan.voice.label + ' / ' + plan.sustain.label
+      }
+      if (
+        !layer.fixed &&
+        role === 'chords' &&
+        p.sweep &&
+        events.some(
+          (e) => e.part === 'chords' && e.notes.length > 1 && e.d > 0.28,
+        )
+      ) {
+        plan.sweep = pick(p.sweep)
+        plan.description += ' + ' + plan.sweep.label
+      }
+      return plan
+    })
+  }
+  return result
+}
