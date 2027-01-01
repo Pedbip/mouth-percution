@@ -1,0 +1,64 @@
+{
+  "fit": {
+    "train": 530738,
+    "validation": 105356,
+    "epoch": 16,
+    "validation_accuracy": 0.85464
+  },
+  "result": {
+    "split": "test",
+    "songs": 30,
+    "clips": 150,
+    "frames": 27585,
+    "previous": 19134,
+    "current": 25324,
+    "balanced": 18697,
+    "production": 25299,
+    "solo": 8698,
+    "identified": 8344,
+    "correct": 7924,
+    "byTake": {
+      "0": {
+        "frames": 5857,
+        "previous": 3436,
+        "current": 5112,
+        "previousRate": 0.5866,
+        "currentRate": 0.8728
+      },
+      "2": {
+        "frames": 5156,
+        "previous": 3150,
+        "current": 4623,
+        "previousRate": 0.6109,
+        "currentRate": 0.8966
+      },
+      "3": {
+        "frames": 4858,
+        "previous": 4072,
+        "current": 4609,
+        "previousRate": 0.8382,
+        "currentRate": 0.9487
+      },
+      "4": {
+        "frames": 5857,
+        "previous": 4487,
+        "current": 5743,
+        "previousRate": 0.7661,
+        "currentRate": 0.9805
+      },
+      "5": {
+        "frames": 5857,
+        "previous": 3989,
+        "current": 5237,
+        "previousRate": 0.6811,
+        "currentRate": 0.8941
+      }
+    },
+    "previousRate": 0.6936,
+    "currentRate": 0.918,
+    "soloPrecision": 0.9497,
+    "soloRecall": 0.911,
+    "balancedRate": 0.6778,
+    "productionRate": 0.9171
+  }
+}

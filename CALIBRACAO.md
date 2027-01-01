@@ -1,4 +1,23 @@
-# Como o Aprendiz escolhe o acompanhamento
+# Como o Aprendiz acompanha a melodia e escolhe o acompanhamento
+
+## Produção na versão 1.9
+
+A cada 20 ms, o Aprendiz compara frequências candidatas por meio de 18 características dos harmônicos e das frequências concorrentes. A rede estima se cada uma pertence à melodia e se há acompanhamento. Uma busca pelo melhor caminho na sequência de notas usa o registro local e a continuidade da frase. Durante as pausas, a busca recomeça. Se a voz já tiver sido separada, a conversão usa a linha do canto extraído e preserva a análise da banda.
+
+Foram usadas cinco interpretações de 24 segundos por obra. Três passaram por codificação MP3 com o banco Composer. Outras duas usam síntese harmônica com vibrato, variação de registro e reflexões, uma com solo e outra com acompanhamento e percussão. As cinco versões de cada obra ficaram no mesmo conjunto. A rede aprendeu com 530.738 candidatos de 100 obras. A escolha da época de treino usou 19 obras de validação. Um instrumental original do Sound (AudioGen) serviu para escuta de referência. O treino usa apenas os exercícios gerados das partituras. O app não chama o Sound nem usa seus pesos.
+
+### Teste em 30 obras reservadas
+
+Nos 150 trechos de teste, o avaliador verifica a cada 80 ms se há nota estável escrita para a voz. Uma altura é correta se ficar a menos de meio semitom da referência, na mesma oitava. A segunda linha da tabela verifica se uma nota da melodia do arranjo cobre aquele instante depois da afinação, sincronização a 90% e revisão. A ausência da nota conta como erro.
+
+| Critério em 27.585 instantes | Equilibrado | Produção |
+| --- | ---: | ---: |
+| Altura detectada antes da revisão | 19.134 (69,4%) | 25.324 (91,8%) |
+| Nota da melodia no arranjo | 18.697 (67,8%) | 25.299 (91,7%) |
+
+Entre os instantes classificados como solo, 95,0% tinham uma única altura de referência sem percussão. O classificador encontrou 91,1% dos instantes desse tipo. Os resultados medem alturas em trechos sintetizados e não incluem silêncios, avaliação de timbre nem preferência de ouvintes. Uma gravação densa, com coros ou várias linhas em destaque, pode gerar trocas de oitava e notas de acompanhamento na melodia. Consulte os [resultados por interpretação](tools/lead-metrics.json).
+
+## Acordes nas versões 1.7 e 1.8
 
 O teste compara a versão 1.7.0 à 1.8.0 no modo **Equilibrado**. A entrada de canto usa a linha escrita da voz. A entrada de áudio usa MP3 produzidos localmente a partir das partituras com timbres do banco Composer. Os resultados medem esses dois caminhos separadamente.
 
@@ -54,6 +73,11 @@ node tools/examples.js
 python tools/teach.py
 node tools/evaluate.js
 node tools/evaluate.js --final
+python tools/lead_examples.py
+node tools/lead_features.js
+python tools/train_lead.py
+node tools/evaluate_lead.js
+node tools/evaluate_lead.js --final
 npm test
 npm run test:browser
 ~~~

@@ -82,6 +82,11 @@ try {
   console.log(await p.textContent('#tracks'))
   assert.equal(await p.textContent('#count'), '4 partes')
   assert.match(await p.textContent('#audit'), /acordes estimados/)
+  assert.equal(await p.inputValue('#review'), 'production')
+  assert.match(await p.textContent('#audit'), /notas com expressão/)
+  await p.selectOption('#review', 'balanced')
+  assert.doesNotMatch(await p.textContent('#audit'), /com expressão/)
+  await p.selectOption('#review', 'production')
   assert.match(await p.textContent('#lane-bass'), /Stylophone/)
   assert.match(await p.textContent('#lane-melody'), /Chiptune/)
   assert.match(await p.textContent('#lane-chords'), /Omnichord/)
@@ -406,6 +411,51 @@ try {
       width,
     )
   }
+  // Check the live and local version of the progressive WAV renderer,
+  // including a sustained note that crosses a scheduling boundary.
+  const longExport = await p.evaluate(async () => {
+    const { render } = await import('./audio.js')
+    const sampleRate = 44100
+    const buf = new AudioBuffer({
+      length: sampleRate,
+      sampleRate,
+      numberOfChannels: 1,
+    })
+    const pcm = buf.getChannelData(0)
+    for (let i = 0; i < pcm.length; i++)
+      pcm[i] = Math.sin((2 * Math.PI * 440 * i) / sampleRate) * 0.15
+    const layer = {
+      id: 'sea',
+      sample: { buf, root: 69, start: 0.25, end: 0.75 },
+      pan: 0,
+      level: 1,
+    }
+    const events = [5.6, 12.2].map((t) => ({
+      t,
+      d: 0.8,
+      m: 69,
+      v: 0.8,
+      part: 'melody',
+    }))
+    const progress = []
+    const track = await render(
+      events,
+      { melody: [layer] },
+      'clean',
+      13.5,
+      (p) => progress.push(p),
+    )
+    const samples = track.getChannelData(0)
+    const sounding = [2, 5.8, 6.2, 10, 12.5].map((t) => {
+      const at = Math.round(t * sampleRate)
+      return samples.subarray(at, at + 2000).some((v) => Math.abs(v) > 0.01)
+    })
+    return { progress, sounding }
+  })
+  assert.deepEqual(longExport, {
+    progress: [44, 88],
+    sounding: [false, true, true, false, true],
+  })
   assert.deepEqual(errors, [])
   console.log('Browser OK')
 } finally {

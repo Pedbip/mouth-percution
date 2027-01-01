@@ -2,6 +2,7 @@ import { synchronize, voiceChords, balanceChords } from './sync.js'
 import { intensity } from './routes.js'
 import { treble } from './spectrum.js'
 import { analyzeBand } from './band.js'
+import { backgroundFilter, phrasing } from './lead.js'
 // Frequencies are estimated in fractional MIDI semitones. Time is in seconds.
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
 export const midi = (f) => 69 + 12 * Math.log2(f / 440)
@@ -117,9 +118,16 @@ export class Tracker {
     return this.current
   }
 }
-export function analyze(signal, rate, mode, progress = () => {}) {
+export function analyze(
+  signal,
+  rate,
+  mode,
+  progress = () => {},
+  { trackLead = true } = {},
+) {
   const [x, sr] = reduce(signal, rate)
-  if (mode === 'mix') return analyzeBand(x, sr, signal, rate, progress)
+  if (mode === 'mix')
+    return analyzeBand(x, sr, signal, rate, progress, undefined, trackLead)
   const hop = Math.round(sr * 0.01),
     width = Math.round(sr * 0.084)
   const env = [],
@@ -289,23 +297,37 @@ export function estimateKey(frames) {
 export function arrange(data, o) {
   if (o.mode !== 'mix' || !data.bass) return arrangeLine(data, o)
   const clean = { ...o, grid: 0 }
-  const lead = arrangeLine(data, clean).map((e) => ({ ...e, part: 'melody' }))
-  const low = arrangeLine(
+  const production = o.review === 'production'
+  const performance = production && !data.voice && data.performance
+  const line = arrangeLine(performance || data, clean)
+  const lead = (performance ? phrasing(line, performance) : line).map((e) => ({
+    ...e,
+    part: 'melody',
+  }))
+  let low = arrangeLine(
     { ...data, frames: data.bass, peak: data.bassPeak },
     clean,
   )
     .filter((e) => e.d >= 0.095)
     .map((e) => ({ ...e, part: 'bass' }))
-  const drums = data.drums.map((e) => ({ ...e, part: 'drums', m: 60 }))
-  const reviewed = data.harmony?.[o.review ?? 'balanced']
-  const chords = (reviewed ?? data.chords).map((e) => ({
+  let drums = data.drums.map((e) => ({ ...e, part: 'drums', m: 60 }))
+  const reviewed =
+    data.harmony?.[production ? 'balanced' : (o.review ?? 'balanced')]
+  let chords = (reviewed ?? data.chords).map((e) => ({
     ...e,
     part: 'chords',
     notes: e.notes.map((n) => n + (snap(n, o) - n) * o.tune),
   }))
+  if (performance) {
+    const supported = backgroundFilter(performance)
+    low = low.filter(supported)
+    drums = drums.filter(supported)
+    chords = chords.filter(supported)
+  }
   let voice = []
   if (data.voice) {
-    const line = arrangeLine(data.voice, { ...clean, mode: 'voice' })
+    const rawVoice = arrangeLine(data.voice, { ...clean, mode: 'voice' })
+    const line = production ? phrasing(rawVoice, data.voice) : rawVoice
     for (const [i, e] of line.entries()) {
       // A short scoop into a sustained vowel can cross a semitone boundary.
       const next = line[i + 1]

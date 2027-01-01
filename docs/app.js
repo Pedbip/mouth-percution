@@ -834,6 +834,13 @@ function arrangeNow() {
     events = revise(events, opts().bpm, $('review').value)
     const removed = count - events.length
     const chordCount = events.filter((e) => e.part === 'chords').length
+    const shaped = events.filter(
+      (e) => e.shape?.length && !e.raw && !e.off,
+    ).length
+    const detail = shaped
+      ? shaped +
+        (shaped === 1 ? ' nota com expressão. ' : ' notas com expressão. ')
+      : ''
     const harmony = !chordCount
       ? 'Sem acordes claros.'
       : chordCount +
@@ -841,7 +848,8 @@ function arrangeNow() {
     $('audit').textContent =
       $('review').value === 'off'
         ? 'Transcrição sem revisão.'
-        : harmony +
+        : detail +
+          harmony +
           ' ' +
           (removed
             ? removed +
@@ -970,7 +978,15 @@ async function save() {
     await init()
     const b = orig
       ? file
-      : await render(events, await bandLayers(), opts().fx, duration())
+      : await render(
+          events,
+          await bandLayers(),
+          opts().fx,
+          duration(),
+          (percent) => {
+            $('status').textContent = 'Gerando WAV… ' + percent + '%'
+          },
+        )
     const a = document.createElement('a')
     a.href = URL.createObjectURL(wav(b, !orig))
     a.download = 'mouth-percution-' + (orig ? 'original' : 'arranjo') + '.wav'

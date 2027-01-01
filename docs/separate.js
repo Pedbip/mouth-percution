@@ -118,8 +118,14 @@ export async function separate(left, right, rate, update) {
     const mid = right ? (left[i] + right[i]) * 0.5 : left[i]
     left[i] = mid - sample(output, (i * RATE) / rate)
   }
-  const result = analyze(left, rate, 'mix', (p) =>
-    update('Lendo banda · ' + p + '%'),
+  // The vocal stem already carries the foreground. Don't allocate a second
+  // melodic path or classify isolated backing instruments as exposed vocals.
+  const result = analyze(
+    left,
+    rate,
+    'mix',
+    (p) => update('Lendo banda · ' + p + '%'),
+    { trackLead: false },
   )
   result.voice = voice
   return { result, audio: output, rate: RATE, strength }

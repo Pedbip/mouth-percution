@@ -79,7 +79,33 @@ const curve = Float32Array.from(
   { length: 65537 },
   (_, i) => Math.round((i / 32768 - 1) * 127) / 127,
 )
-export function rack(ctx, out, fx) {
+// Short, asymmetric reflections share a room across the whole ensemble.
+// Only the reflections are band-limited so the bass stays centered.
+function room(ctx, input, out) {
+  const high = ctx.createBiquadFilter()
+  high.type = 'highpass'
+  high.frequency.value = 260
+  const low = ctx.createBiquadFilter()
+  low.frequency.value = 4700
+  input.connect(high).connect(low)
+  for (const [delay, position, level] of [
+    [0.019, -0.79, 0.091],
+    [0.027, 0.74, 0.085],
+    [0.043, 0.32, 0.061],
+    [0.066, -0.43, 0.052],
+  ]) {
+    const d = ctx.createDelay(0.1)
+    d.delayTime.value = delay
+    const pan = ctx.createStereoPanner()
+    pan.pan.value = position
+    low
+      .connect(d)
+      .connect(pan)
+      .connect(gain(ctx, level, out))
+    d.connect(gain(ctx, 0.22, d))
+  }
+}
+export function rack(ctx, out, fx, production = false) {
   const master = gain(ctx, 1, out)
   const limiter = ctx.createDynamicsCompressor()
   limiter.threshold.value = -10
@@ -97,6 +123,7 @@ export function rack(ctx, out, fx) {
     input.connect(shape).connect(low).connect(limiter)
   } else {
     input.connect(limiter)
+    if (production && fx === 'clean') room(ctx, input, limiter)
     if (fx === 'echo' || fx === 'space') {
       for (const delay of fx === 'echo'
         ? [0.29]
@@ -215,6 +242,7 @@ export function trigger(bus, layers, e, time, duration) {
         {
           m,
           ota: e.ota,
+          shape: e.shape,
           v: e.v * volume * Math.sqrt(together.length / group.length),
           kind: e.kind,
           section: e.part,
@@ -292,6 +320,17 @@ export function trigger(bus, layers, e, time, duration) {
         : 0.006
     env.setValueAtTime(0, start)
     env.linearRampToValueAtTime(target, start + attack)
+    if (e.shape && !s.hit && duration > attack) {
+      // On seeking, play only the remaining portion of the original envelope.
+      const skipped = Math.max(0, e.held - duration)
+      for (const [phase, level, bend] of e.shape) {
+        const dt = phase * e.held - skipped
+        if (dt <= attack || dt >= duration) continue
+        env.linearRampToValueAtTime(target * level, start + dt)
+        if (!e.ota && id !== 'chip')
+          src.detune.setTargetAtTime(bend, start + dt, 0.025)
+      }
+    }
     function rate(m) {
       const voice = melodic.indexOf(l) % 3
       const shift =
@@ -365,7 +404,12 @@ function vocalTrack(bus, layers, when, offset = 0) {
   return src
 }
 export function sequence(ctx, out, events, layers, fx, offset, original) {
-  const bus = rack(ctx, out, original ? 'clean' : fx)
+  const bus = rack(
+    ctx,
+    out,
+    original ? 'clean' : fx,
+    !original && events.some((e) => e.shape),
+  )
   const zero = ctx.currentTime + 0.02 - offset
   let i = 0,
     source,
@@ -411,17 +455,55 @@ export function sequence(ctx, out, events, layers, fx, offset, original) {
     },
   }
 }
-export async function render(events, layers, fx, duration) {
+export async function render(
+  events,
+  layers,
+  fx,
+  duration,
+  progress = () => {},
+) {
   const sr = 44100
   const ctx = new OfflineAudioContext(
     2,
     Math.ceil((duration + (['echo', 'space'].includes(fx) ? 1.35 : 0.6)) * sr),
     sr,
   )
-  const bus = rack(ctx, ctx.destination, fx)
+  const bus = rack(
+    ctx,
+    ctx.destination,
+    fx,
+    events.some((e) => e.shape),
+  )
   vocalTrack(bus, layers, 0)
-  for (const e of events) trigger(bus, layers, e, e.t, e.d)
-  return ctx.startRendering()
+  // Use a single audio graph so sustains, reverb and dynamics survive the
+  // boundaries. Create voices just ahead of playback, even on long exports.
+  const window = 6
+  const staged =
+    duration > 12 &&
+    typeof ctx.suspend === 'function' &&
+    typeof ctx.resume === 'function'
+  let i = 0
+  const schedule = (until) => {
+    while (i < events.length && events[i].t < until) {
+      const e = events[i++]
+      trigger(bus, layers, e, e.t, e.d)
+    }
+  }
+  schedule(staged ? window : Infinity)
+  if (!staged) return ctx.startRendering()
+  let next = window
+  let pause = ctx.suspend(next - 0.25)
+  const render = ctx.startRendering()
+  while (pause) {
+    await pause
+    progress(Math.floor((next / duration) * 100))
+    next += window
+    const more = next < duration
+    schedule(more ? next : Infinity)
+    pause = more ? ctx.suspend(next - 0.25) : null
+    await ctx.resume()
+  }
+  return render
 }
 export function wav(buffer, normalize = false) {
   const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) =>

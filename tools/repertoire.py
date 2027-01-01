@@ -105,7 +105,7 @@ def sample(name, midi, length):
     return x[i]+(x[i+1]-x[i])*(pos-i)
 
 
-def clips(score,number):
+def performances(score,number):
     rng=np.random.default_rng(number)
     v=score[score[:,3]==0]
     assert len(v)>0
@@ -125,13 +125,18 @@ def clips(score,number):
                 rng.choice(['sea18','omni6','sea9','omni12','sty0','ota5'])]
         if take==1:
             notes=notes[notes[:,3]!=0]  # instrumental stem
+        yield notes, sounds, rng.uniform(.7,1.,len(notes))
+
+
+def clips(score,number):
+    for take,(notes,sounds,levels) in enumerate(performances(score,number)):
         audio=np.zeros(SR*24)
-        for t,d,p,staff in notes:
+        for (t,d,p,staff),level in zip(notes,levels,strict=True):
             j=int(t*SR)
             n=min(len(audio)-j,max(1,int(d*SR*.96)))
             x=sample(sounds[int(staff)],p,n)
             env=np.minimum(1,np.minimum(np.arange(n)/110,np.arange(n,0,-1)/320))
-            audio[j:j+n]+=x*env*rng.uniform(.7,1.)*[1.04,.49,.66][int(staff)]
+            audio[j:j+n]+=x*env*level*[1.04,.49,.66][int(staff)]
         audio*=.8/max(.01,abs(audio).max())
         buf=io.BytesIO()
         sf.write(buf,audio,SR,format='MP3',compression_level=.55)

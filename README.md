@@ -4,6 +4,12 @@
 
 Transforme canto, assobio, percussão vocal ou um MP3 em notas tocadas pelos instrumentos da coleção Composer. O navegador faz a análise, toca o retorno e exporta WAV. Não envia o áudio para um servidor. Ao trocar de arquivo ou fechar a aba, a sessão é descartada.
 
+## Converter um MP3 com o Aprendiz
+
+Ao abrir uma música, **Aprendiz → Produção** acompanha a linha principal mesmo quando o baixo ganha volume. Nos trechos em que só há uma voz ou um instrumento, o Aprendiz reduz entradas falsas de acompanhamento. Em notas longas, acompanha variações de força e pequenas inflexões de afinação. Quando a banda entra, ajusta o volume das partes para deixar a melodia audível.
+
+Troque para **Equilibrado** para ouvir a conversão anterior com os mesmos instrumentos. **Sem revisão** permite comparar com a análise inicial. A troca aproveita o áudio já analisado. Em Produção, o efeito Natural inclui reflexões estéreo curtas. A exportação de faixas longas agenda os sons em blocos de seis segundos e preserva as notas que atravessam os blocos.
+
 ## Compare o que cada instrumento toca
 
 Toque em **Ver e ouvir** abaixo do nome da parte. As ondas mostram o áudio original e a prévia de cada aparelho separadamente, antes do volume e do equilíbrio do mixer. Cada linha usa sua própria escala de amplitude. Os traços verticais indicam os ataques detectados. Abaixo das ondas aparecem a nota ou o som e os tempos de início e fim. Toque na onda para posicionar o cursor, use **Próximo som** para pular para a próxima entrada e **Ir para este ponto** para voltar à música.
@@ -119,7 +125,7 @@ Os MP3 do banco já estão incluídos. A reconstrução opcional com `python too
 
 ## Treino e avaliação
 
-O Aprendiz tem oito redes neurais pequenas. Duas foram treinadas a partir de [149 canções de domínio público](CALIBRACAO.md). As outras seis usam os pesos de `docs/weights.js` e foram treinadas com 1.088.000 exemplos sintéticos. O gerador simula frases em maior e menor, notas de passagem, desvios de afinação, variações de intensidade, ruído e erros de tempo de cada detector. A rede de ritmo aprende a escolher entre seis tipos de acompanhamento projetados para o app. A síntese continua usando os instrumentos Composer. Nenhum arquivo enviado pelo usuário entra no treino.
+O Aprendiz tem nove redes neurais pequenas. Três usam exercícios derivados de [149 canções de domínio público](CALIBRACAO.md), com 100 obras para treino, 19 para validação e 30 para teste. As outras seis usam os pesos de `docs/weights.js` e foram treinadas com 1.088.000 exemplos sintéticos. O gerador simula frases em maior e menor, notas de passagem, desvios de afinação, variações de intensidade, ruído e erros de tempo de cada detector. A rede de ritmo aprende a escolher entre seis tipos de acompanhamento projetados para o app. A síntese continua usando os instrumentos Composer. Nenhum arquivo enviado pelo usuário entra no treino.
 
 | Tarefa | Exemplos de treino | Teste sintético com mais ruído | Acerto |
 | --- | ---: | ---: | ---: |

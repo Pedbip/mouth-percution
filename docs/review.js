@@ -176,5 +176,43 @@ export function revise(source, bpm, mode = 'balanced') {
     e.full = bar.weight >= high * 0.83 && bar.count >= 7
     if (e.part === 'chords' && e.full) e.v *= 0.87
   }
+  if (mode === 'production') mixPhrases(result, beat)
   return result
+}
+
+// Open space for the lead where it actually sings. Leave instrumental
+// responses up front and reduce isolated noisy transients in sparse bars.
+function mixPhrases(events, beat) {
+  const bins = new Map()
+  const slot = (t) => Math.floor(t / (beat * 0.5))
+  for (const e of events) {
+    if (e.off || e.audioOnly) continue
+    const at = slot(e.t)
+    if (e.part === 'voice' || e.part === 'melody') {
+      for (let j = at; j <= slot(end(e)); j++) {
+        const bin = bins.get(j) || {}
+        bin.lead = Math.max(bin.lead || 0, e.v)
+        bins.set(j, bin)
+      }
+    } else if (e.kind) {
+      for (let j = at - 4; j <= at + 4; j++) {
+        const bin = bins.get(j) || {}
+        bin.drums = (bin.drums || 0) + 1
+        if (e.kind === 'kick') bin.kick = true
+        bins.set(j, bin)
+      }
+    }
+  }
+  for (const e of events) {
+    const { lead = 0, drums = 0, kick } = bins.get(slot(e.t)) || {}
+    if (e.part === 'voice' || e.part === 'melody') {
+      if (!e.raw && !e.audioOnly)
+        e.v = Math.min(1, e.v * (e.full ? 1.16 : 1.08))
+    } else if (e.kind) {
+      const sparse = !kick && drums < 7
+      e.v *= (sparse ? 0.43 : 1) * (1 - 0.31 * lead)
+    } else if (e.part === 'bass')
+      e.v *= (1 - 0.21 * lead) * (e.d < 0.18 ? 0.63 : 1)
+    else if (e.part === 'chords') e.v *= 1 - 0.36 * lead
+  }
 }

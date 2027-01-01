@@ -1,5 +1,6 @@
 import { predict } from './arranger.js'
 import { transform, peakBin } from './spectrum.js'
+import { leadRow, traceLead } from './lead.js'
 
 const longFFT = transform(2048),
   midFFT = transform(1024),
@@ -9,7 +10,7 @@ const pc = (m) => (Math.round(m) + 120) % 12
 const near = (a, b) => Math.abs(a - b) < 0.72
 
 // Rank likely fundamentals, discounting peaks already explained by a lower partial.
-function peaks(a, bin, min, max) {
+export function peaks(a, bin, min, max) {
   const list = []
   let total = 0,
     top = 0
@@ -364,11 +365,20 @@ export function chooseChords(windows, duration, threshold = chordThreshold) {
       )
     })
 }
-export function analyzeBand(x, sr, raw, rate, progress, collect) {
+export function analyzeBand(
+  x,
+  sr,
+  raw,
+  rate,
+  progress,
+  collect,
+  trackLead = !collect,
+) {
   const duration = raw.length / rate
   const drums = percussion(x, sr, raw, rate)
   progress(25)
   const frames = [],
+    lattice = [],
     bass = [],
     rows = []
   let last = null,
@@ -409,6 +419,12 @@ export function analyzeBand(x, sr, raw, rate, progress, collect) {
     const melody = strongest(lead, last, Math.max(0.0006, max * 0.09))
     last = melody?.m ?? null
     frames.push({ t, m: last, v: melody?.v || 0 })
+    if (trackLead) {
+      const whistle =
+        melody ||
+        (max < 0.001 && strongest(peaks(b, sr / 1024, 3100, 4200), null, 0.001))
+      lattice.push(leadRow(list, whistle))
+    }
     bass.push({ t, m: low, v: bottom?.v || 0 })
     peak = Math.max(peak, melody?.v || 0)
     bassPeak = Math.max(bassPeak, bottom?.v || 0)
@@ -437,6 +453,7 @@ export function analyzeBand(x, sr, raw, rate, progress, collect) {
   return {
     duration,
     frames,
+    performance: trackLead ? traceLead(lattice, duration) : undefined,
     peak,
     bass,
     bassPeak,
