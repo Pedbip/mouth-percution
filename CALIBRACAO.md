@@ -1,5 +1,25 @@
 # Como o Aprendiz acompanha a melodia e escolhe o acompanhamento
 
+## Criação livre na versão 2.6
+
+O navegador sorteia valores independentes para a estrutura, a harmonia, a melodia, os acentos rítmicos e a execução quando você toca em **Gerar e ouvir**. O Aprendiz usa as redes da versão 2.5 para avaliar entradas e notas, com novos pesos relativos para as características de estilo no modo Livre. As redes não foram retreinadas nesta atualização.
+
+A cada música, [o gerador](docs/composition.js) monta as seções com comprimentos variáveis. Sorteia o próximo acorde conforme o anterior, a escala e a posição da frase. Distribui acentos entre melodia, acordes, baixo e bateria. O tema e as progressões só são lembrados dentro da própria composição. Os links antigos de exemplo abrem o estilo, sem carregar uma semente de música.
+
+### Teste com configurações fixas
+
+O comando `node tools/evaluate_variety.js` produz 128 partituras em cada uma de 14 configurações, a 112 BPM, Dó maior, com 60 segundos e a mesma formação por grupo. O teste compara a ordem e o início das seções, as fundamentais dos acordes por compasso, a linha do baixo e, nos oito primeiros compassos, o contorno e o ritmo da melodia. Os ataques são arredondados para semicolcheias, evitando contar pequenas variações de tempo como ritmos diferentes.
+
+| 8-bit Suave, 128 criações | Versão 2.5 | Versão 2.6 |
+| --- | ---: | ---: |
+| Estruturas distintas | 1 | 128 |
+| Sequências de acordes distintas | 4 | 128 |
+| Contornos melódicos distintos | 128 | 128 |
+| Ritmos melódicos distintos | 126 | 128 |
+| Linhas de baixo distintas | 128 | 128 |
+
+As colunas usam o mesmo teste com o gerador [da versão anterior](https://github.com/Pedbip/mouth-percution/tree/5a4be6c0ea3ca564ca02418bbd973e7382bf4679) e o atual. A contagem mede diversidade na amostra. Duas músicas ainda podem compartilhar acordes, notas e padrões de acentuação, especialmente dentro de um mesmo estilo.
+
 ## Composição e mixagem na versão 2.5
 
 ### Da referência ao exercício

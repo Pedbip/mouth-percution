@@ -692,21 +692,33 @@ try {
   })
   assert.ok(tails[1] > tails[0] * 3, JSON.stringify(tails))
   const link = new URL(p.url())
+  const prints = new Set()
   for (const [example, tempo, label] of [
+    ['suave', '112', 'Suave'],
     ['suave', '112', 'Suave'],
     ['handpan', '75', 'Handpan'],
   ]) {
     link.searchParams.set('exemplo', example)
     await p.goto(link.href)
     await ready()
-    assert.equal(await p.inputValue('#genBpm'), tempo)
+    assert.equal(await p.getAttribute('#genAuto', 'aria-pressed'), 'true')
     assert.ok(await p.locator('#generator').isVisible())
     assert.equal(await p.getAttribute('#play', 'aria-label'), 'Reproduzir')
-    await click('generate')
-    await p.waitForSelector('#play[aria-label="Pausar"]')
-    assert.ok((await p.textContent('#genInfo')).includes(label))
-    assert.equal(await p.inputValue('#bpm'), tempo)
-    await click('play')
+    await p.fill('#genBpm', tempo)
+    await p.press('#genBpm', 'Enter')
+    await p.fill('#genSeconds', '80')
+    for (let i = 0; i < 2; i++) {
+      await click('generate')
+      await p.waitForSelector('#play[aria-label="Pausar"]')
+      assert.ok((await p.textContent('#genInfo')).includes(label))
+      assert.equal(await p.inputValue('#bpm'), tempo)
+      await click('play')
+      const print = await p
+        .locator('#lane-melody canvas')
+        .evaluate((canvas) => canvas.toDataURL())
+      assert.ok(!prints.has(print), 'New music on every click and page reload')
+      prints.add(print)
+    }
   }
   async function setTime(id, t) {
     await p.fill('#' + id, t)

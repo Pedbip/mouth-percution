@@ -3,8 +3,14 @@ import { mapTine, mappedNotes, strikeSpec, strokeFor } from './kalimba.js'
 import { weight } from './routes.js'
 import { clamp, harmonyInterval } from './dsp.js'
 import balances from './style-mix.js'
-const mixFor = (layers) =>
-  balances[Object.values(layers).find((group) => group?.[0]?.scene)?.[0].scene]
+function mixFor(layers) {
+  const group = Object.values(layers).find((group) => group?.[0]?.scene)?.[0]
+  if (group?.scene !== 'free' || !group.blend) return balances[group?.scene]
+  const mix = Array(8).fill(0)
+  for (const [name, weight] of Object.entries(group.blend))
+    for (let i = 0; i < mix.length; i++) mix[i] += balances[name][i] * weight
+  return mix
+}
 const cache = new Map()
 export async function loadSample(ctx, key, [name, root, hit]) {
   if (!cache.has(key))

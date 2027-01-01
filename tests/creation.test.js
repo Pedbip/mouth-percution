@@ -1,6 +1,73 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { idea, composeIdea, styles } from '../docs/generator.js'
+import { newComposition } from '../docs/composition.js'
+
+test('every request composes fresh music even with an identical preview', () => {
+  const preview = {
+    ...idea(21, 60, 'chip', ['chip'], 'chip', 'soft'),
+    key: 0,
+    scale: 'major',
+    bpm: 112,
+  }
+  const a = newComposition(preview)
+  const b = newComposition(preview)
+  assert.notDeepEqual(a, b)
+  const piece = composeIdea(a, a)
+  assert.deepEqual(composeIdea(a, a), piece)
+  const melody = (s) =>
+    s.events.filter((e) => e.part === 'melody').map((e) => e.m)
+  assert.notDeepEqual(melody(piece), melody(composeIdea(b, b)))
+  assert.equal(a.scene, preview.scene)
+  assert.equal(a.bpm, 112)
+})
+
+test('at fixed tempo and key neither the song form nor the groove is drawn from a small list', () => {
+  for (const mood of ['pop', 'chip', 'handpan', 'auto']) {
+    const forms = new Set(),
+      harmonies = new Set(),
+      rhythms = new Set()
+    for (let seed = 0; seed < 24; seed++) {
+      const o = {
+        ...idea(seed, 60, mood, ['pan', 'omni'], 'clean', 'soft'),
+        bpm: 112,
+        key: 0,
+        scale: 'major',
+      }
+      const { sections, events } = composeIdea(o, o)
+      forms.add(JSON.stringify(sections))
+      const roots = new Map()
+      for (const e of events)
+        if (e.part === 'chords')
+          roots.set(Math.floor((e.t * 112) / 240 + 0.000001), e.root)
+      harmonies.add([...roots.values()].join(','))
+      rhythms.add(
+        events
+          .filter((e) => e.part === 'melody' && e.t < 16)
+          .map((e) => Math.round((e.t * 112) / 15))
+          .join(','),
+      )
+    }
+    assert.ok(forms.size >= 20, mood)
+    assert.ok(harmonies.size >= 20, mood)
+    assert.ok(rhythms.size >= 20, mood)
+  }
+})
+
+test('free 8-bit blends style features and honors manual timing', () => {
+  const o = idea(17, 45, 'auto', ['chip'])
+  assert.equal(o.scene, 'free')
+  assert.ok(Object.values(o.blend).every((w) => w > 0 && w < 1))
+  assert.ok(Math.abs(Object.values(o.blend).reduce((x, y) => x + y) - 1) < 1e-6)
+  assert.notDeepEqual(o.blend, idea(18, 45, 'auto', ['chip']).blend)
+  const piece = composeIdea(o, { ...o, bpm: 180 })
+  assert.equal(piece.duration, 45)
+  assert.ok(
+    piece.sections.every(
+      (s) => Math.abs(s.t * 0.75 - Math.round(s.t * 0.75)) < 0.00001,
+    ),
+  )
+})
 
 test('original compositions fill the requested time and finish on the tonic', () => {
   for (const style of Object.keys(styles))

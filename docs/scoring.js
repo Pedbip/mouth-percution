@@ -1,3 +1,12 @@
+import {
+  mixStyles,
+  structure,
+  slots,
+  pulse,
+  motif,
+  draw,
+  random,
+} from './composition.js'
 import textures from './reference-weights.js'
 import { player } from './style-player.js'
 
@@ -119,16 +128,6 @@ const mod = (n, d) => ((n % d) + d) % d
 const clamp = (x, a, b) => Math.max(a, Math.min(x, b))
 const nearest = (m, center) => m + 12 * Math.round((center - m) / 12)
 const pick = (rng, list) => list[Math.floor(rng() * list.length)]
-const ids = [
-  'soft',
-  'soft',
-  'platform',
-  'rush',
-  'quest',
-  'boss',
-  'neon',
-  'orbit',
-]
 export function character(mood, request, rng) {
   if (mood !== 'chip' && mood !== 'handpan') return {}
   const scene =
@@ -136,12 +135,25 @@ export function character(mood, request, rng) {
       ? 'handpan'
       : sceneList.includes(request)
         ? request
-        : pick(rng, ids)
+        : 'free'
   const models = scene === 'handpan' ? textures.pan : textures.chip
   let ticket = rng()
   const texture = models.findIndex((t) => (ticket -= t.weight) <= 0)
   const index = texture < 0 ? models.length - 1 : texture
   const base = models[index].tempo
+  if (scene === 'free') {
+    const blend = mixStyles(
+      rng,
+      sceneList.filter((name) => name !== 'soft'),
+    )
+    return {
+      scene,
+      texture: index,
+      blend,
+      tempo: Math.round(78 + 95 * rng()),
+      minor: 0.27 + 0.47 * rng(),
+    }
+  }
   const tempo =
     scene === 'handpan'
       ? base
@@ -156,104 +168,17 @@ export function character(mood, request, rng) {
   }
 }
 
-// Four functions (home, contrast, lift, bridge) per family of progressions.
-// Degrees are relative to the chosen scale. The bridge changes the tonal
-// centre briefly, then uses the dominant to rejoin the opening theme.
-const harmony = [
-  [
-    [0, 3, 5, 4],
-    [5, 2, 3, 4],
-    [3, 4, 0, 5],
-    [1, 5, 3, 4],
-  ],
-  [
-    [0, 5, 1, 4],
-    [3, 0, 2, 5],
-    [5, 3, 4, 0],
-    [1, 2, 3, 4],
-  ],
-  [
-    [0, 4, 5, 2],
-    [1, 3, 5, 4],
-    [3, 0, 4, 5],
-    [5, 2, 1, 4],
-  ],
-  [
-    [0, 2, 3, 4],
-    [5, 4, 3, 1],
-    [3, 5, 4, 0],
-    [1, 3, 2, 4],
-  ],
-]
-
-function structure(bars, rng, minor, scene) {
-  const progression = pick(rng, harmony).map((row) => row.slice())
-  if (minor) {
-    progression[1] = pick(rng, [
-      [5, 6, 2, 4],
-      [2, 6, 3, 0],
-      [3, 5, 2, 6],
-    ])
-    progression[3] = [3, 6, 5, 4]
-    // A diminished triad is a passing colour here, never a resting place.
-    for (const row of progression)
-      for (let i = 0; i < 4; i++) if (row[i] === 1) row[i] = 6
-  }
-  if (scene === 'boss') progression[0] = [0, 0, minor ? 5 : 3, 4]
-  const map = []
-  for (let i = 0; i < bars; i++) {
-    const phase = i % 4,
-      phrase = Math.floor(i / 4),
-      cycle = Math.floor(phrase / 8)
-    let id = [0, 0, 1, 2, 2, 3, 1, 2][phrase % 8]
-    if (bars <= 20) id = [0, 2, 1, 2, 0][phrase]
-    if (cycle % 2 === 1 && phrase % 8 === 1) id = 3
-    const closing = i === bars - 1
-    const intro = bars >= 16 && i < 2
-    const back = bars >= 12 && i >= bars - 4 && !closing
-    if (back || closing) id = 0
-    const section = closing
-      ? 'Final'
-      : intro
-        ? 'Introdução'
-        : back
-          ? 'Retorno'
-          : ['Tema', 'Preparação', 'Refrão', 'Ponte'][id]
-    const degree = closing ? 0 : i === bars - 2 ? 4 : progression[id][phase]
-    const energy = closing
-      ? 0.72
-      : intro
-        ? 0.58 + i * 0.13
-        : back
-          ? 0.73
-          : [0.81, 0.85, 1, 0.53][id]
-    map.push({
-      phase,
-      phrase,
-      cycle,
-      id,
-      section,
-      degree,
-      energy,
-      intro,
-      back,
-      closing,
-    })
-  }
-  return map
-}
-
-// Draw a new texture only at a four-bar phrase boundary. The reference
-// statistics are per 12 seconds, so faster music groups several phrases.
+// Change texture at generated phrase boundaries, keeping the tempo stable.
 function phraseDynamics(map, plan, bar, rng) {
   const kind = plan.scene === 'handpan' ? 'pan' : 'chip'
   const family = textures[kind],
     transition = textures.changes[kind]
-  const span = 4 * Math.max(1, Math.round(12 / (bar * 4)))
+  let nextChange = 12 / bar
   let state = plan.texture
   for (const [i, row] of map.entries()) {
     if (row.back || row.closing) state = plan.texture
-    else if (i > 0 && i % span === 0) {
+    else if (i >= nextChange && row.phase === 0) {
+      nextChange = i + 12 / bar
       let u = rng()
       const next = transition[state].findIndex((p) => (u -= p) <= 0)
       state = next === -1 ? family.length - 1 : next
@@ -265,30 +190,40 @@ function phraseDynamics(map, plan, bar, rng) {
 }
 
 // Reserve the ending for a cadence instead of stretching the beat clock.
-function score(plan, o, random, variation) {
+export function score(plan, o, variation) {
   const { seconds, scene, seed, texture } = plan
   const pan = scene === 'handpan'
-  const profile = (pan ? textures.pan : textures.chip)[texture]
-  const theme = random(seed ^ 0x8197fa31),
+  const profile = scene ? (pan ? textures.pan : textures.chip)[texture] : null
+  const theme = random(plan.melody ?? seed ^ 0x8197fa31),
     rng = random(seed ^ Math.imul(variation + 1, 0x369dea0f))
   const minor = o.scale === 'minor',
     scale = minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11]
-  const tonic = nearest(o.key, pan ? 55 : 67)
+  const tonic = nearest(o.key, pan ? 55 : scene ? 67 : 64)
   const pitch = (n) => tonic + 12 * Math.floor(n / 7) + scale[mod(n, 7)]
   const bars = Math.max(2, Math.round((seconds * o.bpm) / 240)),
     bar = 240 / o.bpm,
     step = bar / 16
-  const map = structure(bars, theme, minor, scene)
-  phraseDynamics(map, plan, bar, random(seed ^ 0x1c50e47a))
+  const map = structure(plan, bars, minor)
+  if (scene) phraseDynamics(map, plan, bar, random(seed ^ 0x1c50e47a))
   const events = [],
     sections = []
-  const net = player(pan ? 'space' : scene === 'soft' ? 'quest' : scene, o.bpm)
+  const net = player(
+    plan.blend ??
+      (pan ? 'space' : scene === 'soft' ? 'quest' : (scene ?? plan.mood)),
+    o.bpm,
+  )
   const lines = { melody: [], bass: [], support: [] }
   for (let i = 0; i < bars; i++) {
     const row = map[i],
       degree = row.degree
     row.triad = [0, 2, 4].map((k) => pitch(degree + k))
-    if (!pan && minor && degree === 4 && (scene === 'boss' || i === bars - 2))
+    if (
+      scene &&
+      !pan &&
+      minor &&
+      degree === 4 &&
+      (scene === 'boss' || i === bars - 2)
+    )
       row.triad[1]++
     if (sections.at(-1)?.section !== row.section)
       sections.push({ t: i * bar, section: row.section })
@@ -308,6 +243,7 @@ function score(plan, o, random, variation) {
   }
   return {
     map,
+    feel: pulse(plan),
     profile,
     theme,
     rng,
@@ -327,21 +263,8 @@ function score(plan, o, random, variation) {
   }
 }
 
-// Choose a small number of well-spaced attacks jointly, so a strong accent
-// cannot be crowded out just because an earlier subdivision was sampled first.
-function slots(candidates, count, separation, first) {
-  const chosen = first == null ? [] : [first]
-  candidates.sort((a, b) => b.score - a.score)
-  for (const { t } of candidates) {
-    if (chosen.length >= count) break
-    if (chosen.every((other) => Math.abs(t - other) >= separation))
-      chosen.push(t)
-  }
-  return chosen.sort((a, b) => a - b)
-}
-
 function hooks(s, scene, tempo) {
-  const { theme, net, profile } = s
+  const { theme, net, profile, feel } = s
   const pulse = ['rush', 'boss'].includes(scene),
     air = scene === 'orbit'
   const rate =
@@ -359,51 +282,18 @@ function hooks(s, scene, tempo) {
     air ? 2 : 4,
     pulse ? 8 : 7,
   )
-  const cells = []
-  for (let id = 0; id < 8; id++) {
-    const active = id % 2 === 0
-    const limit = active ? 16 : 13
-    const start = active || theme() > 0.42 ? 0 : 2
-    const count = clamp(
-      budget + Math.floor(theme() * 3) - 1 - (active ? 0 : 1),
-      2,
-      8,
-    )
-    const candidates = Array.from({ length: limit }, (_, t) => {
-      const { p } = net.rhythm(
-        'melody',
-        t,
-        id,
-        0.87,
-        0.37,
-        false,
-        false,
-        false,
-        0,
-      )
-      return { t, score: p + 0.68 * theme() + (t % 2 === 0 ? 0.15 : 0) }
-    }).filter((c) => c.t >= start)
-    const times = slots(candidates, count, air ? 3 : 2, start)
-    let degree = pick(theme, [0, 2, 2, 4, -2])
-    const direction = theme() > 0.5 ? 1 : -1
-    const turn = 1 + Math.floor(theme() * Math.max(1, times.length - 1))
-    const outline = times.map((_, i) => {
-      if (i === 0) return degree
-      const move = pick(
-        theme,
-        pulse ? [1, 1, 2, 2, 3, -1] : [1, 1, 1, 2, 3, -1],
-      )
-      const next = degree + move * direction * (i < turn ? 1 : -1)
-      degree = next > 6 ? 6 - (next - 6) : next < -4 ? -4 + (-4 - next) : next
-      return degree
-    })
-    cells.push({ times, outline })
+  const count = 2 + Math.floor(theme() * 3)
+  const cells = Array.from({ length: count * 4 }, (_, i) =>
+    motif(theme, net, feel, i, budget, air),
+  )
+  return ({ id, phase, cycle }) => {
+    const turn = id === 0 || id === 2 ? 0 : cycle
+    return cells[id * count + ((phase + turn) % count)]
   }
-  return cells
 }
 
-export function chipScore(plan, o, variation, random) {
-  const s = score(plan, o, random, variation)
+export function chipScore(plan, o, variation) {
+  const s = score(plan, o, variation)
   const { net, tonic, lines, step, bar, bars, map, write, rng, pitch } = s
   const { scene } = plan
   const soft = scene === 'soft',
@@ -421,7 +311,7 @@ export function chipScore(plan, o, variation, random) {
     const {
       id,
       phase,
-      cycle,
+      turn,
       energy,
       intro,
       back,
@@ -432,11 +322,13 @@ export function chipScore(plan, o, variation, random) {
     } = map[i]
     const swing = neon
       ? 0.145
-      : scene === 'platform'
-        ? 0.078
-        : soft
-          ? profile.swing * 0.6
-          : 0
+      : scene === 'free'
+        ? s.feel.swing
+        : scene === 'platform'
+          ? 0.078
+          : soft
+            ? profile.swing * 0.6
+            : 0
     const root = mod(triad[0], 12),
       third = triad[1] - triad[0]
     const base = nearest(root, 39)
@@ -454,21 +346,31 @@ export function chipScore(plan, o, variation, random) {
       write(i, 'drums', t, kind === 'hat' ? 0.66 : 1.17, v, { kind, m: 60 })
     if (closing) {
       const end = (plan.seconds - i * bar) / step
-      write(i, 'bass', 0, end * 0.72, 0.71, { m: base })
-      write(i, 'melody', 0, end * 0.76, 0.8, { m: tonic })
-      chord(0, end * 0.16, nearest(triad[2], 57), 0.63)
-      chord(end * 0.17, end * 0.64, nearest(triad[1], 57), 0.55)
-      hit('kick', 0, 0.55)
+      const pickup = rng() < 0.45 ? end * (0.09 + 0.13 * rng()) : 0
+      const turn = end * (0.14 + 0.31 * rng())
+      const first = rng() < 0.5 ? 1 : 2
+      write(i, 'bass', 0, end * (0.53 + 0.39 * rng()), 0.71, { m: base })
+      if (pickup)
+        write(i, 'melody', 0, pickup * 0.8, 0.57, {
+          m: nearest(triad[1], tonic),
+        })
+      write(i, 'melody', pickup, end * (0.72 + 0.18 * rng()) - pickup, 0.8, {
+        m: tonic,
+        chipLead: true,
+      })
+      chord(0, turn * 0.9, nearest(triad[first], 57), 0.63)
+      chord(
+        turn,
+        end * (0.81 + 0.13 * rng()) - turn,
+        nearest(triad[3 - first], 57),
+        0.55,
+      )
+      if (rng() < 0.75) hit('kick', 0, 0.55)
       continue
     }
-    const turn = phase === 3 || i === bars - 2
     const fill = turn && (!back || i === bars - 2)
-    const idx =
-      id === 0 || full
-        ? 2 * id + (phase % 2)
-        : 2 * ((id + cycle) % 4) + (phase % 2)
-    const cell = cells[idx]
-    const breathe = turn || phase === 1 || breakdown
+    const cell = cells(map[i])
+    const breathe = turn || phase % 2 === 1 || breakdown
     let times = cell.times.filter((t) => !breathe || t < (turn ? 11 : 13))
     if (
       (phase === 2 || id === 1) &&
@@ -492,7 +394,7 @@ export function chipScore(plan, o, variation, random) {
       const gap =
         (times[j + 1] ?? (breathe ? (turn ? 11.65 : 12.78) : 16)) - tick
       const end = last && breathe
-      const lift = phase === 2 ? 2 : phase === 3 ? -1 : 0
+      const lift = phase === 2 ? 2 : turn ? -1 : 0
       const goal = pitch(
         cell.outline[j] + lift + (full ? 2 : breakdown ? -2 : 0),
       )
@@ -542,7 +444,8 @@ export function chipScore(plan, o, variation, random) {
     }
     // The second pitched channel is shared by broken chords and replies.
     // A response replaces the end of the ostinato and respects the lead rest.
-    const answer = breathe && !intro && i < bars - 2 && (!boss || phase === 1)
+    const answer =
+      breathe && !intro && i < bars - 2 && (!boss || !turn || phase === 1)
     const cutoff = answer ? 12 : boss && turn ? 10 : 16
     const bassPulses = [],
       harmony = [],
@@ -565,13 +468,18 @@ export function chipScore(plan, o, variation, random) {
       }
       const kick = decide('kick')
       const bass = decide('bass', false, kick.p > 0.6)
-      bassPulses.push({ t: tick, score: bass.p + 0.25 * kick.p + rng() * 0.4 })
+      bassPulses.push({
+        t: tick,
+        score:
+          bass.p + 0.25 * kick.p + 0.48 * s.feel.accents[tick] + rng() * 0.52,
+      })
       if (tick < cutoff)
         harmony.push({
           t: tick,
           score:
             decide('chords').p +
-            0.52 * rng() +
+            0.64 * rng() +
+            0.28 * s.feel.accents[tick] +
             (!singer ? 0.28 : 0) +
             (tick % 2 ? 0 : 0.12),
         })
@@ -586,7 +494,7 @@ export function chipScore(plan, o, variation, random) {
       const force = tick === 0 && !breakdown
       const styleVolume =
         (orbit ? 0.46 : soft ? 0.71 : 1) * (1 + 0.14 * densityChange)
-      if (force || kick.p > 0.32 + rng() * 0.53)
+      if (force || kick.p + 0.24 * s.feel.accents[tick] > 0.42 + rng() * 0.59)
         percussion.push(['kick', tick, 0.92 * kick.v * styleVolume])
       else if (snare.p > 0.27 + rng() * 0.54 || (fill && tick === 15 && drive))
         percussion.push([
@@ -665,14 +573,13 @@ export function chipScore(plan, o, variation, random) {
       2,
       neon ? null : 0,
     )
-    const order = pick(rng, [
-      [0, 1, 2, 1],
-      [2, 1, 0, 1],
-      [0, 2, 1, 2],
-    ])
+    let finger = Math.floor(rng() * 3),
+      direction = rng() < 0.5 ? -1 : 1
     for (const [j, t] of arps.entries()) {
       const gap = (arps[j + 1] ?? cutoff) - t
-      let m = sonority[order[j % 4]]
+      let m = sonority[finger]
+      if (rng() < 0.2 + s.feel.reach) direction = -direction
+      finger = mod(finger + direction, 3)
       const lead = at(t + drift(t))
       if (lead != null && Math.abs(lead - m) <= 2)
         m = sonority.find((n) => Math.abs(n - lead) > 2) ?? m - 12
@@ -687,8 +594,17 @@ export function chipScore(plan, o, variation, random) {
       )
     }
     if (answer) {
-      const steps =
-        turn && drive ? [12, 13, 14, 15] : turn ? [12, 14] : [13, 15]
+      const first = turn ? 12 : 13
+      const options = Array.from({ length: 16 - first }, (_, n) => ({
+        t: first + n,
+        score: s.feel.accents[first + n] + rng(),
+      }))
+      const steps = slots(
+        options,
+        1 + draw(rng, [0.15, 1, drive ? 0.88 : 0.1, drive ? 0.4 : 0]),
+        1,
+        first,
+      )
       for (const [j, t] of steps.entries()) {
         const gap = (steps[j + 1] ?? 16) - t
         const goal =
@@ -721,8 +637,8 @@ export function chipScore(plan, o, variation, random) {
 // The centre note and a small ring of tuned notes alternate. Each attack
 // can keep ringing under the other hand, but never under a second strike
 // of the same note. The profile sets the number of strokes, not a loop.
-export function handpanScore(plan, o, variation, random) {
-  const s = score(plan, o, random, variation)
+export function handpanScore(plan, o, variation) {
+  const s = score(plan, o, variation)
   const { net, tonic, lines, step, bar, bars, map, write, rng, theme, pitch } =
     s
   const ring = [-3, -2, 0, 1, 2, 4, 5, 7, 8, 9].map(pitch)
@@ -747,7 +663,7 @@ export function handpanScore(plan, o, variation, random) {
       color: profile,
     } = map[i]
     const sustain = 0.46 + 0.91 * profile.tail
-    const intensity = clamp(profile.attacks, 1.65, 3.55)
+    const intensity = clamp(profile.attacks * s.feel.activity, 1.58, 3.72)
     const full = id === 2
     const root = mod(triad[0], 12),
       third = triad[1] - triad[0]
@@ -765,20 +681,22 @@ export function handpanScore(plan, o, variation, random) {
     })
     if (closing) {
       const length = (plan.seconds - i * bar) / step
-      write(i, 'chords', length * 0.075, length * 0.69, 0.59, {
-        notes: [pitch(4)],
+      const tap = length * (0.06 + rng() * 0.11)
+      const arrival = tap + length * (0.07 + rng() * 0.09)
+      write(i, 'chords', tap, length * (0.82 + 0.1 * rng()) - tap, 0.59, {
+        notes: [pitch(rng() < 0.5 ? 4 : 2)],
         root,
         third,
         ...playing,
       })
-      write(i, 'melody', length * 0.18, length * 0.7, 0.71, {
+      write(i, 'melody', arrival, length * 0.9 - arrival, 0.71, {
         m: tonic,
         ...playing,
       })
       continue
     }
     const budget = Math.round(intensity * bar * amount * 1.14)
-    const phraseEnd = phase === 3
+    const phraseEnd = map[i].turn
     const last = phraseEnd ? (full ? 13 : 12) : 16
     const candidates = []
     for (let tick = 1; tick < last; tick++) {
@@ -795,14 +713,17 @@ export function handpanScore(plan, o, variation, random) {
       )
       const pulse = tick % 4 === 0 ? 0.54 : tick % 2 === 0 ? 0.33 : 0.08
       const spacing = id === 3 && tick >= 8 ? -0.7 : 0
-      candidates.push({ t: tick, score: p + pulse + spacing + rng() * 0.52 })
+      candidates.push({
+        t: tick,
+        score: p + pulse + spacing + s.feel.accents[tick] * 0.55 + rng() * 0.75,
+      })
     }
     const count = clamp(budget - 1 - (phraseEnd ? 1 : 0), 2, 13)
     const taps = slots(
       candidates,
       count,
       count > 7 ? 1 : 2,
-      phase === 2 ? 3 : 2,
+      1 + draw(rng, [0.23, 1, 0.5, 0.24]),
     )
     const cell = motifs[id === 0 || full ? id : (id + cycle) % 4]
     for (const [j, tick] of taps.entries()) {
@@ -860,7 +781,9 @@ export function handpanScore(plan, o, variation, random) {
       )
     }
     if (!intro && i % 2 === 1 && (!phraseEnd || full)) {
-      const t = phraseEnd ? 14 : 6
+      const t = phraseEnd
+        ? 13 + Math.floor(rng() * 3)
+        : 3 + Math.floor(rng() * 10)
       write(i, 'drums', t, 0.48, 0.12 + 0.13 * profile.pulse, {
         kind: 'hat',
         m: 60,

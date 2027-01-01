@@ -44,8 +44,10 @@ const choose = network(bank.note),
   time = network(bank.rhythm)
 
 export function player(style, bpm) {
-  const index = bank.styles.indexOf(style)
-  if (index < 0) throw new Error('Unknown style ' + style)
+  const weights = Float32Array.from(bank.styles, (name) =>
+    typeof style === 'string' ? Number(name === style) : (style[name] ?? 0),
+  )
+  if (!weights.some(Boolean)) throw new Error('Unknown style ' + style)
   const attack = new Float32Array(43),
     note = new Float32Array(36)
   function rhythm(
@@ -60,8 +62,8 @@ export function player(style, bpm) {
     fill = 0,
   ) {
     attack.fill(0)
-    attack[index] =
-      attack[10 + lanes.indexOf(part)] =
+    attack.set(weights)
+    attack[10 + lanes.indexOf(part)] =
       attack[16 + tick] =
       attack[32 + (bar % 4)] =
         1
@@ -93,7 +95,8 @@ export function player(style, bpm) {
       Number(last === 0 && previous.at(-3) === prev)
     const role = part === 'bass' ? 2 : part === 'support' ? 1 : 0
     note.fill(0)
-    note[index] = note[10 + role] = 1
+    note.set(weights)
+    note[10 + role] = 1
     note.set(
       [
         accents[tick],

@@ -42,6 +42,7 @@ import {
   trigger,
   wav,
 } from './audio.js'
+import { newComposition } from './composition.js'
 import { idea, composeIdea, styles as moods } from './generator.js'
 import { scenes, chipBacking } from './scoring.js'
 import { icon, art } from './art.js'
@@ -180,7 +181,7 @@ function previewTempo() {
   $('chipControls').hidden = next.mood !== 'chip'
   $('chipHint').textContent =
     $('chipStyle').value === 'auto'
-      ? 'Cada nova música sorteia um dos sete climas.'
+      ? 'O Aprendiz cria um ritmo e um tema novos para cada música.'
       : scenes[$('chipStyle').value][3]
   if (!creation && pressed('genAuto')) showTempo(next.bpm)
 }
@@ -223,7 +224,7 @@ function generatorPanel(open) {
     for (const [k, v] of Object.entries(old.settings)) $(k).value = v
     $('track').textContent = title
     $('genInfo').textContent =
-      'Escolha os instrumentos ou um estilo pronto abaixo. Gerar e ouvir cria uma música nova.'
+      'Cada clique em Gerar e ouvir cria uma música do zero com os instrumentos selecionados.'
     restoreMix(old.mix)
     ranges.reset(old.ranges)
     previewTempo()
@@ -244,7 +245,7 @@ function generate() {
       ['mode', 'key', 'scale', 'bpm', 'fx'].map((k) => [k, $(k).value]),
     ),
   }
-  const plan = nextIdea()
+  const plan = newComposition(nextIdea())
   nextSeed = newSeed()
   creation = { previous, plan, autoBpm: plan.bpm, sections: [] }
   ranges.reset()
@@ -299,6 +300,7 @@ function selection(all = false) {
       bank: catalog[l.id],
       learn: composing() || opts().review !== 'off',
       scene: creation?.plan.scene,
+      blend: creation?.plan.blend,
       hints: !composing() && opts().review !== 'off' ? data?.hints : null,
       featured:
         preset !== null &&
@@ -582,7 +584,11 @@ function guidance() {
       ' BPM · Versão ' +
       (variation + 1)
     $('genInfo').textContent =
-      (mood === 'chip' ? '8-bit · ' + scenes[scene][0] : moods[mood][0]) +
+      (mood === 'chip'
+        ? '8-bit · ' + (scenes[scene]?.[0] ?? 'Livre')
+        : creation.plan.blend
+          ? 'Livre'
+          : moods[mood][0]) +
       ' · ' +
       fmt(seconds) +
       ' · ' +
@@ -1875,37 +1881,34 @@ function exercise() {
   })
   return b
 }
-// A listening example is a recipe for the first composition only. It never
-// starts audio, imports a file or changes what is saved on the device.
-function loadExample() {
-  const name = new URLSearchParams(location.search).get('exemplo')
-  const examples = {
-    suave: ['soft', 1, 112, 60, 755141],
-    plataforma: ['platform', 10, 138, 54, 7291],
-    corrida: ['rush', 2, 166, 60, 5612],
-    aventura: ['quest', 3, 108, 64, 12045],
-    batalha: ['boss', 10, 152, 52, 6807],
-    funk: ['neon', 1, 114, 58, 8042],
-    espacial: ['orbit', 3, 86, 72, 23143],
-    handpan: ['handpan', 9, 75, 80, 95],
-    pop: ['pop', 6, 105, 56, 4001],
-    balanco: ['brisa', 8, 96, 60, 9922],
-    ambiente: ['space', 4, 77, 68, 46567],
-    eletronica: ['dance', 5, 122, 62, 7189],
+// Old links can still open a style. Only the user's next click composes
+// the music, using fresh randomness even after reloading the same URL.
+function openStyle() {
+  const params = new URLSearchParams(location.search)
+  const name = params.get('estilo') ?? params.get('exemplo')
+  const names = {
+    suave: 'soft',
+    plataforma: 'platform',
+    corrida: 'rush',
+    aventura: 'quest',
+    batalha: 'boss',
+    funk: 'neon',
+    espacial: 'orbit',
+    handpan: 'handpan',
+    pop: 'pop',
+    balanco: 'brisa',
+    ambiente: 'space',
+    eletronica: 'dance',
+    livre: 'auto',
   }
-  if (!Object.hasOwn(examples, name)) return
-  const [scene, preset, bpm, seconds, seed] = examples[name]
+  if (!Object.hasOwn(names, name)) return
+  const scene = names[name]
   const chip = Object.hasOwn(scenes, scene)
-  nextSeed = seed
-  choosePreset(preset)
+  if (chip) choosePreset(1)
+  else if (scene === 'handpan') choosePreset(9)
   $('genStyle').value = chip ? 'chip' : scene
   if (chip) $('chipStyle').value = scene
-  $('genSeconds').value = seconds
-  lengthChanged()
-  adjustTempo(bpm)
   generatorPanel(true)
-  $('genInfo').textContent =
-    'Exemplo pronto. Toque em Gerar e ouvir para escutar. O próximo toque cria outra música.'
 }
 async function boot() {
   busy = true
@@ -1923,7 +1926,7 @@ async function boot() {
     ' sons'
   file = exercise()
   title = 'Exercício de afinação'
-  loadExample()
+  openStyle()
   analyze()
 }
 boot().catch(fail)
