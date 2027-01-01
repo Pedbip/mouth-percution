@@ -1,0 +1,58 @@
+{
+  "soft": {
+    "scores": 20,
+    "flat": 0.273801,
+    "fitted": 0.088174,
+    "closer": 19,
+    "median_attacks": 3.083
+  },
+  "platform": {
+    "scores": 20,
+    "flat": 0.413057,
+    "fitted": 0.078467,
+    "closer": 20,
+    "median_attacks": 5.25
+  },
+  "quest": {
+    "scores": 20,
+    "flat": 0.300737,
+    "fitted": 0.220386,
+    "closer": 20,
+    "median_attacks": 3.042
+  },
+  "rush": {
+    "scores": 20,
+    "flat": 0.228628,
+    "fitted": 0.073612,
+    "closer": 20,
+    "median_attacks": 5.333
+  },
+  "boss": {
+    "scores": 20,
+    "flat": 0.491097,
+    "fitted": 0.117492,
+    "closer": 20,
+    "median_attacks": 4.417
+  },
+  "neon": {
+    "scores": 20,
+    "flat": 0.504242,
+    "fitted": 0.115465,
+    "closer": 20,
+    "median_attacks": 4.75
+  },
+  "orbit": {
+    "scores": 20,
+    "flat": 0.335512,
+    "fitted": 0.171278,
+    "closer": 17,
+    "median_attacks": 2.292
+  },
+  "handpan": {
+    "scores": 20,
+    "flat": 0.108333,
+    "fitted": 0.107098,
+    "closer": 10,
+    "median_attacks": 2.667
+  }
+}

@@ -221,7 +221,8 @@ dialog {
   font-size: 13px;
 }
 .genFields {
-  gap: 24px;
+  flex-wrap: wrap;
+  gap: 14px 24px;
 }
 .genFields > label {
   display: grid;
@@ -290,6 +291,39 @@ dialog {
   margin-top: 13px;
   font-size: 12px;
   color: #c5b9d5;
+}
+#chipControls:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-basis: 100%;
+  grid-column: 1/-1;
+  order: 1;
+  padding-top: 14px;
+  border-top: 1px solid #493952;
+}
+#chipControls label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+}
+#chipHint {
+  font-size: 13px;
+  color: #dbcaff;
+}
+@media (max-width: 760px) {
+  #chipControls:not([hidden]) {
+    display: grid;
+    gap: 8px;
+    order: 0;
+    border: 0;
+    padding: 0;
+  }
+  #chipStyle {
+    flex: 1;
+    min-width: 0;
+  }
 }
 #generate {
   min-width: 146px;
@@ -385,6 +419,183 @@ canvas,
 }
 #seek {
   opacity: 0;
+}
+#scope.selecting #seek {
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+#rangePanel #regionList {
+  width: auto;
+}
+#editRange {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+#regionMarks,
+#rangeBand {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+#regionMarks i {
+  position: absolute;
+  bottom: 0;
+  height: 4px;
+  background: #74d7bd;
+  border-right: 2px solid #111115;
+}
+#rangeBand {
+  right: auto;
+  background: #c6a8ff1e;
+  border-inline: 2px solid #cfb5ff;
+}
+#rangeBand.repeating {
+  background: #ff875521;
+  border-color: #ff976c;
+}
+.rangeHandle {
+  position: absolute;
+  z-index: 2;
+  width: 30px;
+  height: 30px;
+  justify-content: center;
+  border-radius: 7px;
+  cursor: ew-resize;
+  touch-action: none;
+  background: #dbc6ff;
+  color: #211627;
+  font-weight: 800;
+  border: 1px solid #201329;
+  transform: translateX(-50%);
+}
+.rangeHandle[hidden] {
+  display: none;
+}
+#handleA {
+  top: 1px;
+  margin-left: 5px;
+}
+#handleB {
+  bottom: 2px;
+  margin-left: -5px;
+}
+#rangePanel {
+  border-top: 1px solid #35313f;
+  padding: 12px 18px;
+}
+.rangeLine {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rangeLine > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.rangeLine input {
+  width: 97px;
+  min-width: 0;
+  padding: 7px;
+  border: 1px solid #454052;
+  border-radius: 7px;
+  background: #201d2a;
+  color: white;
+  text-align: center;
+  font:
+    14px Consolas,
+    monospace;
+}
+#rangePanel small {
+  display: block;
+  color: #bdb7c9;
+  line-height: 1.55;
+  margin: 10px 0;
+  font-size: 12px;
+}
+#rangePanel .mini {
+  min-height: 34px;
+  padding: 0 11px;
+}
+#rangePanel .mini[aria-pressed='true'],
+#saveRegion,
+#editRange[aria-expanded='true'] {
+  color: #1b1327;
+  background: #cfb5ff;
+  border-color: #cfb5ff;
+}
+#rangePanel #saveRegion {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+#regionList {
+  max-width: 100%;
+  font-size: 13px;
+}
+#rangeParts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 8px 24px;
+  margin-top: 14px;
+}
+#rangeParts > div {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr 1.1fr;
+  align-items: center;
+  gap: 7px;
+  border-top: 1px solid #2c2a32;
+  padding-top: 8px;
+}
+#rangeParts span {
+  font-size: 13px;
+  line-height: 1.3;
+}
+#rangeParts .custom span {
+  color: #93e2c9;
+}
+#rangeParts select {
+  font-size: 12px;
+  min-width: 0;
+  width: 100%;
+  padding-left: 8px;
+}
+#rangeParts select:disabled {
+  opacity: 0.5;
+}
+@media (max-width: 760px) {
+  #rangePanel {
+    padding: 10px;
+  }
+  .rangeLine {
+    gap: 7px;
+  }
+  .rangeLine input {
+    font-size: 16px;
+    width: 103px;
+    padding: 5px;
+  }
+  #rangePanel .mini {
+    padding: 0 8px;
+  }
+  #rangeParts > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #rangeParts span {
+    grid-column: 1/-1;
+  }
+  #rangeParts select {
+    padding-left: 4px;
+  }
+  #editRange {
+    padding: 0 7px;
+    font-size: 11px;
+  }
+  #track {
+    min-width: 0;
+  }
 }
 #scope:focus-within {
   outline: 1px solid #cdbeff66;

@@ -2,6 +2,9 @@ import { express } from './otamatone.js'
 import { mapTine, mappedNotes, strikeSpec, strokeFor } from './kalimba.js'
 import { weight } from './routes.js'
 import { clamp, harmonyInterval } from './dsp.js'
+import balances from './style-mix.js'
+const mixFor = (layers) =>
+  balances[Object.values(layers).find((group) => group?.[0]?.scene)?.[0].scene]
 const cache = new Map()
 export async function loadSample(ctx, key, [name, root, hit]) {
   if (!cache.has(key))
@@ -111,7 +114,7 @@ function room(ctx, input, out) {
     d.connect(gain(ctx, 0.22, d))
   }
 }
-export function rack(ctx, out, fx, production = false) {
+export function rack(ctx, out, fx, production = false, balance) {
   const master = gain(ctx, 1, out)
   const limiter = ctx.createDynamicsCompressor()
   limiter.threshold.value = -10
@@ -129,23 +132,35 @@ export function rack(ctx, out, fx, production = false) {
     const shape = ctx.createWaveShaper()
     shape.curve = curve
     const low = ctx.createBiquadFilter()
-    low.frequency.value = 5800
+    low.frequency.value = balance?.[6] || 5800
+    if (balance) low.Q.value = -2
     input.connect(shape).connect(low).connect(limiter)
   } else {
     input.connect(limiter)
     if (production && fx === 'clean') room(ctx, ambience, limiter)
     if (fx === 'echo' || fx === 'space') {
+      const resonant = fx === 'space' && balance === balances.handpan
       for (const delay of fx === 'echo'
         ? [0.29]
-        : [0.039, 0.063, 0.107, 0.173]) {
+        : resonant
+          ? [0.031, 0.053, 0.089, 0.137, 0.191, 0.239]
+          : [0.039, 0.063, 0.107, 0.173]) {
         const d = ctx.createDelay()
         d.delayTime.value = delay
         const low = ctx.createBiquadFilter()
-        low.frequency.value = 3400
+        low.frequency.value = resonant ? 1620 : 3400
         ambience.connect(d).connect(low)
-        const wet = gain(ctx, fx === 'echo' ? 0.32 : 0.17, limiter)
-        low.connect(wet)
-        low.connect(gain(ctx, 0.38, d))
+        const wet = gain(
+          ctx,
+          fx === 'echo' ? 0.32 : resonant ? 0.105 : 0.17,
+          limiter,
+        )
+        if (resonant) {
+          const side = ctx.createStereoPanner()
+          side.pan.value = [0.031, 0.089, 0.239].includes(delay) ? -0.71 : 0.71
+          low.connect(side).connect(wet)
+        } else low.connect(wet)
+        low.connect(gain(ctx, resonant ? 0.52 : 0.38, d))
       }
     }
   }
@@ -153,6 +168,7 @@ export function rack(ctx, out, fx, production = false) {
     ctx,
     input,
     ambience,
+    balance,
     dry: limiter,
     stop() {
       master.gain.setTargetAtTime(0, ctx.currentTime, 0.006)
@@ -210,7 +226,22 @@ export function trigger(bus, layers, e, time, duration) {
     const group = layers[e.track || e.part]
     if (!group?.length || e.gain === 0 || e.audioOnly || e.raw) return
     const notes = e.notes || [e.m]
+    const color =
+      bus.balance?.[
+        e.kind === 'kick'
+          ? 3
+          : e.kind === 'snare'
+            ? 4
+            : e.kind === 'hat'
+              ? 5
+              : e.part === 'bass'
+                ? 1
+                : e.part === 'chords' || e.part === 'support'
+                  ? 2
+                  : 0
+      ] ?? 1
     const volume =
+      color *
       {
         voice: layers.vocal ? 0.53 : 1,
         melody: 1,
@@ -279,6 +310,8 @@ export function trigger(bus, layers, e, time, duration) {
         {
           m,
           ota: e.ota,
+          chipLead: e.chipLead,
+          bloom: e.bloom,
           shape: e.shape,
           v: e.v * volume * Math.sqrt(together.length / group.length),
           touch: e.v,
@@ -354,6 +387,15 @@ export function trigger(bus, layers, e, time, duration) {
           : ensemble || e.section
             ? l.pan
             : 0
+    if (bus.balance) {
+      const field = e.bloom && id === 'pan' && e.section !== 'bass'
+      const spread = field ? ((Math.round(e.m) % 5) - 2) * 0.12 : 0
+      pan.pan.value = clamp(
+        (pan.pan.value * (field ? 0.49 : 1) + spread) * bus.balance[7],
+        -0.85,
+        0.85,
+      )
+    }
     pan.connect(input)
     if (bus.ambience) {
       const amount = mix.send == null ? 1 : 0.08 + 1.07 * mix.send
@@ -375,11 +417,33 @@ export function trigger(bus, layers, e, time, duration) {
     const attack =
       s.hit || id === 'kal'
         ? 0.001
-        : role && ['air', 'sea', 'live'].includes(id)
-          ? 0.05
-          : 0.006
+        : e.bloom && id === 'pan'
+          ? 0.002
+          : role && ['air', 'sea', 'live'].includes(id)
+            ? 0.05
+            : 0.006
     env.setValueAtTime(0, start)
     env.linearRampToValueAtTime(target, start + attack)
+    if (e.bloom && id === 'pan' && !s.hit) {
+      // A bright attack gives way to a quieter resonance. The tail can
+      // overlap another field without masking the next soft stroke.
+      env.setTargetAtTime(target * 0.35, start + attack, 0.19)
+    }
+    if (e.chipLead && id === 'chip' && !l.fixed && duration > 0.18) {
+      // A quick pitch scoop and delayed, narrow vibrato shape a sustained
+      // pulse without changing the pitch of the bass or arpeggio channel.
+      src.detune.setValueAtTime(-23, start)
+      src.detune.linearRampToValueAtTime(0, start + 0.028)
+      for (let dt = 0.16; dt < Math.min(2, duration); dt += 0.042)
+        src.detune.linearRampToValueAtTime(
+          12 * Math.sin((dt - 0.16) * 33),
+          start + dt,
+        )
+      env.linearRampToValueAtTime(
+        target * 0.82,
+        start + Math.min(0.14, duration * 0.45),
+      )
+    }
     if (e.shape && !s.hit && duration > attack) {
       // On seeking, play only the remaining portion of the original envelope.
       const skipped = Math.max(0, e.held - duration)
@@ -410,7 +474,8 @@ export function trigger(bus, layers, e, time, duration) {
       }
     if (!s.hit) {
       src.playbackRate.value = rate(e.m)
-      src.loop = id !== 'kal' && s.buf.duration > 0.28
+      src.loop =
+        id !== 'kal' && !(e.bloom && id === 'pan') && s.buf.duration > 0.28
       src.loopStart = s.start
       src.loopEnd = s.end
     }
@@ -425,15 +490,17 @@ export function trigger(bus, layers, e, time, duration) {
     src.start(start, e.section ? s.offset || 0 : 0)
     if (s.hit) continue
     const release =
-      id === 'ota'
-        ? 0.008
-        : e.section === 'bass'
-          ? 0.018
-          : e.section === 'chords'
-            ? 0.04
-            : id === 'pan' || id === 'omni' || id === 'kal'
-              ? 0.09
-              : 0.032
+      e.bloom && id === 'pan'
+        ? 0.17
+        : id === 'ota'
+          ? 0.008
+          : e.section === 'bass'
+            ? 0.018
+            : e.section === 'chords'
+              ? 0.04
+              : id === 'pan' || id === 'omni' || id === 'kal'
+                ? 0.09
+                : 0.032
     function stop(t) {
       t = Math.max(t, start + attack)
       env.setTargetAtTime(0.00001, t, release)
@@ -467,20 +534,38 @@ function vocalTrack(bus, layers, when, offset = 0) {
     if (!layer || offset >= layer.file.duration) continue
     const src = bus.ctx.createBufferSource()
     src.buffer = layer.file
-    src.connect(gain(bus.ctx, layer.gain, bus.dry))
+    const level = gain(bus.ctx, layer.gain, bus.dry)
+    src.connect(level)
+    for (const { a, b } of layer.mutes || []) {
+      if (b <= offset) continue
+      const start = when + Math.max(0, a - offset)
+      level.gain.setValueAtTime(0, start)
+      level.gain.setValueAtTime(layer.gain, when + b - offset)
+    }
     src.start(when, offset)
     tracks.push(src)
   }
   return { stop: () => tracks.forEach((src) => src.stop()) }
 }
-export function sequence(ctx, out, events, layers, fx, offset, original) {
+export function sequence(
+  ctx,
+  out,
+  events,
+  layers,
+  fx,
+  offset,
+  original,
+  when = ctx.currentTime + 0.02,
+  until = Infinity,
+) {
   const bus = rack(
     ctx,
     out,
     original ? 'clean' : fx,
     !original && events.some((e) => e.shape),
+    original ? undefined : mixFor(layers),
   )
-  const zero = ctx.currentTime + 0.02 - offset
+  const zero = when - offset
   let i = 0,
     source,
     timer
@@ -493,11 +578,16 @@ export function sequence(ctx, out, events, layers, fx, offset, original) {
     source = vocalTrack(bus, layers, zero + offset, offset)
     while (i < events.length && events[i].t + events[i].d <= offset) i++
     const schedule = () => {
-      while (i < events.length && events[i].t + zero < ctx.currentTime + 0.16) {
+      while (
+        i < events.length &&
+        events[i].t < until &&
+        events[i].t + zero < ctx.currentTime + 0.16
+      ) {
         const e = events[i++],
           start = Math.max(offset, e.t)
         if (e.t + e.d <= offset) continue
-        if (e.kind && e.t < offset - 0.025) continue
+        if (e.kind && e.t < offset - (Number.isFinite(until) ? 0 : 0.025))
+          continue
         const shift = start - e.t
         if (shift > 0 && e.curve) {
           const points = e.curve
@@ -525,6 +615,77 @@ export function sequence(ctx, out, events, layers, fx, offset, original) {
     },
   }
 }
+// Reuse loaded samples, schedule the wrap against the audio clock, and
+// fade each pass at B so drums, delay tails and stems stay inside the cut.
+export function repeatSequence(
+  ctx,
+  out,
+  events,
+  layers,
+  fx,
+  offset,
+  original,
+  [a, b],
+) {
+  const span = b - a
+  if (!(span > 0)) throw new RangeError('Trecho vazio')
+  if (offset < a || offset >= b - 0.01) offset = a
+  const start = ctx.currentTime + 0.035
+  const firstEnd = start + b - offset
+  const passes = []
+  const excerpt = original ? [] : events.filter((e) => e.t < b && e.t + e.d > a)
+  let next = start,
+    from = offset
+  function close({ track, bus }) {
+    track.stop()
+    bus.disconnect()
+  }
+  function schedule() {
+    const now = ctx.currentTime
+    while (passes.length && passes[0].end <= now) close(passes.shift())
+    // Recover after a suspended/background tab without queuing missed passes.
+    if (next < now) {
+      from = a + ((from - a + now - next) % span)
+      next = now
+    }
+    while (next < now + 0.15) {
+      const end = next + (b - from)
+      const ramp = Math.min(0.004, (end - next) / 3)
+      const bus = gain(ctx, 0, out)
+      bus.gain.setValueAtTime(0, next)
+      bus.gain.linearRampToValueAtTime(1, next + ramp)
+      bus.gain.setValueAtTime(1, end - ramp)
+      bus.gain.linearRampToValueAtTime(0, end)
+      const track = sequence(
+        ctx,
+        bus,
+        excerpt,
+        layers,
+        fx,
+        from,
+        original,
+        next,
+        b,
+      )
+      passes.push({ track, bus, end })
+      next = end
+      from = a
+    }
+  }
+  schedule()
+  const timer = setInterval(schedule, 40)
+  return {
+    position(now) {
+      return now < firstEnd
+        ? offset + Math.max(0, now - start)
+        : a + ((now - firstEnd) % span)
+    },
+    stop() {
+      clearInterval(timer)
+      for (const pass of passes) close(pass)
+    },
+  }
+}
 export async function render(
   events,
   layers,
@@ -543,6 +704,7 @@ export async function render(
     ctx.destination,
     fx,
     events.some((e) => e.shape),
+    mixFor(layers),
   )
   vocalTrack(bus, layers, 0)
   // Use a single audio graph so sustains, reverb and dynamics survive the

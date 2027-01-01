@@ -5,6 +5,9 @@ import { prepareKalimba, strokes } from './kalimba.js'
 import { inspect } from './inspect.js'
 import { revise } from './review.js'
 import { sourceRows } from './source-panel.js'
+import { rangePanel } from './segment-panel.js'
+import { compileRegions } from './segments.js'
+import { conduct } from './conductor.js'
 import { followSource, textureEvents } from './sources.js'
 import { composeSong, inferSong } from './song.js'
 import {
@@ -35,10 +38,12 @@ import {
   render,
   renderIdea,
   sequence,
+  repeatSequence,
   trigger,
   wav,
 } from './audio.js'
 import { idea, composeIdea, styles as moods } from './generator.js'
+import { scenes, chipBacking } from './scoring.js'
 import { icon, art } from './art.js'
 const $ = (id) => document.getElementById(id)
 const setIcon = (id, name) => ($(id).innerHTML = icon(name, 21))
@@ -69,6 +74,7 @@ const instruments = [
   ['kal', 'Kalimba', 0, 0.14],
 ].map(([id, name, index, pan]) => ({ id, name, index, pan }))
 let catalog,
+  ranges,
   ctx,
   output,
   worklet,
@@ -160,6 +166,7 @@ function nextIdea() {
     style === 'auto' && preset !== null
       ? presets[preset][3]
       : (creation?.previous.settings.fx ?? $('fx').value),
+    $('chipStyle').value,
   )
 }
 function showTempo(bpm) {
@@ -169,7 +176,13 @@ function showTempo(bpm) {
   $('genSpeed').style.setProperty('--pc', (bpm - 40) / 2 + '%')
 }
 function previewTempo() {
-  if (!creation && pressed('genAuto')) showTempo(nextIdea().bpm)
+  const next = nextIdea()
+  $('chipControls').hidden = next.mood !== 'chip'
+  $('chipHint').textContent =
+    $('chipStyle').value === 'auto'
+      ? 'Cada nova música sorteia um dos sete climas.'
+      : scenes[$('chipStyle').value][3]
+  if (!creation && pressed('genAuto')) showTempo(next.bpm)
 }
 function adjustTempo(value) {
   const auto = value === ''
@@ -212,6 +225,7 @@ function generatorPanel(open) {
     $('genInfo').textContent =
       'Escolha os instrumentos ou um estilo pronto abaixo. Gerar e ouvir cria uma música nova.'
     restoreMix(old.mix)
+    ranges.reset(old.ranges)
     previewTempo()
     arrangeNow()
     overview()
@@ -225,6 +239,7 @@ function generate() {
     position,
     variation,
     mix: snapshotMix(),
+    ranges: ranges.snapshot(),
     settings: Object.fromEntries(
       ['mode', 'key', 'scale', 'bpm', 'fx'].map((k) => [k, $(k).value]),
     ),
@@ -232,6 +247,7 @@ function generate() {
   const plan = nextIdea()
   nextSeed = newSeed()
   creation = { previous, plan, autoBpm: plan.bpm, sections: [] }
+  ranges.reset()
   if (!pressed('genAuto')) plan.bpm = +$('genBpm').value
   showTempo(plan.bpm)
   split = null
@@ -240,7 +256,9 @@ function generate() {
   $('mode').value = 'create'
   $('track').textContent = 'Criação · ' + plan.seed.toString(36).toUpperCase()
   $('fx').value =
-    { chip: 'chip', dance: 'echo', space: 'space' }[plan.mood] || 'clean'
+    { chip: 'chip', dance: 'echo', space: 'space', handpan: 'space' }[
+      plan.mood
+    ] || 'clean'
   songDefaults()
   generatorPanel(true)
   compare(false)
@@ -280,6 +298,7 @@ function selection(all = false) {
       hit: catalog[l.id][l.index][2],
       bank: catalog[l.id],
       learn: composing() || opts().review !== 'off',
+      scene: creation?.plan.scene,
       hints: !composing() && opts().review !== 'off' ? data?.hints : null,
       featured:
         preset !== null &&
@@ -344,6 +363,7 @@ function updateMixer() {
       })
     },
   )
+  ranges.update()
   if (!data || live) return
   $('count').textContent =
     events.length +
@@ -550,7 +570,7 @@ function guidance() {
   const mode = opts().mode
   let hint = ''
   if (creation) {
-    const { mood, seconds } = creation.plan
+    const { mood, seconds, scene } = creation.plan
     const o = opts()
     hint =
       moods[mood][0] +
@@ -562,7 +582,8 @@ function guidance() {
       ' BPM · Versão ' +
       (variation + 1)
     $('genInfo').textContent =
-      'Música atual · ' +
+      (mood === 'chip' ? '8-bit · ' + scenes[scene][0] : moods[mood][0]) +
+      ' · ' +
       fmt(seconds) +
       ' · ' +
       o.bpm +
@@ -654,9 +675,7 @@ function automatic(on) {
     updateMixer()
   }
 }
-async function bandLayers() {
-  if (!events.some((e) => e.part)) return layers(events)
-  const groups = routing(selection(), events)
+async function prepareGroups(groups, score) {
   const load = (spec) => loadSample(ctx, spec.key, spec.info)
   await Promise.all(
     Object.entries(groups).map(async ([role, list]) => {
@@ -683,13 +702,18 @@ async function bandLayers() {
           if (l.id !== 'kal') return layer
           return prepareKalimba(
             layer,
-            events.filter((e) => (e.track || e.part) === role),
+            score.filter((e) => (e.track || e.part) === role),
             load,
           )
         }),
       )
     }),
   )
+  return groups
+}
+async function bandLayers() {
+  if (!events.some((e) => e.part)) return layers(events)
+  const groups = await prepareGroups(routing(selection(), events), events)
   if (
     isSong() &&
     $('withVoice').checked &&
@@ -723,6 +747,36 @@ async function bandLayers() {
     groups.choir = { file: split.choir, gain: 0.85 * support.gain }
   }
   return groups
+}
+async function performanceParts() {
+  const regions = ranges.rows
+  const { score, groups } = compileRegions(events, regions)
+  const global = bandLayers()
+  const local = {}
+  if (groups.size) {
+    const all = selection(true)
+    for (const [track, { key, ids, events: line }] of groups) {
+      const players = ids
+        .map((id) => all.find((l) => l.id === id))
+        .filter(Boolean)
+      if (!players.length) continue
+      const result = conduct(players, line, { [key]: ids }, true)
+      if (result[key]) local[track] = result[key]
+    }
+  }
+  const [layers, patches] = await Promise.all([
+    global,
+    prepareGroups(local, score),
+  ])
+  Object.assign(layers, patches)
+  for (const [field, key] of [
+    ['vocal', isSong() ? 'melody' : 'voice'],
+    ['choir', 'support'],
+  ]) {
+    if (layers[field])
+      layers[field].mutes = regions.filter((r) => r.routes[key])
+  }
+  return { score, layers }
 }
 async function monitorLayers() {
   const list = await layers()
@@ -856,6 +910,10 @@ function buildCards() {
 }
 async function changeSound(preview) {
   drawSelection()
+  if (!live && data && chipArrangement !== useBrokenChords()) {
+    arrangeNow()
+    return
+  }
   guidance()
   updateMixer()
   if (live) return refreshLive()
@@ -877,6 +935,7 @@ function enable() {
   voiceControls()
   const capturing = !!live
   const locked = busy || capturing
+  ranges.lock(locked)
   const invalid =
     !file || (!pressed('original') && !events.some((e) => e.gain !== 0))
   for (const id of [
@@ -1027,14 +1086,14 @@ function paint() {
 }
 function redraw() {
   if (!player) return
-  position = clamp(ctx.currentTime - player.zero, 0, duration())
+  position = player.position
+    ? player.position(ctx.currentTime)
+    : clamp(ctx.currentTime - player.zero, 0, duration())
   paint()
-  if (position === duration()) {
-    const source = listening
+  if (!player.position && position === duration()) {
     pause()
     position = 0
     paint()
-    if (pressed('loop')) play(source)
     return
   }
   drawId = requestAnimationFrame(redraw)
@@ -1066,10 +1125,23 @@ async function play(source = null) {
       original.copyToChannel(x, 0)
       listening = source
     }
-    const parts = original ? [] : await bandLayers()
+    const { score, layers: parts } = original
+      ? { score: events, layers: [] }
+      : await performanceParts()
     if (code !== revision) return
     if (position >= duration() - 0.01) position = 0
-    player = sequence(ctx, output, events, parts, opts().fx, position, original)
+    player = ranges.active
+      ? repeatSequence(
+          ctx,
+          output,
+          score,
+          parts,
+          opts().fx,
+          position,
+          original,
+          ranges.bounds(),
+        )
+      : sequence(ctx, output, score, parts, opts().fx, position, original)
     redraw()
   } catch (e) {
     fail(e)
@@ -1093,6 +1165,14 @@ function compare(original) {
   }
   enable()
   replay()
+}
+let chipArrangement = false
+function useBrokenChords() {
+  return (
+    !creation &&
+    opts().fx === 'chip' &&
+    (composing() || (opts().mode === 'mix' && opts().review === 'production'))
+  )
 }
 function arrangeNow() {
   if (!data || live || worker) return
@@ -1188,7 +1268,7 @@ function arrangeNow() {
             : 'O Aprendiz ajustou o acompanhamento.')
   }
   if (
-    composing() ||
+    (composing() && !creation?.plan.scene) ||
     (opts().mode === 'mix' && opts().review === 'production')
   ) {
     const echoes =
@@ -1197,6 +1277,8 @@ function arrangeNow() {
         : responses(events, opts().bpm)
     if (echoes.length) events = events.concat(echoes).sort((a, b) => a.t - b.t)
   }
+  chipArrangement = useBrokenChords()
+  if (chipArrangement) events = chipBacking(events, opts().bpm)
   guidance()
   updateMixer()
   $('status').textContent = events.length ? '' : 'Sem notas · troque a entrada'
@@ -1204,7 +1286,7 @@ function arrangeNow() {
   enable()
   if (!pressed('original')) replay()
 }
-function analyze(autoplay = false) {
+function analyze(autoplay = false, keepRegions = false) {
   pause()
   busy = true
   position = 0
@@ -1212,6 +1294,7 @@ function analyze(autoplay = false) {
   split = null
   sourceRows($('sourceRows'))
   songDuration = 0
+  if (!keepRegions) ranges.reset()
   variation = 0
   $('withVoice').checked = false
   events = []
@@ -1319,10 +1402,11 @@ async function save() {
   $('status').textContent = 'Gerando WAV…'
   try {
     await init()
+    const arranged = orig ? null : await performanceParts()
     const b = creation
       ? await renderIdea(
-          events,
-          await bandLayers(),
+          arranged.score,
+          arranged.layers,
           opts().fx,
           duration(),
           (p) => {
@@ -1332,8 +1416,8 @@ async function save() {
       : orig
         ? file
         : await render(
-            events,
-            await bandLayers(),
+            arranged.score,
+            arranged.layers,
             opts().fx,
             duration(),
             (percent) => {
@@ -1572,6 +1656,25 @@ function slider(el) {
   if (out) out.textContent = el.value + '%'
 }
 function bind() {
+  ranges = rangePanel({
+    duration,
+    read: () => position,
+    seek: (t) => {
+      position = t
+      paint()
+    },
+    refresh: (applied) => {
+      if (applied && (listening || pressed('original'))) compare(false)
+      else replay()
+    },
+    listen: () => play(listening),
+    library: () => selection(true),
+    score: () => events,
+    notify: toast,
+  })
+  for (const [id, [label]] of Object.entries(scenes))
+    $('chipStyle').add(new Option(label, id))
+  $('chipStyle').onchange = previewTempo
   $('create').onclick = () => generatorPanel($('generator').hidden)
   $('returnTrack').onclick = () => generatorPanel(false)
   $('generate').onclick = generate
@@ -1657,7 +1760,7 @@ function bind() {
   $('save').onclick = save
   $('play').onclick = () => (player ? pause() : play())
   $('restart').onclick = () => {
-    position = 0
+    position = ranges.active ? ranges.bounds()[0] : 0
     paint()
     replay()
   }
@@ -1666,7 +1769,6 @@ function bind() {
     paint()
     replay()
   }
-  $('loop').onclick = () => press('loop', !pressed('loop'))
   $('original').onclick = () => compare(true)
   $('mix').onclick = () => compare(false)
   for (const id of ['grid', 'tune', 'scale', 'key', 'bpm', 'fx'])
@@ -1692,7 +1794,7 @@ function bind() {
     }
     if (opts().mode === 'mix') $('scale').value = 'chrom'
     guidance()
-    if (file) analyze()
+    if (file) analyze(false, true)
   }
   $('detect').onclick = () => {
     const result = estimateKey(data?.voice?.frames || data?.frames || [])
@@ -1773,6 +1875,38 @@ function exercise() {
   })
   return b
 }
+// A listening example is a recipe for the first composition only. It never
+// starts audio, imports a file or changes what is saved on the device.
+function loadExample() {
+  const name = new URLSearchParams(location.search).get('exemplo')
+  const examples = {
+    suave: ['soft', 1, 112, 60, 755141],
+    plataforma: ['platform', 10, 138, 54, 7291],
+    corrida: ['rush', 2, 166, 60, 5612],
+    aventura: ['quest', 3, 108, 64, 12045],
+    batalha: ['boss', 10, 152, 52, 6807],
+    funk: ['neon', 1, 114, 58, 8042],
+    espacial: ['orbit', 3, 86, 72, 23143],
+    handpan: ['handpan', 9, 75, 80, 95],
+    pop: ['pop', 6, 105, 56, 4001],
+    balanco: ['brisa', 8, 96, 60, 9922],
+    ambiente: ['space', 4, 77, 68, 46567],
+    eletronica: ['dance', 5, 122, 62, 7189],
+  }
+  if (!Object.hasOwn(examples, name)) return
+  const [scene, preset, bpm, seconds, seed] = examples[name]
+  const chip = Object.hasOwn(scenes, scene)
+  nextSeed = seed
+  choosePreset(preset)
+  $('genStyle').value = chip ? 'chip' : scene
+  if (chip) $('chipStyle').value = scene
+  $('genSeconds').value = seconds
+  lengthChanged()
+  adjustTempo(bpm)
+  generatorPanel(true)
+  $('genInfo').textContent =
+    'Exemplo pronto. Toque em Gerar e ouvir para escutar. O próximo toque cria outra música.'
+}
 async function boot() {
   busy = true
   bind()
@@ -1789,6 +1923,7 @@ async function boot() {
     ' sons'
   file = exercise()
   title = 'Exercício de afinação'
+  loadExample()
   analyze()
 }
 boot().catch(fail)

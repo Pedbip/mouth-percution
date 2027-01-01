@@ -1,0 +1,66 @@
+{
+  "soft": {
+    "flat": 0.300324,
+    "before": 0.16932,
+    "after": 0.10494,
+    "renders": 368,
+    "validation_scores": 12,
+    "previous": 0.108398
+  },
+  "platform": {
+    "flat": 0.42001,
+    "before": 0.143301,
+    "after": 0.084097,
+    "renders": 368,
+    "validation_scores": 12,
+    "previous": 0.104601
+  },
+  "quest": {
+    "flat": 0.305369,
+    "before": 0.259924,
+    "after": 0.225043,
+    "renders": 368,
+    "validation_scores": 12,
+    "previous": 0.229547
+  },
+  "rush": {
+    "flat": 0.202914,
+    "before": 0.093141,
+    "after": 0.069029,
+    "renders": 368,
+    "validation_scores": 12,
+    "previous": 0.071757
+  },
+  "boss": {
+    "flat": 0.526753,
+    "before": 0.219036,
+    "after": 0.133389,
+    "renders": 368,
+    "validation_scores": 12,
+    "previous": 0.136698
+  },
+  "neon": {
+    "flat": 0.514582,
+    "before": 0.218042,
+    "after": 0.118147,
+    "renders": 368,
+    "validation_scores": 12,
+    "previous": 0.124614
+  },
+  "orbit": {
+    "flat": 0.347777,
+    "before": 0.236962,
+    "after": 0.17397,
+    "renders": 368,
+    "validation_scores": 12,
+    "previous": 0.177371
+  },
+  "handpan": {
+    "flat": 0.122675,
+    "before": 0.141606,
+    "after": 0.113187,
+    "renders": 368,
+    "validation_scores": 12,
+    "previous": 0.119662
+  }
+}

@@ -64,6 +64,7 @@ function clock(time) {
 function playedSounds(layer, notes) {
   const used = new Set()
   for (const e of notes) {
+    if (e.broken) used.add('arpejo 8-bit')
     const spec =
       (e.full && (!e.kind || e.kind === 'hat') && layer.contrast) ||
       layer.hits?.[e.kind] ||

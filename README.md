@@ -4,11 +4,42 @@
 
 Transforme canto, assobio, percussão vocal ou um MP3 em notas tocadas pelos instrumentos da coleção Composer. O navegador faz a análise, toca o retorno e exporta WAV. Não envia o áudio para um servidor. Ao trocar de arquivo ou fechar a aba, a sessão é descartada.
 
+## Repetir e instrumentar um trecho
+
+1. Abra **Trechos** no canto da onda. Arraste sobre a onda, em qualquer direção, ou marque **A aqui** e **B aqui** durante a reprodução. Para ajustar com precisão, digite os tempos em minutos e segundos ou use as setas sobre um marcador. Cada passo vale um centésimo de segundo. Segure Shift para avançar ou recuar um segundo.
+2. Ligue **Repetir trecho** e toque em **Ouvir de A**. Compare **Original** e **Arranjo** ou ouça uma fonte separada. O botão de repetição ao lado de Play também liga e desliga o loop. Desligá-lo mantém os pontos marcados. **Tudo** seleciona a música inteira.
+3. Em **Instrumentos do trecho**, escolha um ou dois aparelhos por faixa. **Padrão da faixa** segue o arranjo geral. **Silêncio** retira aquela parte. Para ouvir só os aparelhos escolhidos, toque em **Silenciar as demais**. A bateria tem controles separados de bumbo, caixa e chimbal. Se houver vozes ou famílias de instrumentos detectadas, elas também aparecem.
+4. Toque em **Aplicar ao trecho**. Para dividir a música, use **+ Novo trecho** ou arraste em outra parte. A lista de trechos salvos permite voltar a uma edição. Uma nova aplicação substitui só a área selecionada e conserva o que estava antes e depois. Há **Desfazer** e **Restaurar padrão**.
+
+As marcações são locais à sessão e usam segundos, inclusive se você mudar o BPM. **Baixar WAV** em **Arranjo** salva a música inteira com as mudanças, sem multiplicar o trecho em loop. O WAV do original continua intacto. As divisões mudam a orquestração das partes detectadas. Uma voz sem notas estáveis pode ser mantida ou silenciada. A reverberação de uma nota pode continuar depois da troca de instrumento.
+
 ## Criar música sem gravar
 
 Em **Criar música → Andamento**, digite um valor de **40 a 240 BPM** (batidas por minuto) ou arraste o controle. A mudança também funciona durante a reprodução. **Auto** recupera o andamento sugerido pelo estilo. O BPM manual continua nas próximas músicas e variações até você voltar ao automático. A duração permanece exata porque o último acorde se ajusta ao tempo restante.
 
-Escolha um instrumento, combine vários ou use um estilo pronto. Abra **Criar música**, selecione uma duração entre **15 segundos e 10 minutos** e toque em **Gerar e ouvir**. O estilo automático leva os instrumentos em conta. Também é possível escolher Pop, Balanço, Ambiente, 8-bit ou Eletrônica.
+Escolha um instrumento, combine vários ou use um estilo pronto. Abra **Criar música**, selecione uma duração entre **15 segundos e 10 minutos** e toque em **Gerar e ouvir**. O estilo automático leva os instrumentos em conta. Também é possível escolher Pop, Balanço, Ambiente, 8-bit, Handpan ou Eletrônica.
+
+### Aprendiz 2.5
+
+Para experimentar, escolha **8-bit · Solo** e abra **Criar música**. Em **Clima 8-bit**, escolha um dos sete climas ou deixe em **Sortear**. **8-bit · Trio**, **Arcade** e **Cristal** acrescentam Stylophone ou Omnichord. Você também pode montar a própria combinação e selecionar **Estilo → 8-bit**.
+
+Os links abrem o estúdio com um exemplo preparado. Toque em **Gerar e ouvir** uma vez para ouvir o exemplo. O toque seguinte sorteia uma música nova.
+
+| Clima | O que ouvir |
+| --- | --- |
+| [Suave](https://pedbip.github.io/mouth-percution/?v=250&exemplo=suave) | Melodia arredondada, pausas e baixo mais presente. |
+| [Plataforma](https://pedbip.github.io/mouth-percution/?v=250&exemplo=plataforma) | Saltos curtos e respostas entre os tempos fortes. |
+| [Corrida](https://pedbip.github.io/mouth-percution/?v=250&exemplo=corrida) | Baixo em movimento e viradas rápidas. |
+| [Aventura](https://pedbip.github.io/mouth-percution/?v=250&exemplo=aventura) | Tema cantável e uma segunda voz que responde nas pausas. |
+| [Batalha](https://pedbip.github.io/mouth-percution/?v=250&exemplo=batalha) | Graves insistentes e cortes na batida. |
+| [Funk arcade](https://pedbip.github.io/mouth-percution/?v=250&exemplo=funk) | Acentos deslocados, notas curtas e baixo sincopado. |
+| [Espacial](https://pedbip.github.io/mouth-percution/?v=250&exemplo=espacial) | Notas longas e mais espaço entre os arpejos. |
+
+Em [**Handpan solo**](https://pedbip.github.io/mouth-percution/?v=250&exemplo=handpan), o som grave do centro alterna com toques no anel e as notas continuam vibrando entre as mãos. Use o estilo **Handpan** para tocar as mesmas ideias com outra seleção de instrumentos.
+
+Experimente também [Pop](https://pedbip.github.io/mouth-percution/?v=250&exemplo=pop), [Balanço](https://pedbip.github.io/mouth-percution/?v=250&exemplo=balanco), [Ambiente](https://pedbip.github.io/mouth-percution/?v=250&exemplo=ambiente) e [Eletrônica](https://pedbip.github.io/mouth-percution/?v=250&exemplo=eletronica).
+
+As novas redes do Aprendiz escolhem notas, duração, força e ritmo. A cada frase, o gerador também pode ajustar a quantidade de toques e o espaço entre eles, sem mudar o BPM. Em conversões com a sonoridade 8-bit, o modo **Produção** toca as notas dos acordes em sequência, preservando a linha principal e o baixo reconhecidos. Veja [como foi feito o treino e o que os testes medem](CALIBRACAO.md).
 
 O gerador compõe frases, harmonias e ritmos a partir de uma semente aleatória. A forma varia com a duração. Em músicas longas, temas e refrões voltam entre pontes e mudanças na intensidade. A onda indica a atividade das notas. **Outra versão** varia o arranjo em torno do tema. **Gerar e ouvir** sorteia um tema novo. **Baixar WAV** salva a criação em estéreo, a 44,1 kHz, com a duração escolhida. Dez minutos ocupam cerca de 106 MB.
 

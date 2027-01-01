@@ -1,5 +1,90 @@
 # Como o Aprendiz acompanha a melodia e escolhe o acompanhamento
 
+## Composição e mixagem na versão 2.5
+
+### Da referência ao exercício
+
+As referências conhecidas entraram por meio de entrevistas e análises de arranjo. As notas, os ritmos de treino e as sequências do gerador foram criados para este projeto. Não há gravações dessas obras nem transcrições delas no conjunto de exercícios.
+
+| Referência de estudo | Aplicação no estúdio |
+| --- | --- |
+| Koji Kondo explica por que o tema de [Super Mario Bros.](https://lcweb2.loc.gov/static/programs/national-recording-preservation-board/documents/koji-kondo-interview.pdf#page=3) consegue se repetir com variedade. | Criar pequenas ideias contrastantes, repetir o começo reconhecível e variar o fim das frases. |
+| Manami Matsumae comenta as restrições sonoras de [Mega Man](https://www.siliconera.com/making-mega-man-mighty-9-music/). | Dividir as funções entre poucas linhas, manter um timbre claro para o tema e reservar espaço para a percussão. |
+| Laura Intravia analisa as funções da voz do meio em [Castlevania](https://www.lauraintravia.com/blog/vg-arrangements-castlevania). | Alternar o arpejo e a resposta no mesmo canal. Fazer a resposta entrar quando a melodia respira. |
+| Yuzo Koshiro fala da influência das pistas de dança em [Streets of Rage](https://www.redbullmusicacademy.com/lectures/yuzo-koshiro/). | Nos exercícios de Eletrônica e Corrida, avaliar como o baixo e o bumbo se encaixam. A referência aqui é de outra geração de consoles. |
+| [Le Freak, do Chic](https://www.soundonsound.com/techniques/classic-tracks-chic-le-freak), e [Garota de Ipanema](https://blogs.loc.gov/nls-music-notes/2019/11/the-blog-from-ipanema/) serviram de referências de estilo. | Experimentar acentos curtos fora dos tempos fortes em Funk arcade e alternar um baixo regular com acordes sincopados em Balanço. |
+
+### O que o modelo aprende
+
+O primeiro exercício propõe sete alturas. Uma função de avaliação escrita para o projeto favorece a harmonia nos tempos fortes, a volta de uma ideia reconhecível e o movimento para uma região confortável. O efeito de um salto depende do estilo e da direção da nota anterior. Em uma resposta, dobrar a outra voz ou tocar muito perto dela pesa contra a escolha. Depois de 3 mil passos entram mais trocas de oitava e conflitos entre vozes. A primeira rede aprende a ordenar as opções e sugerir duração e força. Na execução, o gerador oferece apenas notas adequadas à função e ao registro do instrumento.
+
+A segunda rede avalia cada subdivisão de um compasso para bumbo, caixa, chimbal, acordes, baixo e melodia. Usa andamento, posição na frase, intensidade, presença da melodia e indicação de virada. Os [padrões de treino](tools/style_patterns.json) dão preferências rítmicas a seis climas de 8-bit, Pop, Balanço, Ambiente e Eletrônica. Suave usa a base melódica de Aventura. Handpan parte de Ambiente e usa regras próprias de ressonância e distribuição dos toques.
+
+Os exercícios são sorteados durante o treino. O navegador recebe os pesos e executa as duas redes localmente. O sistema usa regras musicais explícitas para a forma da peça, os limites de cada linha e a volta do tema. O modelo de identificação de instrumentos na separação de MP3 continua sendo o da versão 2.4.
+
+### Treino e teste das redes
+
+O [registro de treino](tools/style-metrics.json) cobre 3.600,047 segundos e 1.150.364 passos. A rede de notas avaliou 441.739.776 situações, cada uma com sete opções. A rede de ritmo recebeu 2.355.945.472 exemplos. Esses números contam exercícios sintéticos, que podem compartilhar características e padrões. O navegador não precisa guardar a coleção de exercícios.
+
+O melhor ponto de validação ocorreu no passo 746.000 para notas e no 1.060.000 para ritmo. Depois de arredondar os pesos para o navegador, a rede de notas concordou com a regra de avaliação em 99,30% de 8.192 situações inéditas. A rede de ritmo teve erro absoluto médio de 0,0075 na força de entrada, em uma escala de 0 a 1, sobre 49.152 exemplos inéditos. Essas medidas verificam se as redes aprenderam as regras propostas. Só a escuta pode indicar se a composição agrada.
+
+### O que veio dos dois áudios
+
+Foram analisados 5.836,02 segundos de 8-bit e 3.724,32 segundos de handpan em 798 janelas de até 12 segundos. As medianas estimadas foram de 4,58 e 2,58 ataques por segundo. Um ataque detectado pode reunir várias notas simultâneas. Um pulso estimado pode ficar no dobro ou na metade do andamento percebido.
+
+Por arquivo, quatro grupos descrevem andamento, densidade, proporção de graves e agudos, centro espectral, dinâmica, cauda, estéreo e articulação. Um minuto a cada cinco foi reservado para avaliação. O agrupamento, a normalização e as transições usaram apenas os demais minutos. A aplicação recebe [médias e probabilidades](docs/reference-weights.js), sem o áudio, a ordem dos trechos ou suas notas.
+
+| Referência | Janelas de treino / teste | Erro com uma média → quatro perfis | Pares de treino / teste | Perda ao prever o próximo perfil, independente → com histórico |
+| --- | ---: | ---: | ---: | ---: |
+| 8-bit | 392 / 95 | 9,49 → 5,92 | 372 / 76 | 1,385 → 1,035 |
+| Handpan | 251 / 60 | 8,95 → 4,97 | 238 / 48 | 1,365 → 1,325 |
+
+O erro mede a distância quadrática ponderada até o centro mais próximo. A perda mede o logaritmo negativo da probabilidade do próximo perfil. Quanto menor o valor, melhor o ajuste nos [trechos reservados](tools/reference-metrics.json). O ganho das transições foi pequeno no handpan. Os trechos de teste vêm dos mesmos arquivos e podem incluir as mesmas músicas. O resultado não mede preferência humana ou generalização para outros artistas.
+
+Na criação, a mudança de perfil espera o início de uma frase de quatro compassos, preserva o andamento e respeita o retorno ao tema. No handpan, as notas de campos diferentes podem continuar vibrando juntas. Ao repetir um campo, o som anterior começa a desaparecer antes do novo toque.
+
+### Escuta e avaliação no navegador
+
+O Chromium renderizou trechos de 12 segundos com as amostras do estúdio. A primeira busca comparou 4.128 renderizações. O [refinamento](tools/mix-metrics.json) comparou outras 2.944. Essas buscas rodaram durante o treino, com os pesos disponíveis em cada etapa. A segunda começou depois do ajuste da ressonância do handpan e das transições de perfil. Repetir a busca com os pesos finais pode produzir níveis diferentes.
+
+Os controles ajustam melodia, baixo, voz do meio, bumbo, caixa, chimbal, filtro de agudos e largura estéreo, quando aplicáveis. Para cada configuração, o programa compara oito medidas acústicas com o perfil-alvo. A distância é uma média de diferenças quadráticas normalizadas, atenuadas por logaritmo. O andamento não entra nessa distância.
+
+No [teste final](tools/mix-audit.json) com 160 novas partituras, cada comparação usa as mesmas notas e os mesmos instrumentos nas duas mixagens. A referência de comparação usa níveis unitários e o filtro padrão. Os valores menores indicam maior proximidade acústica com o perfil escolhido.
+
+| Grupo | Distância com controles neutros | Distância após o ajuste | Trechos com redução |
+| --- | ---: | ---: | ---: |
+| Sete climas de 8-bit | 0,364 | 0,124 | 136 de 140 |
+| Handpan | 0,108 | 0,107 | 10 de 20 |
+
+O resultado do ajuste de volumes no handpan foi inconclusivo. As duas versões do teste já incluíam a nova ressonância e as pausas aprendidas, então o teste não isola o efeito delas.
+
+A [verificação das partituras](tools/style-structure.json) gerou 1.000 músicas em cada uma das 12 opções, incluindo casos com 40 e 240 BPM. No 8-bit, as 218.438 notas de resposta estavam fora dos intervalos da melodia principal. Nenhuma se sobrepôs ao arpejo na linha do meio. O teste usa os horários das notas, sem a cauda de efeitos. As demais opções admitem sons simultâneos. A verificação estrutural não avalia a qualidade artística.
+
+### Como repetir
+
+Use Node, Playwright com Chromium, Python 3.11 ou posterior, NumPy, SciPy e SoundFile. No diretório do projeto, instale as dependências com `npm ci` e `npx playwright install chromium`. Os arquivos de áudio ficam locais. Outros arquivos produzem outros perfis.
+
+```sh
+python tools/train_styles.py --seconds 3600
+python tools/reference_profiles.py caminho-8bit.mp3 caminho-handpan.mp3
+```
+
+Copie `style-weights.js` e `reference-weights.js` da pasta `.tmp/chip25` para `docs`. Para repetir uma quantidade de passos em vez de um tempo, use `--steps` no primeiro comando. A escolha do melhor ponto de cada rede usa uma semente de validação separada.
+
+```sh
+python tools/fit_mix.py
+python tools/fit_mix.py --refine --examples 8
+```
+
+O primeiro ajuste roda sobre quatro conjuntos de aparelhos 8-bit e o Handpan solo. A segunda passagem testa novos ajustes e também pode manter o anterior. Para repetir só um clima, acrescente, por exemplo, `--scenes handpan`. Copie `style-mix.js` de `.tmp/chip25` para `docs` antes da avaliação final.
+
+```sh
+python tools/fit_mix.py --audit
+node tools/evaluate_styles.js 1000
+npm test
+npm run test:browser
+```
+
 ## Vozes, famílias instrumentais e composição na versão 2.4
 
 **Separar faixas** refina duas saídas do Spleeter. Na voz, procura uma segunda linha de altura estável com parciais independentes da melodia cantada. Também considera a distribuição de energia estéreo em cada região do espectro. Aplica máscaras suaves em janelas de 2.048 amostras a 22,05 kHz com passo de 512 amostras. Só cria a faixa de apoio com energia suficiente. A soma dos apoios é subtraída da voz para produzir a principal. Um coro inteiro compartilha uma faixa. Uníssonos, oitavas, reverberação e vozes com a mesma posição estéreo podem confundir essa etapa.

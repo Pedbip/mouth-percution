@@ -15,6 +15,8 @@ export const presets = [
   ['Voz de bolso', 'ota', { ota: 0, omni: 4, body: 8 }, 'clean'],
   ['Kalimba solo', 'kal', { kal: 0 }, 'clean'],
   ['Kalimba e banda', 'kal', { kal: 0, sea: 1, omni: 4, body: 0 }, 'space'],
+  ['Handpan solo', 'pan', { pan: 0 }, 'space'],
+  ['8-bit · Solo', 'chip', { chip: 454 }, 'chip'],
 ]
 export function buildPresets(instruments, choose) {
   for (const [index, [name, id, patches]] of presets.entries()) {

@@ -1,0 +1,46 @@
+{
+  "started_utc": "2027-01-01T17:11:57+00:00",
+  "checkpoint_utc": "2027-01-01T18:11:57+00:00",
+  "seconds": 3600.047,
+  "steps": 1150364,
+  "note_decisions": 441739776,
+  "pitch_candidates": 3092178432,
+  "rhythm_examples": 2355945472,
+  "held_out": true,
+  "note": {
+    "step": 746000,
+    "preferred_fraction": 0.993042,
+    "regret": 7.5e-05,
+    "gate_mae": 0.000236,
+    "level_mae": 0.000118,
+    "accuracy_per_style": {
+      "platform": 0.99762,
+      "rush": 0.99431,
+      "quest": 0.99328,
+      "boss": 0.98788,
+      "neon": 0.989,
+      "orbit": 0.99615,
+      "pop": 0.98972,
+      "brisa": 0.99286,
+      "space": 0.99308,
+      "dance": 0.99635
+    }
+  },
+  "rhythm": {
+    "step": 1060000,
+    "onset_mae": 0.007465,
+    "level_mae": 0.003077,
+    "accuracy_per_style": {
+      "platform": 0.99651,
+      "rush": 0.99565,
+      "quest": 0.99633,
+      "boss": 0.99499,
+      "neon": 0.99288,
+      "orbit": 0.99816,
+      "pop": 0.99594,
+      "brisa": 0.99456,
+      "space": 0.99736,
+      "dance": 0.99794
+    }
+  }
+}

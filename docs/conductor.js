@@ -8,6 +8,24 @@ import { percussion, kitParts } from './routes.js'
 import { families as types, familyIds } from './families.js'
 
 const clamp = (x) => Math.max(0, Math.min(1, x))
+// Each row suggests a lead, an inner voice, an answering voice and a bass.
+// Keep the lead recognizable across short and held notes. The orchestration
+// model can still give a role to a different selected device.
+const chipPalette = {
+  soft: [489, 475, 471, 456],
+  platform: [454, 476, 455, 456],
+  rush: [488, 455, 454, 496],
+  quest: [490, 471, 489, 456],
+  boss: [473, 454, 488, 470],
+  neon: [485, 493, 476, 496],
+  orbit: [489, 476, 461, 462],
+}
+function stylePatch(l, role) {
+  const index = { voice: 0, melody: 0, chords: 1, support: 2, bass: 3 }[role]
+  if (index == null || l.fixed) return
+  if (l.id === 'chip') return chipPalette[l.scene]?.[index]
+  if (l.id === 'pan' && l.scene === 'handpan') return [0, 2, 1, 3][index]
+}
 // This is regression. A good match can have a dry send and a high level.
 export function grade(role, id, fx, context, key) {
   if (types[role])
@@ -46,6 +64,10 @@ function assess(l, key, role, c) {
   const profile = tones[key]
   const source = l.hints?.[role]
   let match = 0
+  if (l.scene && l.scene !== 'handpan' && l.id === 'chip') {
+    if (role === 'melody') match += 0.36
+    if (percussion(role)) match += 0.26
+  }
   if (types[role]) {
     const [, , , order, [sustain, center, clarity]] = types[role]
     const rank = order.indexOf(l.id)
@@ -106,7 +128,13 @@ function pitched(l, role, context, preferred) {
   const list = []
   function add(spec) {
     const result = assess(l, spec.key, role, context)
-    const bias = preferred?.key === spec.key ? 0.042 : 0
+    const target = stylePatch(l, role)
+    const bias =
+      target != null && spec.key === l.id + target
+        ? 0.32
+        : preferred?.key === spec.key
+          ? 0.042
+          : 0
     list.push({
       ...result,
       voice: spec,
@@ -141,6 +169,9 @@ function pitched(l, role, context, preferred) {
         continue
       add(sound(l, i))
     }
+    const target = stylePatch(l, role)
+    if (target != null && !list.some((c) => c.voice.key === l.id + target))
+      add(sound(l, target))
     if (!list.some((c) => c.voice.key === preferred.key)) add(preferred)
   }
   return list.sort((a, b) => b.score - a.score).slice(0, 5)
@@ -200,7 +231,11 @@ function options(l, role, contexts) {
   if (percussion(role)) return [rhythm(l, role, contexts)]
   const ctx = contexts[role]
   const varying =
-    contexts[role + 'Short'] && !l.fixed && !l.model && l.id !== 'body'
+    !l.scene &&
+    contexts[role + 'Short'] &&
+    !l.fixed &&
+    !l.model &&
+    l.id !== 'body'
   const choices = pitched(
     l,
     role,
@@ -215,7 +250,7 @@ function options(l, role, contexts) {
   const dense = ctx.slice()
   dense[6] = 1
   const accent =
-    l.contrast && !l.fixed && !l.model && ctx[6] > 0 && ctx[6] < 1
+    l.contrast && !l.scene && !l.fixed && !l.model && ctx[6] > 0 && ctx[6] < 1
       ? pitched(l, role, dense, l.contrast)[0]
       : null
   return choices.map((choice) => {

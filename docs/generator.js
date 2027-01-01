@@ -1,10 +1,13 @@
 // Seeded composition. Rhythm, contour and cadences are generated from
 // scale degrees, without importing a song or using the microphone.
+import { character, chipScore, handpanScore } from './scoring.js'
+import { player } from './style-player.js'
 export const styles = {
   pop: ['Pop', 106],
   brisa: ['Balanço', 94],
   space: ['Ambiente', 75],
   chip: ['8-bit', 140],
+  handpan: ['Handpan', 76],
   dance: ['Eletrônica', 122],
 }
 function random(seed) {
@@ -16,28 +19,35 @@ function random(seed) {
   }
 }
 
-export function idea(seed, seconds, style, ids, fx) {
+export function idea(seed, seconds, style, ids, fx, scene = 'auto') {
   const rng = random(seed)
   const mood =
     style !== 'auto'
       ? style
       : fx === 'chip' || ids.includes('chip')
         ? 'chip'
-        : fx === 'echo'
-          ? 'dance'
-          : ids.includes('live') || ids.includes('air')
-            ? 'space'
-            : ids.includes('kal') || ids.includes('pan')
-              ? 'brisa'
-              : 'pop'
-  const bpm = styles[mood][1] + Math.floor(15 * rng()) - 7
+        : ids.length === 1 && ids[0] === 'pan'
+          ? 'handpan'
+          : fx === 'echo'
+            ? 'dance'
+            : ids.includes('live') || ids.includes('air')
+              ? 'space'
+              : ids.includes('kal') || ids.includes('pan')
+                ? 'brisa'
+                : 'pop'
+  const detail = character(mood, scene, rng)
+  const bpm = (detail.tempo ?? styles[mood][1]) + Math.floor(15 * rng()) - 7
   return {
+    ...detail,
     seed,
     seconds,
     mood,
     bpm,
     key: Math.floor(rng() * 12),
-    scale: rng() < (mood === 'space' ? 0.7 : 0.39) ? 'minor' : 'major',
+    scale:
+      rng() < (detail.minor ?? (mood === 'space' ? 0.7 : 0.39))
+        ? 'minor'
+        : 'major',
   }
 }
 
@@ -63,17 +73,23 @@ function voicing(triad, previous) {
 
 export function composeIdea(plan, o, variation = 0) {
   const { seed, seconds, mood } = plan
+  if (mood === 'chip') return chipScore(plan, o, variation, random)
+  if (mood === 'handpan') return handpanScore(plan, o, variation, random)
+  const net = player(mood, o.bpm)
   const theme = random(seed),
     rng = random(seed ^ Math.imul(variation + 1, 0x9e3779b9))
   const pick = (a) => a[Math.floor(rng() * a.length)]
   const slow = mood === 'space',
-    chip = mood === 'chip',
     groove = mood === 'brisa',
     pulse = mood === 'dance'
   const degrees =
     o.scale === 'minor' ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11]
   const tonic = nearest(60 + o.key, 64)
   const pitch = (d) => tonic + 12 * Math.floor(d / 7) + degrees[wrap(d, 7)]
+  const previous = []
+  const scaleNotes = Array.from({ length: 22 }, (_, i) => pitch(i - 8)).filter(
+    (m) => m >= 55 && m <= 84,
+  )
   // Only the final tonic changes length when the requested time falls between bars.
   const bar = 240 / o.bpm
   const bars = Math.max(2, Math.round((seconds * o.bpm) / 240))
@@ -105,18 +121,12 @@ export function composeIdea(plan, o, variation = 0) {
           [2, 5, 8, 11, 14],
           [0, 4, 7, 10, 14],
         ]
-      : chip
-        ? [
-            [0, 2, 4, 6, 8, 11, 12, 14],
-            [0, 3, 4, 7, 8, 10, 12],
-            [0, 2, 5, 6, 8, 12, 14],
-          ]
-        : [
-            [0, 3, 4, 7, 10, 12],
-            [0, 4, 6, 8, 11, 14],
-            [0, 2, 6, 9, 12],
-            [2, 4, 7, 8, 12, 14],
-          ]
+      : [
+          [0, 3, 4, 7, 10, 12],
+          [0, 4, 6, 8, 11, 14],
+          [0, 2, 6, 9, 12],
+          [2, 4, 7, 8, 12, 14],
+        ]
   const pattern = motifs.map(() => [pick(rhythms), pick(rhythms)])
   let prior = [53, 58, 62],
     prev = tonic,
@@ -178,8 +188,7 @@ export function composeIdea(plan, o, variation = 0) {
               : 0.85
     const shuffle = groove ? 0.14 : slow ? 0.06 : 0
     function add(part, t, length, v, values) {
-      const offset =
-        (t % 2 ? shuffle : 0) + (t > 0 && !chip ? (rng() - 0.5) * 0.045 : 0)
+      const offset = (t % 2 ? shuffle : 0) + (t > 0 ? (rng() - 0.5) * 0.045 : 0)
       const start = at + (t + offset) * step
       const d = Math.min(length * step, seconds - start - 0.04)
       if (d > 0.025)
@@ -196,11 +205,7 @@ export function composeIdea(plan, o, variation = 0) {
       add('chords', t, d, v, { notes: [...notes], root, third })
     if (closing || slow || intro || breakdown)
       chord(0, closing ? ending * 0.8 : 14.9, 0.68)
-    else if (chip) {
-      const up = (i + variation) % 2
-      for (let j = 0; j < 8; j++)
-        chord(j * 2, 1.5, 0.61, [prior[[0, 1, 2, 1][(j + up) % 4]]])
-    } else if (groove) {
+    else if (groove) {
       for (const j of phase % 2 ? [0, 5, 10, 14] : [0, 3, 7, 10, 13])
         chord(j, 1.95, 0.72)
     } else if (pulse) for (const j of [2, 6, 10, 14]) chord(j, 1.75, 0.78)
@@ -221,13 +226,7 @@ export function composeIdea(plan, o, variation = 0) {
         },
       )
       if (!closing && !slow && !breakdown) {
-        const lows = pulse
-          ? [4, 8, 12]
-          : groove
-            ? [6, 8, 14]
-            : chip
-              ? [4, 8, 10, 12]
-              : [7, 12]
+        const lows = pulse ? [4, 8, 12] : groove ? [6, 8, 14] : [7, 12]
         for (const j of lows)
           add('bass', j, Math.min(j % 4 ? 1.67 : 3.2, 15.8 - j), 0.55, {
             m: j === 8 ? base : base + pick([0, 7, 12]),
@@ -258,14 +257,32 @@ export function composeIdea(plan, o, variation = 0) {
         if (Math.abs(m - prev) > 9) m = nearest(m, prev)
         while (m < 55) m += 12
         while (m > 84) m -= 12
-        prev = m
         const gap = (times[j + 1] ?? (phase === 3 ? 13 : 16)) - t
+        const choices = scaleNotes.filter(
+          (n) =>
+            Math.abs(n - m) <= 4 &&
+            ((!final && j > 0) || triad.some((k) => wrap(n - k, 12) === 0)),
+        )
+        const phrasing = net.play('melody', choices.length ? choices : [m], {
+          previous,
+          goal: m,
+          center: tonic + 3,
+          triad,
+          key: o.key,
+          tick: t,
+          span: gap,
+          load: full ? 0.74 : 0.38,
+          resolve: final,
+          memory: 0.95,
+          full,
+        })
+        prev = phrasing.m
         add(
           'melody',
           t,
-          gap * (slow ? 0.99 : chip ? 0.77 : 0.9),
-          j === 0 ? 0.91 : final ? 0.82 : 0.72,
-          { m },
+          gap * (slow ? 0.99 : 0.32 + 0.64 * phrasing.gate),
+          0.42 * phrasing.v + 0.58 * (j === 0 ? 0.91 : final ? 0.82 : 0.72),
+          { m: prev },
         )
       }
       if (!intro && phase === 3 && i < bars - 2) {
@@ -280,26 +297,38 @@ export function composeIdea(plan, o, variation = 0) {
     }
     if (closing) hit('kick', 0, 0.48)
     else if (!intro && !breakdown && !outro) {
-      for (const t of slow
-        ? [0]
-        : pulse
-          ? [0, 4, 8, 12]
-          : groove
-            ? [0, 6, 8, 14]
-            : full
-              ? [0, 3, 7, 8, 11]
-              : [0, 7, 10])
-        hit('kick', t, t === 0 ? 0.82 : 0.63)
-      for (const t of slow ? [8] : groove ? [3, 7, 12] : [4, 12])
-        hit('snare', t, groove ? 0.42 : 0.58)
-      for (
-        let t = slow ? 6 : 0;
-        t < 16;
-        t += slow ? 8 : full || pulse || chip ? 2 : 4
-      )
-        hit('hat', t, t % 4 ? 0.33 : 0.22)
-      if (phase === 3 && !slow)
-        for (const t of [14, 15]) hit('snare', t, 0.28 + 0.1 * (t - 14))
+      for (const kind of ['kick', 'snare', 'hat']) {
+        let last = -5
+        for (let tick = 0; tick < 16; tick++) {
+          const fill = phase === 3 && tick >= 12 && !slow ? 0.86 : 0
+          const { p, v } = net.rhythm(
+            kind,
+            tick,
+            i,
+            energy,
+            full ? 0.63 : 0.4,
+            tick - last === 1,
+            false,
+            tick % 4 === 0,
+            fill,
+          )
+          if ((kind === 'kick' && tick === 0) || p > 0.22 + 0.51 * rng()) {
+            hit(
+              kind,
+              tick,
+              v *
+                (kind === 'hat'
+                  ? 0.57
+                  : kind === 'kick'
+                    ? 1
+                    : groove
+                      ? 0.65
+                      : 0.8),
+            )
+            last = tick
+          }
+        }
+      }
     } else if (!slow && i % 2) hit('hat', 6, 0.24)
   }
   return {

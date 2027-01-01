@@ -6,25 +6,25 @@
     <meta name="theme-color" content="#101013" />
     <title>Mouth Percution · Estúdio de voz</title>
     <link rel="icon" href="mark.svg" />
-    <link rel="stylesheet" href="style.css?v=241" />
+    <link rel="stylesheet" href="style.css?v=250" />
     <script type="importmap">
       {
         "imports": {
-          "./generator.js": "./generator.js?v=241",
+          "./generator.js": "./generator.js?v=250",
           "./part-features.js": "./part-features.js?v=240",
           "./source-panel.js": "./source-panel.js?v=240",
           "./sources.js": "./sources.js?v=240",
-          "./conductor.js": "./conductor.js?v=240",
+          "./conductor.js": "./conductor.js?v=250",
           "./dsp.js": "./dsp.js?v=240",
           "./band.js": "./band.js?v=240",
           "./review.js": "./review.js?v=240",
           "./arranger.js": "./arranger.js?v=240",
           "./sync.js": "./sync.js?v=240",
           "./art.js": "./art.js?v=240",
-          "./audio.js": "./audio.js?v=240",
-          "./inspect.js": "./inspect.js?v=240",
+          "./audio.js": "./audio.js?v=250",
+          "./inspect.js": "./inspect.js?v=250",
           "./orchestra.js": "./orchestra.js?v=240",
-          "./panel.js": "./panel.js?v=240",
+          "./panel.js": "./panel.js?v=250",
           "./profiles.js": "./profiles.js?v=240",
           "./routes.js": "./routes.js?v=240"
         }
@@ -99,9 +99,19 @@
                 <option value="brisa">Balanço</option>
                 <option value="space">Ambiente</option>
                 <option value="chip">8-bit</option>
+                <option value="handpan">Handpan</option>
                 <option value="dance">Eletrônica</option>
               </select></label
             >
+            <div id="chipControls" hidden>
+              <label
+                >Clima 8-bit
+                <select id="chipStyle" aria-describedby="chipHint">
+                  <option value="auto">Sortear</option>
+                </select>
+              </label>
+              <span id="chipHint"></span>
+            </div>
             <div class="genTempo">
               <div>
                 <label for="genBpm">Andamento</label>
@@ -171,6 +181,14 @@
             <span id="count"></span>
             <span id="status" role="status"></span>
             <span id="note">–</span>
+            <button
+              id="editRange"
+              class="mini"
+              aria-controls="rangePanel"
+              aria-expanded="false"
+            >
+              Trechos
+            </button>
           </div>
           <div id="scope">
             <canvas id="wave"></canvas>
@@ -179,11 +197,93 @@
               type="range"
               min="0"
               max="1000"
+              step="0.01"
               value="0"
               aria-label="Posição do áudio"
             />
+            <div id="regionMarks"></div>
+            <div id="rangeBand" hidden></div>
+            <button
+              id="handleA"
+              class="rangeHandle"
+              aria-label="Arrastar início A"
+              hidden
+            >
+              A
+            </button>
+            <button
+              id="handleB"
+              class="rangeHandle"
+              aria-label="Arrastar fim B"
+              hidden
+            >
+              B
+            </button>
           </div>
           <div id="ruler" aria-hidden="true"></div>
+          <div id="rangePanel" hidden>
+            <div class="rangeLine">
+              <button id="repeatRange" class="mini" aria-pressed="false">
+                Repetir trecho
+              </button>
+              <span
+                ><button
+                  class="mini"
+                  id="setA"
+                  title="Marcar início na posição atual"
+                >
+                  A aqui
+                </button>
+                <input
+                  id="timeA"
+                  type="text"
+                  aria-label="Início do trecho"
+                  spellcheck="false"
+              /></span>
+              <span
+                ><button
+                  class="mini"
+                  id="setB"
+                  title="Marcar fim na posição atual"
+                >
+                  B aqui
+                </button>
+                <input
+                  id="timeB"
+                  type="text"
+                  aria-label="Fim do trecho"
+                  spellcheck="false"
+              /></span>
+              <button id="whole" class="mini">Tudo</button>
+              <button id="goRange" class="mini">Ouvir de A</button>
+            </div>
+            <small
+              >Arraste na onda para selecionar. Ajuste A e B pelos marcadores ou
+              digite os tempos.</small
+            >
+            <div class="rangeLine">
+              <button
+                id="editParts"
+                class="mini"
+                aria-expanded="false"
+                aria-controls="rangeEditor"
+              >
+                Instrumentos do trecho
+              </button>
+              <button id="nextRegion" class="mini" hidden>+ Novo trecho</button>
+              <select id="regionList" aria-label="Trechos salvos"></select>
+            </div>
+            <div id="rangeEditor" hidden>
+              <div id="rangeParts"></div>
+              <small id="rangeInfo"></small>
+              <div class="rangeLine">
+                <button class="mini" id="muteRest">Silenciar as demais</button>
+                <button class="mini" id="clearRegion">Restaurar padrão</button>
+                <button class="mini" id="undoRegion">Desfazer</button>
+                <button class="mini" id="saveRegion">Aplicar ao trecho</button>
+              </div>
+            </div>
+          </div>
         </div>
         <div class="transport">
           <button
@@ -203,8 +303,8 @@
           <button
             class="icon"
             id="loop"
-            title="Repetir"
-            aria-label="Repetir"
+            title="Repetir trecho A–B"
+            aria-label="Repetir trecho A–B"
             aria-pressed="false"
             data-icon="loop"
           ></button>
@@ -561,8 +661,25 @@
       </p>
       <p>
         Selecione um ou mais instrumentos. <strong>Solo</strong> mantém só um de
-        cada vez. O efeito <strong>8-bit</strong> reduz a resolução do som.
-        Escolha também Chiptune para ondas de videogame.
+        cada vez. Para criar uma trilha de videogame, escolha
+        <strong>8-bit · Solo</strong> ou combine aparelhos e selecione
+        <strong>Criar música → 8-bit</strong>. Em <strong>Clima 8-bit</strong>,
+        escolha um clima ou deixe o app sortear. Para um som mais tranquilo,
+        experimente <strong>Suave</strong>. Ao cantar ou importar um MP3 em
+        Produção, o efeito 8-bit também distribui as notas dos acordes em
+        arpejos para dar espaço à melodia.
+      </p>
+      <p>
+        Para ouvir toques espaçados e notas que continuam vibrando, use
+        <strong>Handpan solo</strong> e <strong>Criar música</strong>. O estilo
+        Handpan também funciona com outros instrumentos selecionados.
+      </p>
+      <p>
+        Abra <strong>Trechos</strong> e arraste sobre a onda.
+        <strong>Repetir trecho</strong> liga ou desliga o loop. Em
+        <strong>Instrumentos do trecho</strong>, escolha os aparelhos para cada
+        faixa e toque em <strong>Aplicar ao trecho</strong>. As escolhas
+        continuam valendo quando a repetição está desligada.
       </p>
       <p>
         Compare <strong>Original</strong> e <strong>Arranjo</strong>. Baixar WAV
@@ -571,6 +688,6 @@
       </p>
     </dialog>
     <div id="toast" role="alert" hidden></div>
-    <script type="module" src="app.js?v=241"></script>
+    <script type="module" src="app.js?v=250"></script>
   </body>
 </html>

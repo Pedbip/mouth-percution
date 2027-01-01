@@ -93,6 +93,9 @@ try {
   await click('play')
   await p.click('[data-seconds="30"]')
   await p.selectOption('#genStyle', 'chip')
+  await p.waitForSelector('#chipControls:visible')
+  assert.equal(await p.locator('#chipStyle option').count(), 8)
+  await p.selectOption('#chipStyle', 'soft')
   await click('generate')
   await p.waitForSelector('#play[aria-label="Pausar"]')
   await click('play')
@@ -101,7 +104,8 @@ try {
   assert.equal(await p.inputValue('#bpm'), '138')
   await click('genAuto')
   const suggested = Number(await p.inputValue('#genBpm'))
-  assert.ok(suggested >= 133 && suggested <= 147)
+  assert.match(await p.textContent('#genInfo'), /Suave/)
+  assert.ok(suggested >= 100 && suggested <= 130)
   assert.equal(Number(await p.inputValue('#bpm')), suggested)
   await p.fill('#genBpm', '91')
   await p.press('#genBpm', 'Enter')
@@ -115,6 +119,17 @@ try {
   await click('returnTrack')
   await ready()
   assert.equal(await p.inputValue('#bpm'), oldTempo)
+  await click('preset9')
+  await click('create')
+  await p.selectOption('#genStyle', 'auto')
+  assert.ok(await p.locator('#chipControls').isHidden())
+  await click('generate')
+  await p.waitForSelector('#play[aria-label="Pausar"]')
+  assert.match(await p.textContent('#genInfo'), /Handpan/)
+  assert.match(await p.textContent('#lane-melody'), /Handpan/)
+  await p.waitForFunction(() => window.audible())
+  await click('returnTrack')
+  await click('preset0')
   assert.equal(await p.inputValue('#mode'), 'song')
   assert.equal(await p.textContent('#lane-melody small'), '12 notas')
   await click('play')
@@ -676,6 +691,101 @@ try {
     )
   })
   assert.ok(tails[1] > tails[0] * 3, JSON.stringify(tails))
+  const link = new URL(p.url())
+  for (const [example, tempo, label] of [
+    ['suave', '112', 'Suave'],
+    ['handpan', '75', 'Handpan'],
+  ]) {
+    link.searchParams.set('exemplo', example)
+    await p.goto(link.href)
+    await ready()
+    assert.equal(await p.inputValue('#genBpm'), tempo)
+    assert.ok(await p.locator('#generator').isVisible())
+    assert.equal(await p.getAttribute('#play', 'aria-label'), 'Reproduzir')
+    await click('generate')
+    await p.waitForSelector('#play[aria-label="Pausar"]')
+    assert.ok((await p.textContent('#genInfo')).includes(label))
+    assert.equal(await p.inputValue('#bpm'), tempo)
+    await click('play')
+  }
+  async function setTime(id, t) {
+    await p.fill('#' + id, t)
+    await p.press('#' + id, 'Enter')
+  }
+  await click('editRange')
+  const box = await p.locator('#seek').boundingBox()
+  await p.mouse.move(box.x + box.width * 0.45, box.y + box.height * 0.5)
+  await p.mouse.down()
+  await p.mouse.move(box.x + box.width * 0.15, box.y + box.height * 0.5, {
+    steps: 8,
+  })
+  await p.mouse.up()
+  assert.match(await p.inputValue('#timeA'), /^00:1[12]\./)
+  assert.match(await p.inputValue('#timeB'), /^00:3[56]\./)
+  await setTime('timeA', '4,25')
+  await setTime('timeB', '00:06.75')
+  await click('editParts')
+  await p.selectOption(
+    '#rangeParts [data-key=melody] select:first-of-type',
+    'kal',
+  )
+  await p.selectOption(
+    '#rangeParts [data-key=melody] select:last-of-type',
+    'chip',
+  )
+  await click('muteRest')
+  await click('saveRegion')
+  await click('nextRegion')
+  assert.equal(await p.inputValue('#timeA'), '00:06.75')
+  await setTime('timeB', '12')
+  await click('muteRest')
+  await click('saveRegion')
+  assert.equal(await p.locator('#regionMarks i').count(), 2)
+  await click('repeatRange')
+  await save('section-edit')
+  const whole = await readFile('.tmp/section-edit.wav')
+  assert.equal(whole.length, 44 + 80 * 44100 * 4)
+  function peakOf(from, to) {
+    let peak = 0
+    for (let i = 44 + from * 44100 * 4; i < 44 + to * 44100 * 4; i += 2)
+      peak = Math.max(peak, Math.abs(whole.readInt16LE(i)))
+    return peak / 32768
+  }
+  // Allow a fading room response after the last strike.
+  assert.ok(
+    peakOf(4, 6) > 0.01 && peakOf(10, 11) < 0.0003 && peakOf(14, 18) > 0.01,
+  )
+  await click('undoRegion')
+  assert.equal(await p.locator('#regionMarks i').count(), 1)
+  await p.selectOption('#regionList', '0')
+  assert.equal(await p.inputValue('#timeB'), '00:06.75')
+  assert.equal(
+    await p.inputValue('#rangeParts [data-key=melody] select:last-of-type'),
+    'chip',
+  )
+  await click('returnTrack')
+  assert.equal(await p.locator('#regionMarks i').count(), 0)
+  await click('original')
+  await click('loop')
+  await setTime('timeA', '1')
+  await setTime('timeB', '1.45')
+  await click('goRange')
+  await p.waitForSelector('#play[aria-label="Pausar"]')
+  for (const mode of ['original', 'mix']) {
+    if (mode === 'mix') await click('mix')
+    await p.waitForSelector('#play[aria-label="Pausar"]')
+    await p.waitForTimeout(1050)
+    assert.equal(await p.textContent('#time'), '00:01')
+    assert.equal(await p.getAttribute('#loop', 'aria-pressed'), 'true')
+    await p.waitForFunction(() => window.audible())
+  }
+  await click('repeatRange')
+  await p.waitForFunction(
+    () => document.getElementById('time').textContent === '00:02',
+  )
+  assert.equal(await p.inputValue('#timeA'), '00:01.00')
+  await click('play')
+  console.log('Loop, local instrument pairs, silence, undo and full export OK')
   assert.deepEqual(errors, [])
   console.log('Browser OK')
 } finally {

@@ -1,0 +1,24 @@
+{
+  "chip": {
+    "training": 392,
+    "test": 95,
+    "mean_error": 9.4944,
+    "cluster_error": 5.9187,
+    "train_pairs": 372,
+    "test_pairs": 76,
+    "independent_nll": 1.38459,
+    "transition_nll": 1.03494,
+    "seconds": 5836.02
+  },
+  "pan": {
+    "training": 251,
+    "test": 60,
+    "mean_error": 8.9488,
+    "cluster_error": 4.9677,
+    "train_pairs": 238,
+    "test_pairs": 48,
+    "independent_nll": 1.36475,
+    "transition_nll": 1.32461,
+    "seconds": 3724.32
+  }
+}
