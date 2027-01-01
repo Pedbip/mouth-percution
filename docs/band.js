@@ -374,9 +374,12 @@ export function analyzeBand(
   progress,
   collect,
   trackLead = !collect,
+  isolated,
 ) {
   const duration = raw.length / rate
-  const drums = percussion(x, sr, raw, rate)
+  const drums = isolated
+    ? percussion(isolated.kit, sr, isolated.drums, rate)
+    : percussion(x, sr, raw, rate)
   progress(25)
   const frames = [],
     lattice = [],
@@ -394,10 +397,13 @@ export function analyzeBand(
       b = midFFT(x, j)
     const list = peaks(a, sr / 2048, 30, 1800)
     const max = list.reduce((v, p) => Math.max(v, p.v), 0)
+    const lows = isolated
+      ? peaks(longFFT(isolated.bass, j), sr / 2048, 30, 200)
+      : list.filter((p) => p.f <= 155)
     const bottom = strongest(
-      list.filter((p) => p.f <= 155),
+      lows,
       low,
-      Math.max(0.0006, 0.09 * max),
+      isolated ? 0.0012 : Math.max(0.0006, 0.09 * max),
     )
     low = bottom?.m ?? null
     const lead = peaks(b, sr / 1024, 128, 3100).filter(
@@ -453,7 +459,8 @@ export function analyzeBand(
   }
   const performance = trackLead ? traceLead(lattice, duration) : undefined
   lattice.length = 0
-  if (performance) performance.support = counterline(x, sr, performance, peaks)
+  if (performance && !isolated)
+    performance.support = counterline(x, sr, performance, peaks)
   return {
     duration,
     frames,

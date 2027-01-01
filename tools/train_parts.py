@@ -30,6 +30,7 @@ def clip(a):
 def measure():
     catalog = json.loads((DOCS / "catalog.json").read_text(encoding="utf8"))
     tones = {}
+    fundamentals = {}
     for p in sorted((DOCS / "bank").glob("*.mp3")):
         key = p.stem
         family, num = re.match("([a-z]+)([0-9]*)", key).groups()
@@ -54,6 +55,9 @@ def measure():
         freq = np.fft.rfftfreq(65536, 1 / sr)
         power /= max(1e-15, power.sum())
         f0 = 440 * 2 ** ((root - 69) / 12)
+        # Distinguish a clear pitch from a pure but dominant upper partial.
+        base = power[abs(freq - f0) < max(5, f0 * 0.035)].sum()
+        fundamentals[key] = round(float(np.sqrt(base)), 4)
         bright = (np.log2(max(1, power @ freq)) - 6) / 7
         # Include harmonics even for timbres with a weak fundamental.
         h = np.round(freq / f0)
@@ -89,6 +93,7 @@ def measure():
             ),
             4,
         ).tolist()
+    export("fundamentals.js", fundamentals)
     return tones
 
 

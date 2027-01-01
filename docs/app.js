@@ -4,6 +4,8 @@ import models from './kalimba-maps.js'
 import { prepareKalimba, strokes } from './kalimba.js'
 import { inspect } from './inspect.js'
 import { revise } from './review.js'
+import { sourceRows } from './source-panel.js'
+import { followSource, textureEvents } from './sources.js'
 import { composeSong, inferSong } from './song.js'
 import { presets, buildPresets, mixer, resetMix, routing } from './panel.js'
 import { intensity } from './routes.js'
@@ -156,6 +158,7 @@ function selection(all = false) {
       hit: catalog[l.id][l.index][2],
       bank: catalog[l.id],
       learn: composing() || opts().review !== 'off',
+      hints: !composing() && opts().review !== 'off' ? data?.hints : null,
       featured:
         preset !== null &&
         presets[preset][1] === l.id &&
@@ -206,6 +209,7 @@ function updateMixer() {
         position,
         duration: songDuration || file.duration,
         load: bandLayers,
+        stems: !composing() ? split?.stems : null,
         fx: opts().fx,
         voice:
           split && ['both', 'raw'].includes($('voiceMode').value)
@@ -230,6 +234,7 @@ function updateMixer() {
   }
 }
 let split = null,
+  listening = null,
   splitting = false
 function voiceControls() {
   $('separation').hidden = opts().mode !== 'mix' || !data?.bass || !!live
@@ -237,6 +242,22 @@ function voiceControls() {
     opts().mode !== 'mix' || !data?.bass || !!live || !!split?.remake
   $('review').disabled = busy
   $('separate').disabled = busy && !splitting
+  $('separateAll').hidden = !!split || splitting
+  $('separateAll').disabled = busy
+  $('sourcePanel').hidden =
+    !split?.stems || !!split.remake || !!live || opts().mode !== 'mix'
+  for (const button of $('sourceRows').querySelectorAll('.listen')) {
+    const active = listening === button.closest('.sourceRow').dataset.source
+    button.textContent = active ? 'Pausar' : 'Ouvir'
+    button.setAttribute('aria-pressed', String(active))
+    button.setAttribute(
+      'aria-label',
+      button.textContent +
+        ' ' +
+        button.closest('.sourceRow').querySelector('strong').textContent,
+    )
+    button.disabled = busy
+  }
   $('separate').textContent = splitting
     ? 'Cancelar'
     : split
@@ -256,7 +277,7 @@ function voiceControls() {
   $('voiceInfo').textContent = split?.remake
     ? 'Novo acompanhamento criado a partir do canto.'
     : !split
-      ? 'Separe o canto da melodia instrumental. Download inicial de 51 MB.'
+      ? 'Só voz (51 MB) ou seis faixas (110 MB). Download inicial dos modelos. O áudio fica no aparelho.'
       : split.weak
         ? 'Voz pouco definida. Pode haver instrumentos nesta faixa.'
         : !notes
@@ -288,7 +309,7 @@ function remakeBand() {
   position = Math.max(0, (events[0]?.t || 0) - 0.1)
   play()
 }
-function separateVoice() {
+function separateVoice(detailed = false) {
   if (splitting) {
     worker.terminate()
     worker = null
@@ -306,6 +327,7 @@ function separateVoice() {
     data = split.initial
     if (pressed('auto')) $('bpm').value = data.bpm || 100
     split = null
+    sourceRows($('sourceRows'))
     arrangeNow()
     return
   }
@@ -316,19 +338,31 @@ function separateVoice() {
     $('voiceInfo').textContent = text
   }
   status('Carregando separador…')
-  const task = (worker = new Worker('./worker.js', { type: 'module' }))
+  const task = (worker = new Worker('./worker.js?v=230', { type: 'module' }))
   const finish = (msg) => {
     if (worker !== task) return
     task.terminate()
     worker = null
     splitting = busy = false
     $('status').textContent = ''
-    if (msg?.result && msg.result.voice.peak > 0.00015) {
-      const buffer = ctx.createBuffer(1, msg.audio.length, msg.rate)
-      buffer.copyToChannel(msg.audio, 0)
+    if (msg?.result && (msg.stems || msg.result.voice.peak > 0.00015)) {
+      const audio = msg.stems?.vocals || msg.audio
+      const buffer = ctx.createBuffer(1, audio.length, msg.rate)
+      buffer.copyToChannel(audio, 0)
       const weak = msg.strength < 0.065
-      split = { initial: data, buffer, weak }
+      split = { initial: data, buffer, weak, stems: msg.stems }
+      msg.result.energy = data.energy
+      msg.result.bpm ??= data.bpm
       data = msg.result
+      sourceRows($('sourceRows'), split.stems, msg.rate, (id, fraction) => {
+        if (fraction != null) {
+          position = fraction * file.duration
+          paint()
+        }
+        if (fraction == null && listening === id) pause()
+        else play(id)
+      })
+      paint()
       if (pressed('auto') && data.bpm) $('bpm').value = data.bpm
       const notes = arrange(data, { ...opts(), voiceMode: 'notes' }).some(
         (e) => e.part === 'voice' && !e.audioOnly,
@@ -340,13 +374,14 @@ function separateVoice() {
       )
     } else {
       toast(
-        'Falha ao separar a voz. Confira a conexão ou tente um trecho menor. A análise anterior foi mantida.',
+        'Falha na separação. Confira a conexão ou tente um trecho menor. A análise anterior foi mantida.',
       )
       console.warn(msg?.error)
     }
     arrangeNow()
   }
   task.onerror = () => finish()
+  task.onmessageerror = () => finish()
   task.onmessage = ({ data: msg }) => {
     if (msg.status) status(msg.status)
     else finish(msg)
@@ -355,7 +390,7 @@ function separateVoice() {
   const right =
     file.numberOfChannels > 1 ? file.getChannelData(1).slice() : null
   task.postMessage(
-    { x, right, sr: file.sampleRate, mode: 'separate' },
+    { x, right, sr: file.sampleRate, mode: detailed ? 'tracks' : 'separate' },
     right ? [x.buffer, right.buffer] : [x.buffer],
   )
 }
@@ -769,6 +804,13 @@ function paint() {
   pen.fillStyle = '#fef8ef'
   pen.fillRect(pct * (w - 1.5), 1, 1.5, h - 2)
   $('seek').value = pct * 1000
+  if (split?.stems && !split.remake && !live) {
+    $('sourceRows').style.setProperty('--progress', pct * 100 + '%')
+    $('sourceTime').textContent = fmt(position)
+    for (const seek of $('sourceRows').querySelectorAll('input')) {
+      if (!seek.matches(':active')) seek.value = pct * 10000
+    }
+  }
   $('time').textContent = fmt(live ? live.samples / ctx.sampleRate : position)
 }
 function redraw() {
@@ -776,16 +818,18 @@ function redraw() {
   position = clamp(ctx.currentTime - player.zero, 0, duration())
   paint()
   if (position === duration()) {
+    const source = listening
     pause()
     position = 0
     paint()
-    if (pressed('loop')) play()
+    if (pressed('loop')) play(source)
     return
   }
   drawId = requestAnimationFrame(redraw)
 }
 function pause() {
   revision++
+  listening = null
   cancelAnimationFrame(drawId)
   if (player) {
     player.stop()
@@ -794,7 +838,7 @@ function pause() {
   pending = false
   enable()
 }
-async function play() {
+async function play(source = null) {
   if (busy || live || !file) return
   pause()
   const code = revision
@@ -802,7 +846,14 @@ async function play() {
   enable()
   try {
     await init()
-    const original = pressed('original') ? file : null
+    if (code !== revision) return
+    let original = pressed('original') ? file : null
+    if (source && split?.stems) {
+      const x = split.stems[source]
+      original = ctx.createBuffer(1, x.length, split.buffer.sampleRate)
+      original.copyToChannel(x, 0)
+      listening = source
+    }
     const parts = original ? [] : await bandLayers()
     if (code !== revision) return
     if (position >= duration() - 0.01) position = 0
@@ -818,9 +869,10 @@ async function play() {
   }
 }
 function replay() {
-  if (player || pending) play()
+  if (player || pending) play(listening)
 }
 function compare(original) {
+  listening = null
   press('original', original)
   press('mix', !original)
   if (file && songDuration) {
@@ -875,6 +927,13 @@ function arrangeNow() {
   if (opts().mode === 'mix' && !split?.remake) {
     const count = events.length
     events = revise(events, opts().bpm, $('review').value)
+    if (opts().review === 'production')
+      events = followSource(
+        events,
+        data.energy,
+        data.levels,
+        opts().voiceMode !== 'off',
+      )
     const removed = count - events.length
     const chordCount = events.filter((e) => e.part === 'chords').length
     const hasSupport = events.some((e) => e.part === 'support')
@@ -905,7 +964,10 @@ function arrangeNow() {
     composing() ||
     (opts().mode === 'mix' && opts().review === 'production')
   ) {
-    const echoes = responses(events, opts().bpm)
+    const echoes =
+      !composing() && data.isolated
+        ? textureEvents(events, data.levels)
+        : responses(events, opts().bpm)
     if (echoes.length) events = events.concat(echoes).sort((a, b) => a.t - b.t)
   }
   guidance()
@@ -921,6 +983,7 @@ function analyze(autoplay = false) {
   position = 0
   data = null
   split = null
+  sourceRows($('sourceRows'))
   songDuration = 0
   variation = 0
   $('withVoice').checked = false
@@ -941,7 +1004,7 @@ function analyze(autoplay = false) {
   if (file.numberOfChannels > 1)
     for (let j = 0; j < x.length; j++) x[j] /= file.numberOfChannels
   worker?.terminate()
-  worker = new Worker('./worker.js', { type: 'module' })
+  worker = new Worker('./worker.js?v=230', { type: 'module' })
   const end = () => {
     worker.terminate()
     worker = null
@@ -1279,7 +1342,8 @@ function bind() {
     arrangeNow()
   }
   $('remake').onclick = remakeBand
-  $('separate').onclick = separateVoice
+  $('separate').onclick = () => separateVoice()
+  $('separateAll').onclick = () => separateVoice(true)
   $('voiceMode').onchange = () => {
     if (pressed('original')) compare(false)
     arrangeNow()

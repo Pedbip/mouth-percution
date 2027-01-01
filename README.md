@@ -4,13 +4,23 @@
 
 Transforme canto, assobio, percussão vocal ou um MP3 em notas tocadas pelos instrumentos da coleção Composer. O navegador faz a análise, toca o retorno e exporta WAV. Não envia o áudio para um servidor. Ao trocar de arquivo ou fechar a aba, a sessão é descartada.
 
+## Separar faixas no Aprendiz 2.3
+
+1. Importe o áudio. A análise rápida começa sozinha. Se quiser ouvir as fontes, toque em **Separar faixas**. Na primeira vez, o navegador baixa cerca de 110 MB de modelos e bibliotecas. Você pode cancelar durante o processamento ou usar **Desfazer** depois.
+2. Em **Faixas do MP3**, ouça o canto, a bateria, o baixo, o piano, os outros instrumentos e a ambiência estimada. Toque na onda para escolher um trecho e em **Ouvir** em outra linha para trocar de fonte no mesmo ponto. O WAV de cada linha tem o mesmo início, duração e ajuste de volume global.
+3. Em **Produção**, escolha um ou mais aparelhos. O Aprendiz combina características das fontes com as dos timbres de cada aparelho. Em **Ver e ouvir**, compare o arquivo, as fontes usadas e o que o instrumento vai tocar. O modo **Manual** mantém as escolhas de aparelho e timbre.
+
+A voz inclui os cantores de apoio. O piano e os outros instrumentos são analisados juntos para estimar melodia e acordes. A bateria fornece o pulso e as batidas. A ambiência é uma estimativa extraída dos outros instrumentos. Quando há um pico de textura claro, o Aprendiz pode tocá-lo com um efeito na altura de uma nota próxima. O eco de frase da análise rápida é criado pelo app.
+
+A separação funciona melhor quando as fontes têm sons distintos. Pode haver vazamento de canto, instrumentos misturados e pouca energia na faixa de piano. Cada onda tem sua própria escala. Confira o nível e a indicação de sinal fraco antes de comparar. Os arquivos separados são mono, a 22,05 kHz. O original permanece disponível para comparação.
+
 ## Converter um MP3 com o Aprendiz
 
 Ao abrir uma música, **Aprendiz → Produção** acompanha a linha principal mesmo quando o baixo ganha volume. Nos trechos em que só há uma voz ou um instrumento, o Aprendiz reduz entradas falsas de acompanhamento. Em notas longas, acompanha variações de força e pequenas inflexões de afinação. Quando a banda entra, ajusta o volume das partes para deixar a melodia audível.
 
 Se duas linhas diferentes aparecem juntas, procure **2ª melodia → Ver e ouvir**. Essa faixa mostra as notas de apoio estimadas. No **Manual**, toque em **S** para ouvi-la sozinha, em **M** para silenciá-la ou escolha até dois instrumentos para tocá-la. O Aprendiz tenta evitar duplicar a melodia e o baixo. Ele também considera a segunda linha ao escolher a posição dos acordes.
 
-No MP3 inteiro, a segunda linha pode vir de um cantor ou de um instrumento. Para procurar uma segunda voz no canto, use **Separar voz** e escolha a reprodução da voz em notas. A separação de áudio continua dividindo o arquivo em voz e acompanhamento. As linhas de notas são estimativas e podem perder passagens rápidas, cantores em uníssono e partes encobertas.
+No MP3 inteiro, a segunda linha pode vir de um cantor ou de um instrumento. Para procurar uma segunda voz no canto, use **Separar voz** ou **Separar faixas** e escolha a reprodução da voz em notas. As linhas de notas são estimativas e podem perder passagens rápidas, cantores em uníssono e partes encobertas.
 
 Troque para **Equilibrado** para reduzir a intervenção na transcrição. Em MP3, **Sem revisão** volta à distribuição de instrumentos da versão 2.1. A troca aproveita o áudio já analisado. Em Produção, o efeito Natural inclui reflexões estéreo curtas. A exportação de faixas longas agenda os sons em blocos de seis segundos e preserva as notas que atravessam os blocos.
 

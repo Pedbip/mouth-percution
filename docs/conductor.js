@@ -1,5 +1,6 @@
 import weights from './part-weights.js'
 import tones from './part-tones.js'
+import fundamentals from './fundamentals.js'
 import { families, roles, styles, passages } from './part-features.js'
 import { strikeSpec, strokeFor, mapTine } from './kalimba.js'
 import { orchestrate, sound } from './orchestra.js'
@@ -39,7 +40,26 @@ function assess(l, key, role, c) {
     ).key
   }
   const [fit, send, level] = grade(role, l.id, l.fx, c, key)
-  return { fit, send, trim: 0.76 + 0.42 * level, profile: tones[key] }
+  const profile = tones[key]
+  const source = l.hints?.[role]
+  let match = 0
+  if ((role === 'voice' || role === 'melody') && l.fx !== 'chip') {
+    // A conspicuous third harmonic can make even a correctly transposed
+    // sample sound a twelfth above the singer. Reward clear fundamentals.
+    match += 0.17 * ((fundamentals[key] ?? 0.5) - 0.5)
+  }
+  if (source?.level > 0.0003) {
+    const [, tail, bright, pure, , low] = profile
+    match +=
+      0.16 -
+      0.4 * Math.abs(bright - source.bright) -
+      0.13 * Math.abs(low - source.low)
+    if (!percussion(role)) match -= 0.094 * Math.abs(tail - source.tail * c[3])
+    if (role === 'voice')
+      match += 0.08 * pure - 0.15 * Math.max(0, bright - 0.4)
+    if (role === 'effects') match += 0.09 * profile[10]
+  }
+  return { fit: fit + match, send, trim: 0.76 + 0.42 * level, profile }
 }
 
 // Penalize two devices with similar attacks and spectral centers in overlapping

@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { conduct, grade } from '../docs/conductor.js'
 import { families, passages, responses, roles } from '../docs/part-features.js'
 import tones from '../docs/part-tones.js'
+import fundamentals from '../docs/fundamentals.js'
 import { routing } from '../docs/panel.js'
 
 const catalog = JSON.parse(readFileSync('docs/catalog.json'))
@@ -110,7 +111,14 @@ test('fast plucks and held singing get different timbres, while selecting off re
     slow = phrase('melody', 60, 1.12)
   const subset = layers.filter((l) => ['kal', 'ota'].includes(l.id))
   assert.equal(routing(subset, fast).melody[0].id, 'kal')
-  assert.equal(routing(subset, slow).melody[0].voice.key, 'ota16')
+  const held = routing(subset, slow).melody[0]
+  assert.equal(held.id, 'ota')
+  assert.ok(fundamentals[held.voice.key] > 0.7)
+  assert.ok(fundamentals[held.voice.key] > fundamentals.ota16)
+  assert.equal(
+    routing([{ ...held, fixed: true, index: 16 }], slow).melody[0].voice.key,
+    'ota16',
+  )
   const off = routing(
     subset.map((l) => ({ ...l, learn: false })),
     fast,

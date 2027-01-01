@@ -1,0 +1,16 @@
+{
+  "annotated": {
+    "segments": 150,
+    "observations": 5170,
+    "before": 4505,
+    "after": 4526,
+    "scores": 30
+  },
+  "archive": {
+    "clips": 39,
+    "before": 4443,
+    "after": 3969,
+    "beforeJumps": 793,
+    "afterJumps": 428
+  }
+}

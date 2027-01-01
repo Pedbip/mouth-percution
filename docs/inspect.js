@@ -121,6 +121,7 @@ export async function inspect({
   load,
   fx,
   voice,
+  stems,
   seek,
 }) {
   const modal = $('detail'),
@@ -290,7 +291,10 @@ export async function inspect({
     }
     cursor = target == null ? 0 : clip(target - start, span)
     tracks = []
-    $('explain').textContent = sounds[current][1]
+    $('explain').textContent =
+      current === 'effects' && list.some((e) => e.texture)
+        ? 'O Aprendiz usou as entradas da ambiência estimada e a altura de uma nota próxima. Ouça a onda de origem em Faixas do MP3.'
+        : sounds[current][1]
     $('windowStart').value = String(start)
     $('windowStart').max = String(Math.max(0, duration - span))
     $('windowStart').value = String(start)
@@ -342,7 +346,38 @@ export async function inspect({
                 : ' em nível médio.')
         }
       }
-      if (current === 'voice' && voice)
+      if (stems) {
+        const ids = {
+          voice: ['vocals'],
+          support: ['vocals'],
+          bass: ['bass'],
+          effects: ['effects'],
+          melody: ['other', 'piano'],
+          chords: ['other', 'piano'],
+        }[current] || ['drums']
+        const labels = {
+          vocals: 'Voz extraída',
+          piano: 'Piano',
+          other: 'Outros instrumentos',
+          effects: 'Ambiência estimada',
+          drums: 'Bateria',
+          bass: 'Baixo',
+        }
+        for (const id of ids) {
+          const sr = 22050
+          const chunk = ctx.createBuffer(1, Math.ceil(sr * span), sr)
+          const at = Math.round(start * sr)
+          chunk.copyToChannel(stems[id].subarray(at, at + chunk.length), 0)
+          draw(
+            labels[id],
+            'Fonte separada do arquivo',
+            chunk,
+            0,
+            '#72dfcd',
+            list,
+          )
+        }
+      } else if (current === 'voice' && voice)
         draw(
           'Voz extraída',
           'Canto separado do arquivo',

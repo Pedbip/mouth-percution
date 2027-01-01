@@ -323,6 +323,55 @@ try {
   assert.equal(await p.locator('#lane-melody').count(), 1)
   await click('separate')
   assert.equal(await p.locator('#lane-voice').count(), 0)
+  await click('separateAll')
+  await click('separate')
+  await ready()
+  assert.ok(await p.locator('#sourcePanel').isHidden())
+  await p.selectOption('#review', 'production')
+  await click('separateAll')
+  await p.waitForSelector('#sourcePanel:visible', { timeout: 180000 })
+  assert.equal(await p.locator('#sourceRows .sourceRow').count(), 6)
+  for (const width of [320, 390, 1280]) {
+    await p.setViewportSize({ width, height: 850 })
+    assert.ok(
+      await p
+        .locator('#sourcePanel')
+        .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    )
+    assert.ok(
+      await p
+        .locator('.stemWave')
+        .first()
+        .evaluate((el) => el.clientHeight >= 40 && el.clientWidth > 100),
+    )
+  }
+  await p.locator('[data-source=vocals] .listen').click()
+  await p.waitForSelector('[data-source=vocals] [aria-pressed=true]')
+  await p.waitForFunction(() => window.audible())
+  await p.locator('[data-source=bass] .listen').click()
+  await p.waitForSelector('[data-source=bass] [aria-pressed=true]')
+  assert.equal(await p.locator('.sourceRow [aria-pressed=true]').count(), 1)
+  await p.locator('[data-source=bass] .listen').click()
+  const exported = p.waitForEvent('download')
+  await p.locator('[data-source=vocals] .download').click()
+  const bytes = await readFile(await (await exported).path())
+  assert.equal(bytes.subarray(0, 4).toString(), 'RIFF')
+  assert.equal(bytes.readUInt32LE(24), 22050)
+  assert.equal(bytes.readUInt16LE(22), 1)
+  assert.ok(bytes.length > 44000)
+  await p.click('#lane-voice .hear')
+  await p.waitForSelector('#detailRows .soundRow:nth-child(3)')
+  assert.equal(
+    await p.locator('#detailRows strong').nth(1).textContent(),
+    'Voz extraída',
+  )
+  await click('detailClose')
+  await click('separate')
+  assert.equal(await p.locator('.sourceRow').count(), 0)
+  assert.equal(await p.locator('#lane-voice').count(), 0)
+  console.log(
+    'Six source waveforms, cancellation, monitoring, export and undo OK',
+  )
   await p.reload()
   await ready()
   const duet = voices(44100, 60, 64)

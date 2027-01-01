@@ -368,7 +368,10 @@ export function trigger(bus, layers, e, time, duration) {
       : pan
     const envelope = gain(ctx, 0, blend),
       env = envelope.gain
-    const target = norm * e.v * (role ? 0.64 : 1) * (s.hit ? 1.15 : 1)
+    const focus = e.section === 'voice' || e.section === 'melody'
+    const trim =
+      focus && l.learn ? (id === 'ota' ? 0.75 : id === 'kal' ? 1.12 : 1) : 1
+    const target = norm * e.v * (role ? 0.64 : 1) * (s.hit ? 1.15 : 1) * trim
     const attack =
       s.hit || id === 'kal'
         ? 0.001
@@ -411,9 +414,14 @@ export function trigger(bus, layers, e, time, duration) {
       src.loopStart = s.start
       src.loopEnd = s.end
     }
-    if (id === 'ota' && e.ota && duration > 0)
-      express(src, envelope, e, start, duration)
-    else src.connect(envelope)
+    if (id === 'ota' && e.ota && duration > 0) {
+      const tone = ctx.createBiquadFilter()
+      tone.type = 'lowpass'
+      tone.frequency.value = Math.max(1350, 2.5 * 440 * 2 ** ((e.m - 69) / 12))
+      tone.Q.value = -2
+      tone.connect(envelope)
+      express(src, tone, e, start, duration)
+    } else src.connect(envelope)
     src.start(start, e.section ? s.offset || 0 : 0)
     if (s.hit) continue
     const release =
@@ -563,7 +571,7 @@ export async function render(
   }
   return render
 }
-export function wav(buffer, normalize = false) {
+export function wav(buffer, normalize = false, gain = 1) {
   const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) =>
     buffer.getChannelData(i),
   )
@@ -591,7 +599,7 @@ export function wav(buffer, normalize = false) {
   if (normalize)
     for (const ch of channels)
       for (let i = 0; i < ch.length; i++) peak = Math.max(peak, Math.abs(ch[i]))
-  const scale = normalize && peak ? Math.min(4, 0.94 / peak) : 1
+  const scale = normalize && peak ? Math.min(4, 0.94 / peak) : gain
   for (let i = 0, p = 44; i < buffer.length; i++)
     for (const ch of channels) {
       view.setInt16(p, Math.round(32767 * clamp(ch[i] * scale, -1, 1)), true)

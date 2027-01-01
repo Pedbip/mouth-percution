@@ -1,5 +1,6 @@
 import { predict } from './arranger.js'
 import { orchestrateActivity } from './ensemble.js'
+import { neighborhood } from './phrase.js'
 
 const clip = (x) => Math.min(1, Math.max(0, x))
 const end = (e) => e.t + e.d
@@ -124,6 +125,69 @@ function audition(list, amount, preference) {
   if (!events.length) cost = Infinity
   return { cost, events }
 }
+export function cleanLine(line) {
+  const out = []
+  let joinNext = null
+  for (const [i, current] of line.entries()) {
+    const e = { ...current }
+    const { input, folded, change, before, after } = neighborhood(line, i)
+    const [keep, remove, octave] = predict('phrases', input)
+    // A doubled singer can briefly win the pitch search, then hand back
+    // the same sustained vowel an octave away. Require connected anchors.
+    const doubled =
+      before &&
+      after &&
+      e.d < 0.66 &&
+      e.t - end(before) < 0.09 &&
+      after.t - end(e) < 0.09 &&
+      Math.min(Math.abs(before.m - folded), Math.abs(after.m - folded)) <
+        0.55 &&
+      Math.max(Math.abs(before.m - folded), Math.abs(after.m - folded)) < 3.5
+    // Avoid guessing across rests, on a new register or a sustained high note.
+    if (doubled) e.m = folded
+    else if (
+      before &&
+      after &&
+      change >= 8 &&
+      change <= 16 &&
+      e.d < 0.48 &&
+      Math.abs(before.m - after.m) < 7 &&
+      octave > keep &&
+      octave > 0.38 &&
+      Math.abs(folded - before.m) + Math.abs(folded - after.m) < 9
+    )
+      e.m = folded
+    else if (
+      (e.d < 0.065 && keep < 0.42 && (before || after)) ||
+      (e.d < 0.19 && change > 6 && remove > 0.56 && keep < 0.3) ||
+      (e.d < 0.26 &&
+        change > 17 &&
+        keep < 0.4 &&
+        before &&
+        after &&
+        Math.abs(before.m - after.m) < 7)
+    )
+      continue
+    const prev = out.at(-1)
+    if (
+      prev &&
+      Math.abs(e.m - prev.m) < 0.45 &&
+      e.t - prev.t - prev.d < 0.075 &&
+      (doubled ||
+        prev === joinNext ||
+        Math.min(e.d, prev.d) < 0.18 ||
+        e.v < prev.v * 0.72)
+    ) {
+      prev.d = end(e) - prev.t
+      prev.v = Math.max(prev.v, e.v)
+      continue
+    }
+    joinNext = doubled ? e : null
+    out.push(e)
+  }
+  return out
+}
+
 export function revise(source, bpm, mode = 'balanced') {
   if (mode === 'off' || !source.length) return source
   const beat = 60 / bpm
@@ -142,7 +206,13 @@ export function revise(source, bpm, mode = 'balanced') {
     parts.get(key).push(e)
   }
   const preference = mode === 'clean' ? 1.7 : mode === 'faithful' ? 0.4 : 1
-  for (const line of parts.values()) {
+  for (const [key, original] of parts) {
+    const line =
+      mode === 'production' &&
+      ['voice', 'melody'].includes(key) &&
+      !original[0].raw
+        ? cleanLine(original)
+        : original
     const proposals = assess(line, singers, beat)
     let first = 0
     while (first < line.length) {

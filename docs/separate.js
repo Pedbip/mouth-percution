@@ -3,6 +3,7 @@ import { fftKernel } from './spectrum.js'
 import { analyze, rms, reduce } from './dsp.js'
 import { peaks } from './band.js'
 import { counterline } from './ensemble.js'
+import { vocalPath } from './sources.js'
 
 // Spleeter 2stems. Each network estimates magnitudes for both channels.
 // Process a fixed-size tile at a time, keeping context across tile boundaries.
@@ -32,10 +33,8 @@ export async function separate(left, right, rate, update) {
       executionProviders: ['wasm'],
     })
   update('Carregando separador…')
-  const [vocals, band] = await Promise.all([
-    open('vocals'),
-    open('accompaniment'),
-  ])
+  const vocals = await open('vocals')
+  const band = await open('accompaniment')
   const { r, im, rev, run } = fftKernel(N)
   const channels = right ? [left, right] : [left]
   const output = new Float32Array(Math.ceil((left.length * RATE) / rate))
@@ -125,6 +124,7 @@ export async function separate(left, right, rate, update) {
     peaks,
     voice.recovered,
   )
+  vocalPath(...reduce(output, RATE), voice)
   const strength = rms(output) / Math.max(0.0001, rms(left))
   for (let i = 0; i < left.length; i++) {
     const mid = right ? (left[i] + right[i]) * 0.5 : left[i]

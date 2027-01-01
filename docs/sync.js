@@ -87,6 +87,13 @@ export function synchronize(events, options) {
       // Coarse chord windows should follow clear bass or drum attacks first.
       evaluate(phase, confidence, e.part === 'chords' ? 0.57 : 0.9)
     }
+    if (
+      options.review === 'production' &&
+      ['voice', 'melody', 'support'].includes(e.part)
+    ) {
+      const bound = Math.min(0.024, e.d * 0.16)
+      return Math.max(-bound, Math.min(bound, shift * amount))
+    }
     return shift * amount
   }
   // Use the corrected drum timeline for the other instruments, avoiding two

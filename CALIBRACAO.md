@@ -1,5 +1,32 @@
 # Como o Aprendiz acompanha a melodia e escolhe o acompanhamento
 
+## Separação e revisão de frases na versão 2.3
+
+**Separar faixas** executa as cinco redes do [Spleeter 5stems v1.4.0](https://github.com/deezer/spleeter/releases/tag/v1.4.0) da Deezer no navegador. O checkpoint pré-treinado foi convertido para ONNX com pesos FP16. Cada rede roda em um worker temporário. Os blocos de 192 quadros têm contexto de 32 quadros de cada lado. Em dispositivos que informam até 4 GB, os blocos usam 128 quadros. O limite de duração do app continua em cinco minutos.
+
+O processamento usa janelas Hann de 4.096 amostras a 44,1 kHz com passo de 1.024. As saídas dos canais são combinadas em mono antes de calcular as máscaras relativas de potência. As redes estimam voz, piano, bateria, baixo e outros instrumentos. Uma máscara complementar estima a ambiência apenas nos outros instrumentos, considerando ruído entre parciais, energia lateral e decaimento. Esse sexto sinal pode incluir consoantes, pratos e ataques. As seis saídas somam a mistura mono limitada à banda analisada, até cerca de 11 kHz. A exportação em WAV usa um único ganho para preservar as relações de volume e evitar saturação.
+
+O Aprendiz combina a leitura de período com candidatos harmônicos ao longo da frase cantada. A revisão de notas avalia três decisões possíveis, manter, descartar ou corrigir uma oitava. Usa duração, intensidade, intervalos e pausas ao redor de cada nota. Uma correção de registro precisa de apoio nas notas vizinhas. As decisões sobre timbres usam a rede de orquestração da versão 2.2 mais medidas de brilho, graves, sustentação e presença da frequência fundamental nos 1.531 sons. O modo Produção acompanha a energia da gravação em janelas de 100 ms.
+
+### Verificação
+
+O novo classificador de frases recebeu 17.630 exemplos do próprio transcritor em exercícios com referência de partitura. A validação usou 3.427 exemplos. Em 5.170 exemplos de teste de 30 outras partituras, a classificação das três decisões acertou 88,9%. A maioria das decisões era manter a nota. A [matriz de confusão](tools/phrase-metrics.json) separa os erros de cada classe.
+
+Na [avaliação da revisão](tools/phrase-evaluation.json), a altura no ponto médio das notas com referência coincidiu com a partitura em 4.505 casos antes da revisão de frase e em 4.526 depois. A comparação isola essa etapa. Em 39 trechos históricos de 32 segundos, os saltos de pelo menos dez semitons passaram de 793 para 428. Gravações sem notas de referência permitem medir a frequência dos saltos. Alguns saltos são musicais, por isso a contagem sozinha não mede acertos. Não há uma medição de qualidade de separação por instrumento nessas gravações.
+
+### Reprodução dos testes
+
+Com o corpus de calibração local preparado por `tools/lead_examples.py` e os trechos locais de `tools/part_sources.py`, execute na raiz do projeto
+
+```sh
+node tools/phrase_examples.js
+node tools/phrase_rows.js
+python tools/train_phrases.py
+node tools/evaluate_phrases.js
+```
+
+Para usar quatro processos, execute `node tools/phrase_examples.js N 4` para N de 0 a 3 e passe `4` aos dois outros scripts JavaScript. Para converter o checkpoint oficial já extraído, use `python tools/export_stems.py .tmp/stems23/model` com TensorFlow, NumPy e ONNX. O SHA-256 do arquivo `5stems.tar.gz` é `25a1e87eb5f75cc72a4d2d5467a0a50ac75f05611f877c278793742513cc7218`.
+
 ## Orquestração por instrumento na versão 2.2
 
 A nova rede escolhe timbres e ajusta o nível e a quantidade de efeito em cada parte. Ela trabalha depois da transcrição, com as notas que o aplicativo detectou ou organizou a partir do canto. O separador de voz e o reconhecimento de alturas mantêm seus modelos anteriores. O monitor de entrada continua tocando diretamente, sem aguardar a análise de uma música inteira.

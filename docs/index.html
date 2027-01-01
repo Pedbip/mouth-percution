@@ -6,17 +6,24 @@
     <meta name="theme-color" content="#101013" />
     <title>Mouth Percution · Estúdio de voz</title>
     <link rel="icon" href="mark.svg" />
-    <link rel="stylesheet" href="style.css?v=220" />
+    <link rel="stylesheet" href="style.css?v=230" />
     <script type="importmap">
       {
         "imports": {
-          "./art.js": "./art.js?v=220",
-          "./audio.js": "./audio.js?v=220",
-          "./inspect.js": "./inspect.js?v=220",
-          "./orchestra.js": "./orchestra.js?v=220",
-          "./panel.js": "./panel.js?v=220",
-          "./profiles.js": "./profiles.js?v=220",
-          "./routes.js": "./routes.js?v=220"
+          "./sources.js": "./sources.js?v=230",
+          "./conductor.js": "./conductor.js?v=230",
+          "./dsp.js": "./dsp.js?v=230",
+          "./band.js": "./band.js?v=230",
+          "./review.js": "./review.js?v=230",
+          "./arranger.js": "./arranger.js?v=230",
+          "./sync.js": "./sync.js?v=230",
+          "./art.js": "./art.js?v=230",
+          "./audio.js": "./audio.js?v=230",
+          "./inspect.js": "./inspect.js?v=230",
+          "./orchestra.js": "./orchestra.js?v=230",
+          "./panel.js": "./panel.js?v=230",
+          "./profiles.js": "./profiles.js?v=230",
+          "./routes.js": "./routes.js?v=230"
         }
       }
     </script>
@@ -152,9 +159,10 @@
         </label>
         <small id="audit" aria-live="polite"></small>
       </div>
-      <section id="separation" hidden aria-label="Separação de voz">
+      <section id="separation" hidden aria-label="Separação do áudio">
         <div>
-          <strong>Voz</strong><small id="voiceInfo" aria-live="polite"></small>
+          <strong>Separação do áudio</strong
+          ><small id="voiceInfo" aria-live="polite"></small>
         </div>
         <select id="voiceMode" aria-label="Como tocar a voz" hidden>
           <option value="raw">Voz isolada</option>
@@ -166,6 +174,23 @@
           Recriar banda
         </button>
         <button id="separate" class="mini">Separar voz</button>
+        <button id="separateAll" class="mini">Separar faixas</button>
+      </section>
+      <section id="sourcePanel" hidden aria-label="Faixas do áudio original">
+        <div class="sourceHead">
+          <strong>Faixas do MP3</strong><output id="sourceTime">00:00</output>
+        </div>
+        <p>
+          Toque na onda para ouvir a partir daquele ponto. Troque de faixa para
+          comparar no mesmo instante. Cada onda tem escala própria e pode conter
+          outros sons.
+        </p>
+        <div id="sourceRows"></div>
+        <small
+          >WAV mono · 22,05 kHz · Os arquivos preservam o equilíbrio de volume
+          entre as faixas. A ambiência é uma estimativa de ruídos e caudas de
+          som.</small
+        >
       </section>
       <div id="choose" class="heading">
         <div class="switch" role="group" aria-label="Escolha do arranjo">
@@ -434,6 +459,6 @@
       </p>
     </dialog>
     <div id="toast" role="alert" hidden></div>
-    <script type="module" src="app.js?v=220"></script>
+    <script type="module" src="app.js?v=230"></script>
   </body>
 </html>

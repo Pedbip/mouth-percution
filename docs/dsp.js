@@ -299,7 +299,8 @@ export function arrange(data, o) {
   if (o.mode !== 'mix' || !data.bass) return arrangeLine(data, o)
   const clean = { ...o, grid: 0 }
   const production = o.review === 'production'
-  const performance = production && !data.voice && data.performance
+  const performance =
+    production && (!data.voice || data.isolated) && data.performance
   const line = arrangeLine(performance || data, clean)
   const lead = (performance ? phrasing(line, performance) : line).map((e) => ({
     ...e,
@@ -319,7 +320,7 @@ export function arrange(data, o) {
     part: 'chords',
     notes: e.notes.map((n) => n + (snap(n, o) - n) * o.tune),
   }))
-  if (performance) {
+  if (performance && !data.isolated) {
     const supported = backgroundFilter(performance)
     low = low.filter(supported)
     drums = drums.filter(supported)
