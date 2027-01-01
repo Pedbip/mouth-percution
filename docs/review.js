@@ -1,4 +1,5 @@
 import { predict } from './arranger.js'
+import { orchestrateActivity } from './ensemble.js'
 
 const clip = (x) => Math.min(1, Math.max(0, x))
 const end = (e) => e.t + e.d
@@ -176,7 +177,10 @@ export function revise(source, bpm, mode = 'balanced') {
     e.full = bar.weight >= high * 0.83 && bar.count >= 7
     if (e.part === 'chords' && e.full) e.v *= 0.87
   }
-  if (mode === 'production') mixPhrases(result, beat)
+  if (mode === 'production') {
+    orchestrateActivity(result)
+    mixPhrases(result, beat)
+  }
   return result
 }
 

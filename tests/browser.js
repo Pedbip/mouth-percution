@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import path from 'node:path'
 import { host } from '../tools/server.js'
 import { wav } from '../docs/audio.js'
+import { voices } from './fixture.js'
 const sr = 48000
 const x = Float32Array.from({ length: sr * 4 }, (_, i) => {
   const t = i / sr,
@@ -291,6 +292,33 @@ try {
   assert.equal(await p.locator('#lane-melody').count(), 1)
   await click('separate')
   assert.equal(await p.locator('#lane-voice').count(), 0)
+  await p.reload()
+  await ready()
+  const duet = voices(44100, 60, 64)
+  const file = wav({
+    numberOfChannels: 1,
+    sampleRate: 44100,
+    length: duet.length,
+    getChannelData: () => duet,
+  })
+  await p.setInputFiles('#file', {
+    name: 'duet.wav',
+    mimeType: 'audio/wav',
+    buffer: Buffer.from(await file.arrayBuffer()),
+  })
+  await p.waitForSelector('#lane-support .hear')
+  assert.match(await p.textContent('#audit'), /2ª melodia estimada/)
+  await p.click('#lane-support .hear')
+  await p.waitForSelector('#detailRows .soundRow:nth-child(2)')
+  assert.match(await p.textContent('#explain'), /outra voz|voz ou instrumento/)
+  await click('detailClose')
+  await click('manual')
+  const support = p.locator('#lane-support')
+  await support.locator('select').first().selectOption('omni')
+  await support.locator('button').last().click()
+  await save('secondLine')
+  await p.selectOption('#review', 'balanced')
+  assert.equal(await p.locator('#lane-support').count(), 0)
   await p.reload()
   await ready()
   await click('record')

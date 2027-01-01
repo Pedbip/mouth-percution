@@ -8,6 +8,10 @@ Transforme canto, assobio, percussão vocal ou um MP3 em notas tocadas pelos ins
 
 Ao abrir uma música, **Aprendiz → Produção** acompanha a linha principal mesmo quando o baixo ganha volume. Nos trechos em que só há uma voz ou um instrumento, o Aprendiz reduz entradas falsas de acompanhamento. Em notas longas, acompanha variações de força e pequenas inflexões de afinação. Quando a banda entra, ajusta o volume das partes para deixar a melodia audível.
 
+Se duas linhas diferentes aparecem juntas, procure **2ª melodia → Ver e ouvir**. Essa faixa mostra as notas de apoio estimadas. No **Manual**, toque em **S** para ouvi-la sozinha, em **M** para silenciá-la ou escolha até dois instrumentos para tocá-la. O Aprendiz tenta evitar duplicar a melodia e o baixo. Ele também considera a segunda linha ao escolher a posição dos acordes.
+
+No MP3 inteiro, a segunda linha pode vir de um cantor ou de um instrumento. Para procurar uma segunda voz no canto, use **Separar voz** e escolha a reprodução da voz em notas. A separação de áudio continua dividindo o arquivo em voz e acompanhamento. As linhas de notas são estimativas e podem perder passagens rápidas, cantores em uníssono e partes encobertas.
+
 Troque para **Equilibrado** para ouvir a conversão anterior com os mesmos instrumentos. **Sem revisão** permite comparar com a análise inicial. A troca aproveita o áudio já analisado. Em Produção, o efeito Natural inclui reflexões estéreo curtas. A exportação de faixas longas agenda os sons em blocos de seis segundos e preserva as notas que atravessam os blocos.
 
 ## Compare o que cada instrumento toca
@@ -125,7 +129,7 @@ Os MP3 do banco já estão incluídos. A reconstrução opcional com `python too
 
 ## Treino e avaliação
 
-O Aprendiz tem nove redes neurais pequenas. Três usam exercícios derivados de [149 canções de domínio público](CALIBRACAO.md), com 100 obras para treino, 19 para validação e 30 para teste. As outras seis usam os pesos de `docs/weights.js` e foram treinadas com 1.088.000 exemplos sintéticos. O gerador simula frases em maior e menor, notas de passagem, desvios de afinação, variações de intensidade, ruído e erros de tempo de cada detector. A rede de ritmo aprende a escolher entre seis tipos de acompanhamento projetados para o app. A síntese continua usando os instrumentos Composer. Nenhum arquivo enviado pelo usuário entra no treino.
+O Aprendiz tem onze redes neurais pequenas. Duas aprenderam com [gravações históricas e anotações de instrumentos](CALIBRACAO.md). Três usam exercícios derivados de 149 canções de domínio público, com 100 obras para treino, 19 para validação e 30 para teste. As outras seis usam os pesos de `docs/weights.js` e foram treinadas com 1.088.000 exemplos sintéticos. O gerador simula frases em maior e menor, notas de passagem, desvios de afinação, variações de intensidade, ruído e erros de tempo de cada detector. A rede de ritmo aprende a escolher entre seis tipos de acompanhamento projetados para o app. A síntese continua usando os instrumentos Composer. Nenhum arquivo enviado pelo usuário entra no treino.
 
 | Tarefa | Exemplos de treino | Teste sintético com mais ruído | Acerto |
 | --- | ---: | ---: | ---: |

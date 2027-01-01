@@ -240,7 +240,10 @@ export function orchestrate(groups, events, bpm) {
   const result = {}
   const backing = features(events, bpm)
   for (const [role, list] of Object.entries(groups)) {
-    const f = role === 'voice' ? features(events, bpm, 'voice') : backing
+    const f =
+      role === 'voice' || role === 'support'
+        ? features(events, bpm, role)
+        : backing
     const passage = events.filter((e) => (e.track || e.part) === role)
     const contrastAvailable =
       passage.length >= 8 &&
@@ -265,7 +268,7 @@ export function orchestrate(groups, events, bpm) {
         return plan
       }
       const key =
-        role === 'voice'
+        role === 'voice' || role === 'support'
           ? 'held'
           : role === 'melody'
             ? f.held > f.short

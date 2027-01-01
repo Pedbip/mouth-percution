@@ -34,3 +34,19 @@ export function mixture(rate = 44100) {
   }
   return x
 }
+
+export function voices(rate, a, b) {
+  const tone = (m, t) => {
+    const phase = 2 * Math.PI * hz(m) * t + 0.28 * Math.sin(m * 0.5 * t)
+    return (
+      Math.sin(phase) +
+      0.61 * Math.sin(2 * phase) +
+      0.4 * Math.sin(3 * phase) +
+      0.22 * Math.sin(4 * phase)
+    )
+  }
+  return Float32Array.from(
+    { length: rate * 2 },
+    (_, i) => 0.2 * tone(a, i / rate) + (b ? 0.14 * tone(b, i / rate) : 0),
+  )
+}

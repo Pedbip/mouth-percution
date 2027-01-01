@@ -29,6 +29,14 @@ export const parts = [
     '#f9c36d',
     ['body', 'chip', 'omni', 'xy', 'pan', 'sty', 'sea', 'live', 'air', 'ota'],
   ],
+  // Allocate this optional layer after the core band so its presence
+  // never steals a dedicated bass, chord or percussion instrument.
+  [
+    'support',
+    '2ª melodia',
+    '#c7da75',
+    ['sea', 'omni', 'sty', 'air', 'ota', 'xy', 'pan', 'live', 'chip'],
+  ],
 ]
 export const kitParts = [
   ['kick', 'Bumbo', '#ffb674'],

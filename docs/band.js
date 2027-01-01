@@ -1,6 +1,7 @@
 import { predict } from './arranger.js'
 import { transform, peakBin } from './spectrum.js'
 import { leadRow, traceLead } from './lead.js'
+import { counterline } from './ensemble.js'
 
 const longFFT = transform(2048),
   midFFT = transform(1024),
@@ -450,10 +451,13 @@ export function analyzeBand(
       f.m = null
     rows[i].bass = f.m
   }
+  const performance = trackLead ? traceLead(lattice, duration) : undefined
+  lattice.length = 0
+  if (performance) performance.support = counterline(x, sr, performance, peaks)
   return {
     duration,
     frames,
-    performance: trackLead ? traceLead(lattice, duration) : undefined,
+    performance,
     peak,
     bass,
     bassPeak,

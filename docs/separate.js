@@ -1,6 +1,8 @@
 import * as ort from './separation/ort.wasm.min.mjs'
 import { fftKernel } from './spectrum.js'
-import { analyze, rms } from './dsp.js'
+import { analyze, rms, reduce } from './dsp.js'
+import { peaks } from './band.js'
+import { counterline } from './ensemble.js'
 
 // Spleeter 2stems. Each network estimates magnitudes for both channels.
 // Process a fixed-size tile at a time, keeping context across tile boundaries.
@@ -113,6 +115,16 @@ export async function separate(left, right, rate, update) {
   const voice = analyze(output, RATE, 'voice')
   // Reject very low-level bleed between phrases before estimating pitch events.
   for (const f of voice.frames) if (f.v < 0.055 * voice.peak) f.m = null
+  // Run the compact pitch search after the two separation models have
+  // released their buffers. Leave the original vocal waveform intact.
+  update('Procurando uma segunda voz…')
+  voice.recovered = new Float32Array(voice.frames.length)
+  voice.support = counterline(
+    ...reduce(output, RATE),
+    voice,
+    peaks,
+    voice.recovered,
+  )
   const strength = rms(output) / Math.max(0.0001, rms(left))
   for (let i = 0; i < left.length; i++) {
     const mid = right ? (left[i] + right[i]) * 0.5 : left[i]

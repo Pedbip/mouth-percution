@@ -11,7 +11,7 @@ export function articulate(events, bpm, enabled) {
     const lane = e.part || 'melody'
     if (
       !enabled ||
-      !['melody', 'voice'].includes(lane) ||
+      !['melody', 'voice', 'support'].includes(lane) ||
       e.audioOnly ||
       e.raw ||
       !Number.isFinite(e.m) ||

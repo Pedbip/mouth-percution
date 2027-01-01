@@ -1,10 +1,11 @@
 import models from './weights.js'
 import scores from './score-weights.js'
 import focus from './lead-weights.js'
+import group from './ensemble-weights.js'
 
 // Feed-forward inference. Linear output scores are normalized with softmax.
 export function predict(name, input) {
-  const network = models[name] || scores[name] || focus[name]
+  const network = models[name] || scores[name] || focus[name] || group[name]
   let values = input
   for (let layer = 0; layer < network.length; layer += 2) {
     const matrix = network[layer],

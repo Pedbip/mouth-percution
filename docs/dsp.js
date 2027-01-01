@@ -3,6 +3,7 @@ import { intensity } from './routes.js'
 import { treble } from './spectrum.js'
 import { analyzeBand } from './band.js'
 import { backgroundFilter, phrasing } from './lead.js'
+import { supportingNotes } from './ensemble.js'
 // Frequencies are estimated in fractional MIDI semitones. Time is in seconds.
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
 export const midi = (f) => 69 + 12 * Math.log2(f / 440)
@@ -325,9 +326,20 @@ export function arrange(data, o) {
     chords = chords.filter(supported)
   }
   let voice = []
+  const vocalNotes = production && ['notes', 'both'].includes(o.voiceMode)
   if (data.voice) {
-    const rawVoice = arrangeLine(data.voice, { ...clean, mode: 'voice' })
-    const line = production ? phrasing(rawVoice, data.voice) : rawVoice
+    const original = data.voice
+    const source =
+      vocalNotes && original.recovered?.some(Boolean)
+        ? {
+            ...original,
+            frames: original.frames.map((f, i) =>
+              original.recovered[i] ? { ...f, m: original.recovered[i] } : f,
+            ),
+          }
+        : original
+    const rawVoice = arrangeLine(source, { ...clean, mode: 'voice' })
+    const line = production ? phrasing(rawVoice, source) : rawVoice
     for (const [i, e] of line.entries()) {
       // A short scoop into a sustained vowel can cross a semitone boundary.
       const next = line[i + 1]
@@ -352,12 +364,25 @@ export function arrange(data, o) {
         v: 1,
       })
   }
-  const all = [...voice, ...lead, ...low, ...drums, ...chords].sort(
-    (a, b) => a.t - b.t,
-  )
   const foreground =
     voice.length && !voice[0].audioOnly && o.voiceMode !== 'off' ? voice : lead
-  if (reviewed) balanceChords(chords, foreground, low)
-  else voiceChords(chords, foreground)
+  const second = performance?.support || (vocalNotes && data.voice?.support)
+  const support = second
+    ? supportingNotes(
+        second,
+        foreground,
+        low,
+        (m) => m + (snap(m, o) - m) * o.tune,
+      )
+    : []
+  const all = [...voice, ...lead, ...support, ...low, ...drums, ...chords].sort(
+    (a, b) => a.t - b.t,
+  )
+  if (reviewed) {
+    const occupied = support.length
+      ? [...foreground, ...support].sort((a, b) => a.t - b.t)
+      : foreground
+    balanceChords(chords, occupied, low)
+  } else voiceChords(chords, foreground)
   return synchronize(all, o)
 }

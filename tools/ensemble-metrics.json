@@ -1,0 +1,76 @@
+{
+  "counter": {
+    "train": 88626,
+    "validation": 22422,
+    "test": 29531,
+    "epoch": 30,
+    "validation_accuracy": 0.87477
+  },
+  "context": {
+    "train": 308720,
+    "validation": 52400,
+    "test": 55775,
+    "epoch": 17,
+    "validation_accuracy": 0.96973
+  },
+  "recordings": {
+    "test": 41,
+    "validation": 35,
+    "train": 140
+  },
+  "activities": {
+    "train": 83,
+    "validation": 16,
+    "test": 23
+  },
+  "genres": {
+    "Singer/Songwriter": 20,
+    "World/Folk": 9,
+    "Musical Theatre": 4,
+    "Classical": 13,
+    "Pop": 5,
+    "Rap": 1,
+    "Rock": 14,
+    "Jazz": 8,
+    "Electronic/Fusion": 9
+  },
+  "test": {
+    "rankedFrames": 4193,
+    "loudest": 1856,
+    "learned": 2189,
+    "available": 3466,
+    "thresholds": {
+      "0.62": {
+        "accepted": 655,
+        "matches": 490,
+        "soloFalseRate": 0.00864
+      }
+    },
+    "activity": {
+      "bins": 55775,
+      "corrupted": {
+        "predicted": 31515,
+        "actual": 35817,
+        "correct": 30192,
+        "precision": 0.958,
+        "recall": 0.843,
+        "f1": 0.8968
+      },
+      "restored": {
+        "predicted": 35877,
+        "actual": 35817,
+        "correct": 35316,
+        "precision": 0.9844,
+        "recall": 0.986,
+        "f1": 0.9852
+      }
+    },
+    "temporal": {
+      "mixtures": 82,
+      "withSupport": 72,
+      "distinctTarget": 4196,
+      "covered": 356,
+      "matches": 148
+    }
+  }
+}

@@ -203,6 +203,7 @@ export function trigger(bus, layers, e, time, duration) {
       {
         voice: layers.vocal ? 0.53 : 1,
         melody: 1,
+        support: 0.48,
         bass: 0.88,
         chords: 0.38,
         drums: 1.1,
@@ -301,7 +302,14 @@ export function trigger(bus, layers, e, time, duration) {
     const start = time + offset
     src.buffer = s.buf
     const pan = ctx.createStereoPanner()
-    pan.pan.value = e.section === 'bass' ? 0 : ensemble || e.section ? l.pan : 0
+    pan.pan.value =
+      e.section === 'bass'
+        ? 0
+        : e.section === 'support'
+          ? 0.29 + 0.34 * l.pan
+          : ensemble || e.section
+            ? l.pan
+            : 0
     pan.connect(input)
     if (e.kind) {
       drum(ctx, src, pan, start, e.kind, e.v * norm, !!l.kit && !l.derived)

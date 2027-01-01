@@ -1,5 +1,53 @@
 # Como o Aprendiz acompanha a melodia e escolhe o acompanhamento
 
+## Vozes simultâneas e orquestração na versão 2.0
+
+**Produção** pode mostrar uma segunda linha melódica. Ela precisa de notas sustentadas diferentes da melodia e do baixo. O app estima uma única linha de apoio por vez. O som ouvido é uma interpretação das notas pelos instrumentos escolhidos. O botão **Separar voz** ainda usa o Spleeter para extrair voz e acompanhamento. Na reprodução vocal por notas, a busca da segunda linha usa a voz extraída. O áudio dessa voz permanece intacto.
+
+### De onde vieram os dados
+
+| Fonte | Treino | Validação | Teste | Material usado |
+|---|---:|---:|---:|---|
+| [National Jukebox, Library of Congress](https://data.labs.loc.gov/jukebox/) | 140 | 35 | 41 | Áudio de 216 gravações entre 1900 e 1919 |
+| [MedleyDB, Bittner e colaboradores](https://medleydb.weebly.com/description.html) | 83 | 16 | 23 | Atividade numérica dos canais e metadados de 122 músicas |
+
+O primeiro conjunto inclui 48 gravações de múltiplas vozes com acompanhamento, 36 de grupos vocais, 20 de canto solo, 32 de canto com acompanhamento, 32 de instrumentos individuais e 48 de conjuntos instrumentais. A seleção usa o catálogo da coleção histórica em domínio público e verifica o arquivo com o manifesto da biblioteca. Cada título normalizado aparece uma vez. Artistas podem se repetir no conjunto histórico.
+
+No segundo conjunto, os artistas de teste e validação ficaram separados do treino. O treino inclui rock, jazz, pop, rap, música clássica, eletrônica e fusão, música de teatro, folk e canções de autor. Do [repositório MedleyDB](https://github.com/marl/medleydb/tree/537bb7bad0601fc58e4fff8404f71658b86ef60e/medleydb/data) foram usados apenas os arquivos de confiança de atividade e os metadados dos instrumentos. O programa ignora canais sem identificação correspondente. Não baixa áudio nem melodias dessa fonte. O [manifesto](tools/ensembles.json) identifica as fontes e os [resultados completos](tools/ensemble-metrics.json) incluem os tamanhos dos testes.
+
+### Como medir a segunda linha
+
+Para cada gravação histórica, duas janelas de 32 segundos recebem um trecho de outro cantor solo do mesmo conjunto de dados. O nível e o registro do cantor variam. Os dois sinais separados permitem comparar a altura detectada na mistura à do cantor acrescentado. A referência é automática. Só entra na avaliação se a estimativa de período e a análise de harmônicos concordarem na gravação solo e se a altura for distinta da melodia estimada na mistura. Esse método não fornece partituras verificadas de todos os músicos.
+
+A rede compara 30 características, incluindo os harmônicos já explicados pela linha principal. O treino usou 81.001 candidatos de gravações e 7.625 candidatos de exercícios de tons simultâneos. O app exige continuidade, evita dobrar oitavas e reduz conflitos com o baixo. O limiar varia com a evidência de solo e com a duração da nota.
+
+Nas 82 misturas de teste, houve 4.193 instantes com candidatos. A escolha do candidato com maior amplitude direta coincidiu com o cantor em 1.856 deles (44,3%). A primeira escolha da rede coincidiu em 2.189 (52,2%). O limite de erro foi de 0,6 semitom. Essa comparação mede a escolha entre candidatos, antes de formar notas.
+
+O teste temporal é mais exigente. Antes da sincronização e do filtro contra duplicações do baixo, a linha de apoio apareceu em 72 das 82 misturas. Cobriu 356 dos 4.196 instantes elegíveis, incluindo no total três instantes sem candidatos. Em 148 dos 356, ela coincidiu com o cantor acrescentado. As outras notas podem vir de um instrumento, de outro cantor ou de erro na estimativa. Há muitas omissões. As gravações antigas têm ruído e uma faixa limitada de frequências. A precisão em produções modernas pode variar bastante.
+
+### Como medir a orquestração
+
+A outra rede observa cinco janelas de meio segundo de melodia, apoio, baixo, harmonia e percussão. Aprende a reparar falhas artificiais, como ataques falsos ou interrupções, nos dados de atividade. No navegador, ela atenua sinais isolados e considera as entradas próximas ao ajustar os volumes. A decisão de tocar uma nota continua dependendo de evidência sonora. O app distribui os instrumentos principais antes de escolher o de apoio e considera as duas linhas melódicas ao posicionar os acordes.
+
+Em 55.775 decisões de atividade nas 23 músicas de teste, a medida F1 passou de 0,8968 com falhas simuladas para 0,9852 após a revisão. O teste mede a recuperação das anotações sob essas falhas. Ele não mede separação de áudio, reconhecimento de cantores individuais ou preferência dos ouvintes.
+
+### Reproduzir o treino das duas redes
+
+Use Python 3.12 com NumPy, SciPy, SoundFile, PyYAML e requests, além de Node.js. O processo guarda o áudio e os dados de trabalho em `.tmp/real`. A distribuição web usa apenas os pesos. Para repetir a avaliação, mantenha a divisão fornecida e rode o teste depois da validação.
+
+~~~sh
+python tools/ensemble_sources.py
+python tools/overlaps.py
+node tools/overlap_features.js tones
+node tools/overlap_features.js train
+node tools/overlap_features.js validation
+python tools/train_ensemble.py
+node tools/overlap_features.js test
+python tools/train_ensemble.py --final
+npm test
+npm run test:browser
+~~~
+
 ## Produção na versão 1.9
 
 A cada 20 ms, o Aprendiz compara frequências candidatas por meio de 18 características dos harmônicos e das frequências concorrentes. A rede estima se cada uma pertence à melodia e se há acompanhamento. Uma busca pelo melhor caminho na sequência de notas usa o registro local e a continuidade da frase. Durante as pausas, a busca recomeça. Se a voz já tiver sido separada, a conversão usa a linha do canto extraído e preserva a análise da banda.

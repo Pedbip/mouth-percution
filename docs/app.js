@@ -313,7 +313,7 @@ function separateVoice() {
       split = { initial: data, buffer, weak }
       data = msg.result
       if (pressed('auto') && data.bpm) $('bpm').value = data.bpm
-      const notes = arrange(data, opts()).some(
+      const notes = arrange(data, { ...opts(), voiceMode: 'notes' }).some(
         (e) => e.part === 'voice' && !e.audioOnly,
       )
       $('voiceMode').value = weak ? 'off' : notes ? 'notes' : 'raw'
@@ -834,6 +834,7 @@ function arrangeNow() {
     events = revise(events, opts().bpm, $('review').value)
     const removed = count - events.length
     const chordCount = events.filter((e) => e.part === 'chords').length
+    const hasSupport = events.some((e) => e.part === 'support')
     const shaped = events.filter(
       (e) => e.shape?.length && !e.raw && !e.off,
     ).length
@@ -848,7 +849,8 @@ function arrangeNow() {
     $('audit').textContent =
       $('review').value === 'off'
         ? 'Transcrição sem revisão.'
-        : detail +
+        : (hasSupport ? '2ª melodia estimada. ' : '') +
+          detail +
           harmony +
           ' ' +
           (removed

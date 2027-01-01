@@ -41,7 +41,7 @@ export function synchronize(events, options) {
     const maxDelta = e.part === 'chords' ? 0.109 : Math.min(0.069, unit * 0.58)
     let best = 0,
       shift = 0
-    const index = parts.indexOf(e.part)
+    const index = parts.indexOf(e.part === 'support' ? 'melody' : e.part)
     const evaluate = (delta, confidence, bias) => {
       const distance = Math.abs(delta)
       if (distance > maxDelta) return

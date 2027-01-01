@@ -7,6 +7,10 @@ const $ = (id) => document.getElementById(id)
 const roles = [...parts, ...kitParts]
 export const sounds = {
   voice: ['Canto', 'A linha que acompanha as sílabas e a altura da voz.'],
+  support: [
+    'Outra linha de notas',
+    'Uma voz ou instrumento que faz outras notas junto com a melodia principal. É uma estimativa. Ouça esta parte sozinha para conferir.',
+  ],
   melody: [
     'Tema',
     'A sequência de notas que você pode cantarolar. Com a voz separada, vem do acompanhamento.',
