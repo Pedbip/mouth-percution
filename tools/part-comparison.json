@@ -1,0 +1,56 @@
+{
+  "overall": {
+    "n": 39,
+    "classic": 0.7677,
+    "neural": 0.8111,
+    "higher": 39
+  },
+  "voice": {
+    "n": 15,
+    "classic": 0.7182,
+    "neural": 0.7791,
+    "higher": 14
+  },
+  "melody": {
+    "n": 24,
+    "classic": 0.8193,
+    "neural": 0.8541,
+    "higher": 22
+  },
+  "support": {
+    "n": 33,
+    "classic": 0.811,
+    "neural": 0.8359,
+    "higher": 27
+  },
+  "bass": {
+    "n": 15,
+    "classic": 0.8478,
+    "neural": 0.882,
+    "higher": 15
+  },
+  "chords": {
+    "n": 39,
+    "classic": 0.8465,
+    "neural": 0.8699,
+    "higher": 38
+  },
+  "kick": {
+    "n": 22,
+    "classic": 0.7191,
+    "neural": 0.7756,
+    "higher": 18
+  },
+  "snare": {
+    "n": 39,
+    "classic": 0.7142,
+    "neural": 0.745,
+    "higher": 32
+  },
+  "hat": {
+    "n": 37,
+    "classic": 0.6659,
+    "neural": 0.7446,
+    "higher": 31
+  }
+}

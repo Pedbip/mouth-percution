@@ -121,6 +121,10 @@ export function rack(ctx, out, fx, production = false) {
   limiter.release.value = 0.14
   limiter.connect(master)
   const input = ctx.createGain()
+  const ambience =
+    fx === 'space' || fx === 'echo' || (production && fx === 'clean')
+      ? ctx.createGain()
+      : null
   if (fx === 'chip') {
     const shape = ctx.createWaveShaper()
     shape.curve = curve
@@ -129,7 +133,7 @@ export function rack(ctx, out, fx, production = false) {
     input.connect(shape).connect(low).connect(limiter)
   } else {
     input.connect(limiter)
-    if (production && fx === 'clean') room(ctx, input, limiter)
+    if (production && fx === 'clean') room(ctx, ambience, limiter)
     if (fx === 'echo' || fx === 'space') {
       for (const delay of fx === 'echo'
         ? [0.29]
@@ -138,7 +142,7 @@ export function rack(ctx, out, fx, production = false) {
         d.delayTime.value = delay
         const low = ctx.createBiquadFilter()
         low.frequency.value = 3400
-        input.connect(d).connect(low)
+        ambience.connect(d).connect(low)
         const wet = gain(ctx, fx === 'echo' ? 0.32 : 0.17, limiter)
         low.connect(wet)
         low.connect(gain(ctx, 0.38, d))
@@ -148,6 +152,7 @@ export function rack(ctx, out, fx, production = false) {
   return {
     ctx,
     input,
+    ambience,
     dry: limiter,
     stop() {
       master.gain.setTargetAtTime(0, ctx.currentTime, 0.006)
@@ -213,6 +218,7 @@ export function trigger(bus, layers, e, time, duration) {
         bass: 0.88,
         chords: 0.38,
         drums: 1.1,
+        effects: 0.58,
       }[e.part] *
       (e.gain ?? 1) *
       (layers.vocal?.duck && e.part === 'melody' ? 0.35 : 1)
@@ -315,7 +321,8 @@ export function trigger(bus, layers, e, time, duration) {
   const base = 0.88 / Math.sqrt(dynamic ? 1 : layers.length)
   for (const l of layers) {
     if (l.level <= 1e-8) continue
-    const norm = base * (l.level ?? 1)
+    const mix = l.dynamics?.[e.kind] || l
+    const norm = base * (l.level ?? 1) * (mix.trim ?? 1)
     const { id } = l,
       patch =
         (e.full && (!e.kind || e.kind === 'hat') && l.color) ||
@@ -348,6 +355,10 @@ export function trigger(bus, layers, e, time, duration) {
             ? l.pan
             : 0
     pan.connect(input)
+    if (bus.ambience) {
+      const amount = mix.send == null ? 1 : 0.08 + 1.07 * mix.send
+      pan.connect(gain(ctx, amount, bus.ambience))
+    }
     if (e.kind) {
       drum(ctx, src, pan, start, e.kind, e.v * norm, !!l.kit && !l.derived)
       continue

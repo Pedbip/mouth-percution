@@ -49,6 +49,12 @@ export const parts = [
     '#c7da75',
     ['kal', 'sea', 'omni', 'sty', 'air', 'ota', 'xy', 'pan', 'live', 'chip'],
   ],
+  [
+    'effects',
+    'Efeitos',
+    '#9ecaff',
+    ['xy', 'live', 'air', 'kal', 'omni', 'pan', 'chip', 'sea', 'sty', 'ota'],
+  ],
 ]
 export const kitParts = [
   ['kick', 'Bumbo', '#ffb674'],

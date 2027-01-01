@@ -159,12 +159,12 @@ def otamatone(n, stress=False):
     return np.clip(x+rng.normal(size=x.shape)*noise*(1.9 if stress else 1),0,1), y
 
 
-def fit(name,source,counts,widths,epochs):
+def fit(name,source,counts,widths,epochs,regression=False):
     x,y=source(counts[0])
     val,labels=source(counts[1])
     test,truth=source(counts[2],stress=True) if counts[2] else (val[:0], labels[:0])
     x,val,test=[np.asarray(t,dtype='f') for t in (x,val,test)]
-    dims=[x.shape[1],*widths,int(y.max()+1)]
+    dims=[x.shape[1],*widths,y.shape[1] if regression else int(y.max()+1)]
     params=[]
     for a,b in zip(dims,dims[1:]):
         params.extend([(rng.normal(size=(a,b))*np.sqrt(2/a)).astype('f'), np.zeros(b,'f')])
@@ -175,6 +175,9 @@ def fit(name,source,counts,widths,epochs):
         for w,b in zip(params[::2],params[1::2]):
             z=layers[-1]@w+b
             layers.append(np.maximum(z,0))
+        if regression:
+            layers[-1]=z
+            return layers
         out=np.exp(z-z.max(1,keepdims=True))
         layers[-1]=out/out.sum(1,keepdims=True)
         return layers
@@ -187,7 +190,8 @@ def fit(name,source,counts,widths,epochs):
             idx=order[i:i+1024]
             layers=run(x[idx])
             grad=layers.pop()
-            grad[np.arange(len(idx)),y[idx]]-=1
+            if regression: grad-=y[idx]
+            else: grad[np.arange(len(idx)),y[idx]]-=1
             grad/=len(idx)
             step+=1
             for k in range(len(params)-2,-1,-2):
@@ -199,7 +203,7 @@ def fit(name,source,counts,widths,epochs):
                     second[j]=.999*second[j]+.001*g*g
                     params[j]-=lr*((first[j]/(1-.9**step))/(np.sqrt(second[j]/(1-.999**step))+1e-8)+.0001*params[j])
         scores=run(val)[-1]
-        loss=-np.log(scores[np.arange(len(labels)),labels]+1e-8).mean()
+        loss=np.mean((scores-labels)**2) if regression else -np.log(scores[np.arange(len(labels)),labels]+1e-8).mean()
         if loss<best:
             best=loss
             weights=[v.copy() for v in params]
@@ -208,6 +212,11 @@ def fit(name,source,counts,widths,epochs):
     params=weights
     packed=[np.round(w.astype(float),5).tolist() for w in params]
     params=[np.asarray(w,dtype='f') for w in packed]
+    if regression:
+        def mae(a,b):
+            return np.round(np.abs(np.clip(run(a)[-1],0,1)-b).mean(0).astype(float),5).tolist()
+        return packed,dict(train=len(x),validation=len(val),test=len(test),epoch=chosen,
+                           validation_mae=mae(val,labels),test_mae=mae(test,truth))
     def measure(a,b):
         return round(float(np.mean(run(a)[-1].argmax(1)==b)),5)
     stats=dict(train=len(x),validation=len(val),test=len(test),epoch=chosen,

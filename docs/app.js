@@ -1,4 +1,5 @@
 import { articulate } from './otamatone.js'
+import { responses } from './part-features.js'
 import models from './kalimba-maps.js'
 import { prepareKalimba, strokes } from './kalimba.js'
 import { inspect } from './inspect.js'
@@ -154,6 +155,11 @@ function selection(all = false) {
       }),
       hit: catalog[l.id][l.index][2],
       bank: catalog[l.id],
+      learn: composing() || opts().review !== 'off',
+      featured:
+        preset !== null &&
+        presets[preset][1] === l.id &&
+        ['kal', 'pan', 'ota', 'chip'].includes(l.id),
       fx: opts().fx,
       bpm: opts().bpm,
     }))
@@ -894,6 +900,13 @@ function arrangeNow() {
             ? removed +
               (removed === 1 ? ' ataque filtrado.' : ' ataques filtrados.')
             : 'O Aprendiz ajustou o acompanhamento.')
+  }
+  if (
+    composing() ||
+    (opts().mode === 'mix' && opts().review === 'production')
+  ) {
+    const echoes = responses(events, opts().bpm)
+    if (echoes.length) events = events.concat(echoes).sort((a, b) => a.t - b.t)
   }
   guidance()
   updateMixer()

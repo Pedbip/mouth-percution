@@ -12,7 +12,17 @@ Se duas linhas diferentes aparecem juntas, procure **2ª melodia → Ver e ouvir
 
 No MP3 inteiro, a segunda linha pode vir de um cantor ou de um instrumento. Para procurar uma segunda voz no canto, use **Separar voz** e escolha a reprodução da voz em notas. A separação de áudio continua dividindo o arquivo em voz e acompanhamento. As linhas de notas são estimativas e podem perder passagens rápidas, cantores em uníssono e partes encobertas.
 
-Troque para **Equilibrado** para ouvir a conversão anterior com os mesmos instrumentos. **Sem revisão** permite comparar com a análise inicial. A troca aproveita o áudio já analisado. Em Produção, o efeito Natural inclui reflexões estéreo curtas. A exportação de faixas longas agenda os sons em blocos de seis segundos e preserva as notas que atravessam os blocos.
+Troque para **Equilibrado** para reduzir a intervenção na transcrição. Em MP3, **Sem revisão** volta à distribuição de instrumentos da versão 2.1. A troca aproveita o áudio já analisado. Em Produção, o efeito Natural inclui reflexões estéreo curtas. A exportação de faixas longas agenda os sons em blocos de seis segundos e preserva as notas que atravessam os blocos.
+
+## Orquestração do Aprendiz 2.2
+
+Em **Instrumentos → Combinar**, escolha os aparelhos que quer ouvir. Ao converter um MP3 ou gerar uma banda a partir de canto, a rede avalia timbres para voz, melodia, segunda melodia, baixo, acordes, bumbo, caixa, chimbal e efeitos. A decisão considera o registro da linha, a duração e a frequência das notas, os sons que coincidem com elas e o efeito escolhido. Uma frase rápida pode favorecer a Kalimba e uma voz longa pode favorecer o Otamatone Natural. O resultado depende da música e dos instrumentos disponíveis.
+
+O arranjador compara formações, reduz a competição entre timbres parecidos e procura preservar um único baixo e um único bumbo. Em **Manual → Detalhar bateria**, cada batida pode ter um instrumento diferente. Para escolher a dupla de uma faixa, use os dois seletores da linha. O volume e o equilíbrio continuam sob seu controle.
+
+A faixa **Efeitos** pode surgir nas pausas de músicas mais longas em **Produção** e em **Canto → música**. Ela responde à frase com uma repetição mais suave da nota final. Use **Ver e ouvir** para conferir ou **M** no Manual para silenciar. Essa resposta é criada pelo arranjador. O eco e a ambiência de cada instrumento também recebem ajustes independentes.
+
+O [relatório de treino e comparação](CALIBRACAO.md) explica os exemplos, a avaliação e os limites do modelo. Os pesos são fixos e a conversão acontece localmente. As gravações de quem usa o site ficam fora do treino.
 
 ## Compare o que cada instrumento toca
 
@@ -47,7 +57,7 @@ A separação usa [Spleeter 2stems](https://github.com/deezer/spleeter) na [conv
 
 Em **Estilos prontos**, escolha **Kalimba solo** ou **Kalimba e banda**. No solo, a Kalimba toca até o baixo e a percussão. Na banda, divide o arranjo com Seaboard, Omnichord e HandMusic. Em **Instrumentos → Combinar**, monte outra formação sem reimportar o MP3.
 
-Em **Manual**, ative **Kalimba** para ver os controles de modelo e toque. **Livre** conserva as alturas da linha. Os 57 mapas da [Kalimba Composer 6.0](https://github.com/Pedbip/kalmiba-composer) aproximam cada nota de uma lâmina disponível, preservando seu nome em outra oitava quando possível. Os acordes juntam lâminas repetidas e escalonam os ataques em até 19 ms entre notas. O modelo sugere um timbre, que pode ser trocado por qualquer um dos 11 do cartão.
+Em **Manual**, ative **Kalimba** para ver os controles de modelo e toque. **Livre** conserva as alturas da linha. Os 57 mapas da [Kalimba Composer 6.0.1](https://github.com/Pedbip/kalimba-composer) aproximam cada nota de uma lâmina disponível, preservando seu nome em outra oitava quando possível. Os acordes juntam lâminas repetidas e escalonam os ataques em até 19 ms entre notas. O modelo sugere um timbre, que pode ser trocado por qualquer um dos 11 do cartão.
 
 No arranjo, duração, intensidade e função musical orientam a escolha entre aberto, unha, suave, abafado, uá e chocalho. É possível fixar um desses toques nas partes afinadas. No retorno ao vivo, o automático usa o toque aberto, pois a duração da nota ainda é desconhecida. Em **Ver e ouvir**, confira o toque e ouça a onda da Kalimba para ver as notas adaptadas.
 
@@ -137,6 +147,8 @@ npm run test:browser
 Os testes usam sinais de calibração sintéticos, uma mistura conhecida codificada em MP3 e o microfone virtual do Chromium. O teste do navegador separa um MP3 estéreo de vogais sintéticas, exporta a voz e as partes da banda, compara os timbres combinados e verifica energia em 1.760 Hz no WAV do assobio. Para verificar a publicação defina a variável de ambiente TEST_URL com a URL completa, incluindo a barra final.
 
 Os MP3 do banco já estão incluídos. A reconstrução opcional com `python tools/bank.py` e `python tools/articulations.py` utiliza as instalações locais de dez bibliotecas em diretórios irmãos, com seus ambientes Python preparados, além do Node.js. Confira as pastas em `tools/bank.py` e `tools/chips.cjs`. A Kalimba usa `~/.codex/skills/kalimba-composer` ou a pasta indicada em `KALIMBA_SKILL`. Para comparar uma nova renderização antes de substituir os arquivos, aponte `MOUTH_DOCS` para uma pasta temporária. Rode `python tools/profiles.py` após atualizar o banco em `docs/`. Nenhuma gravação pessoal é necessária.
+
+Na versão 2.2, conferimos a [Kalimba Composer 6.0.1](https://github.com/Pedbip/kalimba-composer/commit/8f41897b3755d6aac39f1780f8c21ff3181b1f9b) com o nome atualizado. Os 264 sons, 57 mapas e 11 nomes de timbre permaneceram idênticos aos usados pelo Aprendiz.
 
 ### Revisão das fontes na versão 2.1.0
 

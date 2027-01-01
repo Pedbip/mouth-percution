@@ -1,0 +1,28 @@
+{
+  "train": 220000,
+  "validation": 32000,
+  "test": 42000,
+  "epoch": 28,
+  "validation_mae": [
+    0.01222,
+    0.00199,
+    0.00399
+  ],
+  "test_mae": [
+    0.01231,
+    0.00192,
+    0.00387
+  ],
+  "patches": 1531,
+  "recordings": {
+    "train": 147,
+    "test": 39,
+    "validation": 30
+  },
+  "genres": 17,
+  "passages": {
+    "train": 5282,
+    "test": 1399,
+    "validation": 1106
+  }
+}

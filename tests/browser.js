@@ -538,6 +538,47 @@ try {
     ]
   })
   assert.deepEqual(pluck, [true, true])
+  // Check the network's sends on the rendered signal, not just its scores.
+  const tails = await p.evaluate(async () => {
+    const { loadSample, render } = await import('./audio.js')
+    const { conduct } = await import('./conductor.js')
+    const ctx = new OfflineAudioContext(1, 44100, 44100)
+    const bank = (await (await fetch('./catalog.json?v=210')).json()).kal
+    const layer = {
+      id: 'kal',
+      bank,
+      index: 10,
+      fixed: true,
+      fx: 'echo',
+      pan: 0,
+      bpm: 100,
+    }
+    const sample = await loadSample(ctx, 'kal10', bank[10])
+    const events = ['bass', 'effects'].map((part) => ({
+      part,
+      t: 0,
+      m: 60,
+      v: 0.55,
+      d: 0.09,
+    }))
+    const plan = conduct([layer], events)
+    return Promise.all(
+      events.map(async (e) => {
+        const send = plan[e.part][0].send
+        const buf = await render(
+          [e],
+          { [e.part]: [{ ...layer, sample, send }] },
+          'echo',
+          1,
+        )
+        const samples = buf.getChannelData(0)
+        const energy = (start) =>
+          samples.subarray(start, start + 2000).reduce((s, v) => s + v * v, 0)
+        return energy(13000) / energy(500)
+      }),
+    )
+  })
+  assert.ok(tails[1] > tails[0] * 3, JSON.stringify(tails))
   assert.deepEqual(errors, [])
   console.log('Browser OK')
 } finally {

@@ -8,6 +8,10 @@ import { parts, kitParts } from './routes.js'
 const $ = (id) => document.getElementById(id)
 const roles = [...parts, ...kitParts]
 export const sounds = {
+  effects: [
+    'Eco de frase',
+    'O Aprendiz repete discretamente a última nota em uma pausa. É uma resposta criada para o arranjo.',
+  ],
   voice: ['Canto', 'A linha que acompanha as sílabas e a altura da voz.'],
   support: [
     'Outra linha de notas',
@@ -309,6 +313,35 @@ export async function inspect({
     try {
       const plan = await groups
       if (ticket !== serial || !modal.open) return
+      const main =
+        plan[current]?.[0] ||
+        (current === 'drums'
+          ? plan.kick?.[0]
+          : kitParts.some(([key]) => key === current)
+            ? plan.drums?.[0]
+            : null)
+      if (main?.send != null) {
+        const detail = main.sustain
+          ? ' alterna o timbre entre notas curtas e longas.'
+          : main.profile
+            ? main.profile[1] > 0.48
+              ? ' sustenta as notas.'
+              : ' deixa o som cair depois do ataque.'
+            : ' marca a batida.'
+        $('explain').textContent += ' ' + main.name + detail
+        if (fx === 'space' || fx === 'echo') {
+          const effect = fx === 'echo' ? 'Eco' : 'Ambiência'
+          const amount = main.dynamics?.[current]?.send ?? main.send
+          $('explain').textContent +=
+            ' ' +
+            effect +
+            (amount < 0.28
+              ? ' leve.'
+              : amount > 0.64
+                ? ' em destaque.'
+                : ' em nível médio.')
+        }
+      }
       if (current === 'voice' && voice)
         draw(
           'Voz extraída',

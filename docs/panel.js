@@ -1,4 +1,5 @@
 import { sounds } from './inspect.js'
+import { conduct } from './conductor.js'
 import { orchestrate } from './orchestra.js'
 import { parts, kitParts, percussion, routeParts } from './routes.js'
 import { art, icon } from './art.js'
@@ -53,7 +54,7 @@ export function resetMix() {
   focus = null
 }
 resetMix()
-export function routing(layers, events) {
+function classic(layers, events) {
   const groups = routeParts(
     layers,
     new Set(events.filter((e) => !e.raw && !e.audioOnly).map((e) => e.part)),
@@ -68,7 +69,12 @@ export function routing(layers, events) {
     }
     delete groups.drums
   }
-  const plan = orchestrate(groups, events, layers[0]?.bpm || 100)
+  return orchestrate(groups, events, layers[0]?.bpm || 100)
+}
+export function routing(layers, events) {
+  const plan = layers[0]?.learn
+    ? conduct(layers, events, overrides, detailed)
+    : classic(layers, events)
   for (const [key, pair] of Object.entries(plan)) {
     const source = percussion(key) && !overrides[key] ? 'drums' : key
     if (pair.length !== 2 || overrides[source]?.length !== 2) continue
@@ -195,7 +201,7 @@ export function mixer(
     : parts
   for (const [key, name, color] of rows) {
     const list = events.filter((e) => e.track === key)
-    if ((key === 'voice' || key === 'support') && !list.length) continue
+    if (['voice', 'support', 'effects'].includes(key) && !list.length) continue
     if (
       key === 'melody' &&
       !list.length &&

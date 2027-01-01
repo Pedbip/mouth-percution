@@ -32,7 +32,7 @@ const portuguese = {
   violin: 'Violino',
   sub: 'Subgrave',
 }
-function sound(layer, ref) {
+export function sound(layer, ref) {
   const { id, bank } = layer
   if (typeof ref === 'number') {
     const [name, root, hit] = bank[ref]
@@ -305,7 +305,7 @@ export function orchestrate(groups, events, bpm) {
         role === 'chords' &&
         p.sweep &&
         events.some(
-          (e) => e.part === 'chords' && e.notes.length > 1 && e.d > 0.28,
+          (e) => e.part === 'chords' && e.notes?.length > 1 && e.d > 0.28,
         )
       ) {
         plan.sweep = pick(p.sweep)

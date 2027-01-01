@@ -1,5 +1,66 @@
 # Como o Aprendiz acompanha a melodia e escolhe o acompanhamento
 
+## Orquestração por instrumento na versão 2.2
+
+A nova rede escolhe timbres e ajusta o nível e a quantidade de efeito em cada parte. Ela trabalha depois da transcrição, com as notas que o aplicativo detectou ou organizou a partir do canto. O separador de voz e o reconhecimento de alturas mantêm seus modelos anteriores. O monitor de entrada continua tocando diretamente, sem aguardar a análise de uma música inteira.
+
+### Material usado
+
+O treino usou o trecho central de 32 segundos de cada uma das 216 gravações históricas do [National Jukebox](https://data.labs.loc.gov/jukebox/) listadas em [ensembles.json](tools/ensembles.json). São 115 minutos e 12 segundos de áudio em 17 categorias do catálogo. Há canto solo, conjuntos vocais, canto acompanhado, solos instrumentais e bandas. O material histórico tem menos extensão nos graves e agudos que a maioria das produções atuais.
+
+Para esta rede, agrupamos as gravações com intérpretes, conjuntos ou regentes creditados em comum. Mantivemos cada grupo inteiro em uma divisão. Essa divisão é específica da orquestração. Modelos de análise anteriores já tinham usado esse acervo em outras divisões.
+
+| Conjunto | Gravações | Contextos de parte | Exemplos de escolha |
+|---|---:|---:|---:|
+| Treino | 147 | 5.282 | 220.000 |
+| Validação | 30 | 1.106 | 32.000 |
+| Teste | 39 | 1.399 | 42.000 |
+
+O aplicativo transcreveu as gravações pelo caminho de Produção. Cada exemplo usa características da passagem inteira ou de uma janela de oito segundos. Nas gravações vocais, a linha principal é uma aproximação da voz. As gravações não têm pistas separadas nem anotações de qual sintetizador moderno usar. O papel de efeitos vem das pausas reais onde caberia uma resposta musical.
+
+Também medimos as 1.531 amostras das 11 bibliotecas. Isso inclui os seis toques da Kalimba nos quatro registros, o Otamatone Natural, os graves revisados do Chiptune e as articulações auxiliares. O treino equilibra os papéis e famílias e inclui cada amostra. Na execução, o arranjador filtra os sons adequados a cada função. A Kalimba usa um toque e registro representativos para comparar timbres e escolhe a amostra exata ao tocar cada nota.
+
+### Como o modelo aprendeu
+
+As metas vêm de critérios explícitos de orquestração em [train_parts.py](tools/train_parts.py). Frases rápidas favorecem ataques definidos. Notas vocais longas favorecem sustentação. Para o baixo importam o registro, a estabilidade e o espaço para a batida. Bumbo, caixa e chimbal têm alvos de brilho diferentes. A quantidade de eco diminui nos graves e nas passagens densas.
+
+A rede recebe 46 entradas, passa por duas camadas de 48 e 24 unidades ReLU e retorna três valores contínuos. Treinamos com Adam por 28 épocas e selecionamos os pesos pela validação. Nos exemplos de teste, o erro absoluto médio ficou em 0,01231 para adequação, 0,00192 para envio de efeito e 0,00387 para nível, em escalas de zero a um. Veja as [métricas](tools/part-metrics.json).
+
+O [arranjador](docs/conductor.js) usa essas previsões para comparar até 24 formações parciais por etapa. Ele considera a sobreposição de registros e de timbres, reserva instrumentos polifônicos para acordes quando possível e respeita pares fixados no Manual. A rede estima os valores individuais. A busca conjunta e as restrições musicais são programadas.
+
+### Comparação interna
+
+Aplicamos os dois arranjadores às mesmas notas das 39 gravações reservadas e a sete formações, incluindo todas as famílias juntas, Kalimba solo, Kalimba com Otamatone e um trio 8-bit. A média pesa igualmente as gravações. Cada evento divide seu peso entre os instrumentos escalados para ele. A tabela exclui as novas respostas de efeitos, que não existiam na versão anterior.
+
+| Critério de adequação | Gravações com a parte | Versão 2.1 | Versão 2.2 |
+|---|---:|---:|---:|
+| Conjunto | 39 | 76,77 | 81,11 |
+| Voz estimada | 15 | 71,82 | 77,91 |
+| Melodia | 24 | 81,93 | 85,41 |
+| Segunda melodia | 33 | 81,10 | 83,59 |
+| Baixo | 15 | 84,78 | 88,20 |
+| Acordes | 39 | 84,65 | 86,99 |
+| Bumbo | 22 | 71,91 | 77,56 |
+| Caixa | 39 | 71,42 | 74,50 |
+| Chimbal | 37 | 66,59 | 74,46 |
+
+Esses pontos em 100 medem concordância com a mesma função que criou as metas de treino. Usamos a comparação também durante o ajuste das regras de distribuição. A avaliação é interna e não mede preferência de ouvintes, fidelidade da separação ou acerto de todas as notas. Os [resultados completos](tools/part-comparison.json) incluem quantas gravações melhoraram em cada parte.
+
+### Reprodução local
+
+Com o banco em `docs/bank`, o acervo histórico e os metadados já presentes em `.tmp/real`, use Python com NumPy, SciPy e SoundFile e Node.js 22 ou superior. Os passos abaixo mantêm o áudio e as transcrições na pasta local ignorada pelo Git.
+
+```sh
+python tools/part_sources.py
+node tools/part_examples.js
+node tools/part_rows.js
+python tools/train_parts.py
+node tools/evaluate_parts.js
+python tools/evaluate_parts.py
+npm test
+npm run test:browser
+```
+
 ## Vozes simultâneas e orquestração na versão 2.0
 
 **Produção** pode mostrar uma segunda linha melódica. Ela precisa de notas sustentadas diferentes da melodia e do baixo. O app estima uma única linha de apoio por vez. O som ouvido é uma interpretação das notas pelos instrumentos escolhidos. O botão **Separar voz** ainda usa o Spleeter para extrair voz e acompanhamento. Na reprodução vocal por notas, a busca da segunda linha usa a voz extraída. O áudio dessa voz permanece intacto.
