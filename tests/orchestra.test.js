@@ -35,7 +35,7 @@ test('each complete family can cover melody, chords, bass and three percussion v
       assert.ok(samples.slice(0, 4).every((s) => !s.info[2]))
     }
 })
-test('all 1023 possible non-empty family sets stay within the selection and include every chosen instrument', () => {
+test('all 2047 possible non-empty family sets stay within the selection and include every chosen instrument', () => {
   for (let mask = 1; mask < 1 << ids.length; mask++) {
     const selected = ids.filter((_, i) => mask & (1 << i))
     const plan = orchestrate(routeParts(selection(selected), roles), score, 110)

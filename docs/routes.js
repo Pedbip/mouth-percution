@@ -3,31 +3,43 @@ export const parts = [
     'voice',
     'Voz',
     '#ff92cb',
-    ['ota', 'sea', 'air', 'sty', 'omni', 'chip', 'live', 'xy', 'pan'],
+    ['ota', 'kal', 'sea', 'air', 'sty', 'omni', 'chip', 'live', 'xy', 'pan'],
   ],
   [
     'melody',
     'Melodia',
     '#ff895e',
-    ['ota', 'pan', 'air', 'xy', 'chip', 'sty', 'sea', 'omni', 'live'],
+    ['ota', 'kal', 'pan', 'air', 'xy', 'chip', 'sty', 'sea', 'omni', 'live'],
   ],
   [
     'bass',
     'Baixo',
     '#72d7c4',
-    ['sty', 'sea', 'chip', 'xy', 'live', 'omni', 'pan', 'air', 'ota'],
+    ['sty', 'sea', 'chip', 'xy', 'live', 'omni', 'kal', 'pan', 'air', 'ota'],
   ],
   [
     'chords',
     'Acordes',
     '#c0a1ff',
-    ['omni', 'live', 'sea', 'pan', 'xy', 'chip', 'sty', 'air', 'ota'],
+    ['omni', 'kal', 'live', 'sea', 'pan', 'xy', 'chip', 'sty', 'air', 'ota'],
   ],
   [
     'drums',
     'Bateria',
     '#f9c36d',
-    ['body', 'chip', 'omni', 'xy', 'pan', 'sty', 'sea', 'live', 'air', 'ota'],
+    [
+      'body',
+      'chip',
+      'omni',
+      'xy',
+      'pan',
+      'kal',
+      'sty',
+      'sea',
+      'live',
+      'air',
+      'ota',
+    ],
   ],
   // Allocate this optional layer after the core band so its presence
   // never steals a dedicated bass, chord or percussion instrument.
@@ -35,7 +47,7 @@ export const parts = [
     'support',
     '2ª melodia',
     '#c7da75',
-    ['sea', 'omni', 'sty', 'air', 'ota', 'xy', 'pan', 'live', 'chip'],
+    ['kal', 'sea', 'omni', 'sty', 'air', 'ota', 'xy', 'pan', 'live', 'chip'],
   ],
 ]
 export const kitParts = [

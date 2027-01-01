@@ -122,11 +122,21 @@ function palette(layer, f) {
         derived: true,
         kitName: 'Pulso, saw e arp',
       }
+    case 'kal':
+      return {
+        short: high || brisk ? 5 : 0,
+        held: high ? 2 : soft ? 6 : 4,
+        bass: 7,
+        pad: spacious ? 8 : 3,
+        drums: [10, 9, 1],
+        derived: true,
+        kitName: 'Abafada, chocalho e Quênia',
+      }
     case 'ota':
       return {
         short: high ? 4 : brisk ? 3 : 15,
-        held: high ? 14 : low ? 1 : soft ? 8 : 0,
-        bass: deep ? 13 : 5,
+        held: high ? (brisk ? 14 : 18) : low ? 1 : soft ? 8 : brisk ? 0 : 16,
+        bass: deep ? 13 : moving ? 5 : 17,
         pad: spacious ? 11 : 2,
         drums: [12, 9, 10],
         derived: true,
@@ -205,6 +215,8 @@ function contrast(layer, role, plan, f) {
   profiles[layer.id].forEach(([attack, sustain, bright, tuned, length], i) => {
     const [name, root, hit] = layer.bank[i]
     if (hit !== drum || used.includes(layer.id + i)) return
+    // Very short, noisy plucks work as accents but bury the tune in dense bars.
+    if (layer.id === 'kal' && role !== 'support' && sustain < 0.12) return
     if (drum) {
       if (
         attack > 2 ||
@@ -277,11 +289,12 @@ export function orchestrate(groups, events, bpm) {
             : role === 'bass'
               ? 'bass'
               : 'pad'
-      plan.voice = pick(layer.fixed ? layer.index : p[key])
+      const pinned = layer.fixed || (layer.id === 'kal' && layer.model)
+      plan.voice = pick(pinned ? layer.index : p[key])
       plan.description = plan.voice.label
       if (layer.id === 'ota' && role === 'chords')
         plan.description += ' · arpejo'
-      if (!layer.fixed && role === 'melody' && f.held && f.short) {
+      if (!pinned && role === 'melody' && f.held && f.short) {
         plan.voice = pick(p.short)
         plan.sustain = pick(p.held)
         plan.boundary = f.boundary
@@ -298,7 +311,7 @@ export function orchestrate(groups, events, bpm) {
         plan.sweep = pick(p.sweep)
         plan.description += ' + ' + plan.sweep.label
       }
-      if (contrastAvailable && !layer.fixed && role !== 'bass')
+      if (contrastAvailable && !pinned && role !== 'bass')
         contrast(layer, role, plan, f)
       return plan
     })

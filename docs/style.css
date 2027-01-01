@@ -370,6 +370,29 @@ input[type='range']::-webkit-slider-thumb {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
+#kalSettings:not([hidden]) {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(115px, 1fr);
+  gap: 8px 12px;
+}
+#kalSettings label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  min-width: 0;
+}
+#kalSettings select {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+#kalSettings p {
+  margin: 0;
+  grid-column: 1/-1;
+  font-size: 13px;
+  color: #c3becd;
+}
 .card {
   position: relative;
   background: #1c1c22;
@@ -662,6 +685,9 @@ dialog::backdrop {
     grid-template-columns: 1fr 1fr;
     gap: 9px;
   }
+  body:not(.auto) #cards .card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
   .heading {
     gap: 6px;
     margin-bottom: 10px;
@@ -790,13 +816,6 @@ body:not(.auto) #styles,
   white-space: normal;
   min-height: 100px;
 }
-#presets button:last-child:nth-child(7) {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  min-height: 78px;
-  padding-right: 35px;
-}
 #presets [aria-pressed='true'] {
   border-color: #f7805e;
   background: linear-gradient(115deg, #35241f, #231f21 85%);
@@ -880,6 +899,9 @@ body:not(.auto) #styles,
 @media (max-width: 1000px) {
   #presets {
     grid-template-columns: 1fr 1fr;
+  }
+  #presets button:last-child {
+    grid-column: 1 / -1;
   }
   .lane {
     grid-template-columns: 95px minmax(0, 1fr) 245px 74px 26px 26px;
@@ -1071,8 +1093,16 @@ body:not(.byInstrument) #wholeHint,
   order: 1;
 }
 .auto.byInstrument #cards {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 9px;
+}
+@media (min-width: 1101px) {
+  .auto.byInstrument #cards .card {
+    grid-column: span 3;
+  }
+  .auto.byInstrument #cards .card:nth-last-child(-n+3) {
+    grid-column: span 4;
+  }
 }
 .auto.byInstrument .card button {
   font-size: 15px;
@@ -1105,7 +1135,7 @@ body:not(.byInstrument) #wholeHint,
   .auto.byInstrument #cards .card {
     grid-column: span 2;
   }
-  .auto.byInstrument #cards .card:nth-last-child(-n+4) {
+  .auto.byInstrument #cards .card:nth-last-child(-n+2) {
     grid-column: span 3;
   }
 }

@@ -36,8 +36,9 @@ test('Otamatone takes the lead, respects fixed sounds and delegates chords', () 
     { part: 'melody', m: 70, d: 0.22 },
   ]
   const auto = orchestrate(groups, events, 100)
-  assert.equal(auto.voice[0].voice.key, 'ota14')
-  assert.equal(catalog.ota.length, 16)
+  assert.equal(auto.voice[0].voice.key, 'ota18')
+  assert.equal(orchestrate(groups, events, 132).voice[0].voice.key, 'ota14')
+  assert.equal(catalog.ota.length, 19)
   for (let i = 0; i < catalog.ota.length; i++) {
     const manual = orchestrate(
       { voice: [{ ...layer('ota'), fixed: true, index: i }] },

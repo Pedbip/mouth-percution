@@ -51,6 +51,37 @@ export function art(id) {
   let a = '',
     rot = -12
   switch (id) {
+    case 'kal':
+      rot = -9
+      a =
+        '<path d="M18 11 Q18 6 25 6 H75 Q82 6 82 11 L78 69 Q78 75 71 75 H29 Q22 75 22 69Z" fill="#7a3724"/>' +
+        '<path d="M18 9 Q18 4 25 4 H75 Q82 4 82 9 L78 64 Q78 70 71 70 H29 Q22 70 22 64Z" fill="#df9358"/>' +
+        many(9, (i) =>
+          rect(25 + i * 6, 7, 1.3, 60, i % 2 ? '#ffd79c55' : '#88402033', 1),
+        ) +
+        dot(50, 54, 12, '#984427') +
+        dot(50, 54, 10.5, '#ffd390') +
+        dot(50, 54, 9, '#402118') +
+        rect(21, 10, 58, 5, '#633a29', 2) +
+        rect(21, 23, 58, 4, '#814928', 1) +
+        many(17, (i) => {
+          const x = 24 + i * 3.1,
+            h = 35 - Math.abs(i - 8) * 1.85
+          return (
+            rect(x + 0.5, 9, 2.5, h, '#673726', 1) +
+            rect(
+              x,
+              8,
+              2.3,
+              h,
+              [3, 8, 13].includes(i) ? '#d63f32' : '#fff3d8',
+              1,
+            )
+          )
+        }) +
+        rect(20, 16, 60, 4, '#7b777c', 2) +
+        rect(20, 16, 60, 2, '#fdf6eb', 1)
+      break
     case 'pan':
       a = `<g transform="translate(50 42) rotate(-12) scale(1 .79)">
       <defs><radialGradient id="steel" cx=".34" cy=".22" r=".85"><stop stop-color="#ffdfab"/><stop offset=".28" stop-color="#c69261"/><stop offset=".66" stop-color="#875334"/><stop offset=".89" stop-color="#452a21"/><stop offset="1" stop-color="#cf8550"/></radialGradient></defs>

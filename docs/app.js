@@ -1,4 +1,6 @@
 import { articulate } from './otamatone.js'
+import models from './kalimba-maps.js'
+import { prepareKalimba, strokes } from './kalimba.js'
 import { inspect } from './inspect.js'
 import { revise } from './review.js'
 import { composeSong, inferSong } from './song.js'
@@ -44,6 +46,7 @@ const instruments = [
   ['xy', 'Kaossilator', 0, -0.5],
   ['ota', 'Otamatone', 0, -0.08],
   ['body', 'HandMusic', 0, 0.1],
+  ['kal', 'Kalimba', 0, 0.14],
 ].map(([id, name, index, pan]) => ({ id, name, index, pan }))
 let catalog,
   ctx,
@@ -104,6 +107,7 @@ function showChoices(value) {
   drawSelection()
 }
 function pickFamilies(ids) {
+  resetKalimba()
   const clearFx = preset !== null
   preset = null
   chosen = new Set(ids)
@@ -141,6 +145,13 @@ function selection(all = false) {
     .filter((l) => all || chosen.has(l.id))
     .map((l) => ({
       ...l,
+      ...(l.id === 'kal' && {
+        model: $('kalModel').value,
+        stroke: $('kalStroke').value,
+        index: l.fixed
+          ? l.index
+          : (models[$('kalModel').value]?.voice ?? l.index),
+      }),
       hit: catalog[l.id][l.index][2],
       bank: catalog[l.id],
       fx: opts().fx,
@@ -385,6 +396,7 @@ function guidance() {
   $('guidance').textContent = hint
 }
 function choosePreset(index) {
+  resetKalimba()
   preset = index
   const [, , patches, fx] = presets[index]
   solo = false
@@ -431,7 +443,7 @@ function automatic(on) {
   }
 }
 async function bandLayers() {
-  if (!events.some((e) => e.part)) return layers()
+  if (!events.some((e) => e.part)) return layers(events)
   const groups = routing(selection(), events)
   const load = (spec) => loadSample(ctx, spec.key, spec.info)
   await Promise.all(
@@ -455,7 +467,13 @@ async function bandLayers() {
             l.sustain && load(l.sustain),
             l.sweep && load(l.sweep),
           ])
-          return { ...l, sample, color, alternate, strum }
+          const layer = { ...l, sample, color, alternate, strum }
+          if (l.id !== 'kal') return layer
+          return prepareKalimba(
+            layer,
+            events.filter((e) => (e.track || e.part) === role),
+            load,
+          )
         }),
       )
     }),
@@ -488,20 +506,25 @@ async function monitorLayers() {
   const tonal = list.filter((l) => !l.hit)
   return [tonal.find((l) => l.id === 'ota') || tonal[0] || list[0]]
 }
-async function layers() {
+async function layers(score) {
   return Promise.all(
     selection().map(async (l) => {
       const i = l.index,
         harmony = pressed('harmony') ? opts() : null
-      return {
-        ...l,
-        harmony,
-        sample: await loadSample(ctx, l.id + i, catalog[l.id][i]),
-      }
+      return prepareKalimba(
+        {
+          ...l,
+          harmony,
+          sample: await loadSample(ctx, l.id + i, catalog[l.id][i]),
+        },
+        score,
+        (spec) => loadSample(ctx, spec.key, spec.info),
+      )
     }),
   )
 }
 function drawSelection() {
+  $('kalSettings').hidden = !chosen.has('kal') || pressed('auto')
   for (const { id } of instruments) {
     const on = chosen.has(id)
     press(id, on)
@@ -522,7 +545,21 @@ function drawSelection() {
         ? 'Toque para adicionar ou remover. Os timbres de cada parte são automáticos.'
         : 'Escolha um instrumento completo. O app escolhe os timbres de cada parte.'
 }
+function resetKalimba() {
+  $('kalModel').value = ''
+  $('kalStroke').value = ''
+}
 function buildCards() {
+  for (const [id, m] of Object.entries(models)) {
+    const suffix = m.source === 'Virtual' ? ' · virtual' : ''
+    $('kalModel').add(new Option(m.name + suffix, id))
+  }
+  for (const [id, name] of Object.entries(strokes))
+    $('kalStroke').add(new Option(name, id))
+  $('kalModel').onchange = $('kalStroke').onchange = () => {
+    preset = null
+    changeSound(instruments.find((l) => l.id === 'kal'))
+  }
   for (const l of instruments) {
     const { id, name, index } = l
     const card = document.createElement('div')
@@ -633,7 +670,7 @@ function enable() {
   $('harmony').disabled =
     isSong() || opts().mode === 'mix' || opts().mode === 'dynamic'
   for (const el of document.querySelectorAll(
-    '#presets button,#auto,#manual,#cards button,#cards select,#solo,#all,#single,#combine,#pickInstruments,#pickStyles',
+    '#presets button,#auto,#manual,#cards button,#cards select,#kalSettings select,#solo,#all,#single,#combine,#pickInstruments,#pickStyles',
   ))
     el.disabled = busy
   for (const el of document.querySelectorAll(
@@ -1329,6 +1366,7 @@ function bind() {
   $('auto').onclick = () => automatic(true)
   $('manual').onclick = () => automatic(false)
   $('reset').onclick = () => {
+    resetKalimba()
     resetMix()
     press('harmony', false)
     for (const id of ['key', 'scale', 'fx']) $(id).selectedIndex = 0
@@ -1387,7 +1425,7 @@ async function boot() {
   busy = true
   bind()
   enable()
-  catalog = await (await fetch('./catalog.json?v=170')).json()
+  catalog = await (await fetch('./catalog.json?v=210')).json()
   buildCards()
   showChoices(false)
   buildPresets(instruments, choosePreset)

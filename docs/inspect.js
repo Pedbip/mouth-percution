@@ -1,4 +1,6 @@
 import { gestures } from './otamatone.js'
+import { mappedNotes, strokeFor, strokes } from './kalimba.js'
+import models from './kalimba-maps.js'
 import { render } from './audio.js'
 import { label } from './dsp.js'
 import { parts, kitParts } from './routes.js'
@@ -61,6 +63,10 @@ function playedSounds(layer, notes) {
           .replace(/-(kick|snare|hat)$/, (_, id) => ' · ' + sounds[id][0])
           .replace(/-0?(\d+)$/, ' $1'),
       )
+    if (layer.id === 'kal' && !e.kind) {
+      if (layer.model) used.add(models[layer.model].name)
+      used.add(strokes[strokeFor(layer, e)])
+    }
     if (layer.id === 'ota') {
       if (e.ota) used.add(gestures[e.ota.gesture])
       if (e.notes?.length > 1) used.add('arpejo')
@@ -146,11 +152,14 @@ export async function inspect({
       readout.textContent = 'Fim desta parte'
       return
     }
+    const outputNotes = playing?.model
+      ? mappedNotes(playing.model, next.notes || [next.m])
+      : next.notes || [next.m]
     const caption = next.audioOnly
       ? 'Voz'
       : next.kind
         ? sounds[next.kind][0]
-        : (next.notes || [next.m]).map(label).join(' + ')
+        : outputNotes.map(label).join(' + ')
     readout.textContent =
       (active ? 'Agora · ' : 'A seguir · ') +
       caption +
@@ -204,7 +213,7 @@ export async function inspect({
     stamp()
     if (old) listen(old)
   }
-  function draw(name, description, buffer, offset, ink, markers) {
+  function draw(name, description, buffer, offset, ink, markers, model) {
     const el = document.createElement('section')
     el.className = 'soundRow'
     el.style.setProperty('--ink', ink)
@@ -227,7 +236,7 @@ export async function inspect({
       btn.disabled = true
       btn.textContent = 'Silêncio'
     }
-    const track = { btn, buffer, offset }
+    const track = { btn, buffer, offset, model }
     tracks.push(track)
     btn.onclick = () => listen(track)
     for (const e of markers) {
@@ -342,7 +351,17 @@ export async function inspect({
             buffer,
             start - from,
             color[(tracks.length - 1) % color.length],
-            here,
+            layer.id === 'kal' && layer.model
+              ? here.map((e) =>
+                  e.kind
+                    ? e
+                    : {
+                        ...e,
+                        notes: mappedNotes(layer.model, e.notes || [e.m]),
+                      },
+                )
+              : here,
+            layer.model,
           )
         }
       }

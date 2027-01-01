@@ -131,6 +131,13 @@ try {
   await click('pickStyles')
   await click('preset0')
   await save('studio')
+  await click('preset8')
+  assert.match(await p.textContent('#lane-melody'), /Kalimba/)
+  assert.match(await p.textContent('#lane-bass'), /Seaboard/)
+  await save('kal-band')
+  await click('preset7')
+  assert.equal(await p.locator('#cards [aria-pressed=true]').count(), 1)
+  await save('kal-solo')
   await click('preset6')
   assert.match(await p.textContent('#lane-melody'), /Otamatone/)
   assert.match(await p.textContent('#lane-chords'), /Omnichord/)
@@ -160,6 +167,7 @@ try {
     'live',
     'sty',
     'body',
+    'kal',
   ]) {
     requests.length = 0
     await click(id)
@@ -182,9 +190,32 @@ try {
       await click('play')
     }
   }
+  await click('manual')
+  assert.equal(await p.locator('#kal + select option').count(), 12)
+  assert.equal(await p.locator('#kalModel option').count(), 58)
+  assert.equal(await p.locator('#kalStroke option').count(), 7)
+  await p.selectOption('#kalModel', 'c17')
+  await p.selectOption('#kal + select', '9')
+  await p.selectOption('#kalStroke', 'nail')
+  await save('kal-nail')
+  assert.ok(requests.some((key) => key.startsWith('kal9-nail-')))
+  await p.click('#lane-melody .hear')
+  await p.waitForSelector('#detailRows .soundRow:nth-child(2)')
+  assert.match(await p.textContent('#detailRows'), /Clássica 17/)
+  assert.match(await p.textContent('#detailRows'), /Unha/)
+  await click('detailClose')
+  await p.setViewportSize({ width: 360, height: 840 })
+  assert.ok(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  )
+  await p.locator('.instruments').screenshot({ path: '.tmp/kal-mobile.png' })
+  await p.setViewportSize({ width: 1280, height: 900 })
+  await click('auto')
+  assert.equal(await p.inputValue('#kalModel'), '')
+  assert.equal(await p.inputValue('#kalStroke'), '')
   await click('ota')
   await click('manual')
-  assert.equal(await p.locator('#ota + select option').count(), 17)
+  assert.equal(await p.locator('#ota + select option').count(), 20)
   await p.selectOption('#ota + select', '9')
   assert.match(
     await p.locator('#lane-melody select').first().getAttribute('title'),
@@ -354,7 +385,7 @@ try {
   await click('detect')
   await click('harmony')
   await p.selectOption('#fx', 'chip')
-  assert.equal(await p.textContent('#active'), '10 ativos')
+  assert.equal(await p.textContent('#active'), '11 ativos')
   async function save(name) {
     const download = p.waitForEvent('download')
     await click('save')
@@ -401,6 +432,8 @@ try {
   console.log('MP3', await p.textContent('#count'))
   assert.equal(await p.textContent('#count'), '1 nota')
   await save('solo')
+  await click('kal')
+  await p.selectOption('#kalStroke', 'soft')
   await click('calibrate')
   await p.waitForSelector('#calibrate:enabled')
   await click('monitor')
@@ -413,6 +446,8 @@ try {
     document.querySelector('#note').textContent.includes('Lá6'),
   )
   console.log('Whistle', await p.textContent('#note'))
+  assert.ok(requests.some((key) => key.startsWith('kal0-soft-84')))
+  await click('pan')
   await click('record')
   await p.waitForTimeout(2250)
   await click('record')
@@ -484,6 +519,25 @@ try {
     progress: [44, 88],
     sounding: [false, true, true, false, true],
   })
+  const pluck = await p.evaluate(async () => {
+    const { loadSample, render } = await import('./audio.js')
+    const ctx = new OfflineAudioContext(1, 44100, 44100)
+    const sample = await loadSample(ctx, 'kal10', ['Abafada', 60, false])
+    const audio = await render(
+      [{ t: 0, m: 60, v: 0.8, d: 3 }],
+      [{ id: 'kal', sample, pan: 0 }],
+      'clean',
+      3,
+    )
+    const x = audio.getChannelData(0)
+    return [
+      x.some((v) => Math.abs(v) > 0.01),
+      x
+        .subarray(Math.ceil((sample.buf.duration + 0.2) * 44100))
+        .every((v) => Math.abs(v) < 0.00001),
+    ]
+  })
+  assert.deepEqual(pluck, [true, true])
   assert.deepEqual(errors, [])
   console.log('Browser OK')
 } finally {

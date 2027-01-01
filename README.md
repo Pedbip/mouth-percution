@@ -32,7 +32,7 @@ Ao importar áudio, o modelo compara 12 possíveis fundamentais de acorde com as
 
 A revisão compara três intensidades de edição em cada trecho de até oito tempos. A rede estima a confiabilidade dos ataques por duração, intensidade, concentração de notas, salto e retorno de oitava, sobreposição vocal, proximidade da pulsação e repetições. A avaliação penaliza tanto o excesso de notas suspeitas quanto a perda de notas da frase. O canto tem proteção contra cortes. As opções **Mais fiel**, **Equilibrado** e **Mais limpo** mudam o peso dessas penalidades. **Sem revisão** permite comparar a transcrição antes dessa etapa. A análise recomeça da transcrição a cada troca.
 
-O arquivo `docs/profiles.js` reúne medições dos 1.246 sons do catálogo. Para atualizar, use `python tools/profiles.py` com NumPy e SoundFile. O app compara ataque, sustentação, brilho, energia na fundamental e duração dentro das famílias escolhidas. Pode trocar o timbre nos trechos fortes, respeitando as escolhas fixas no Manual. Os sons web são amostras e articulações da biblioteca. Nem todos os controles e modelos físicos dos sintetizadores originais estão emulados.
+O arquivo `docs/profiles.js` reúne medições dos 1.260 sons do catálogo. Para atualizar, use `python tools/profiles.py` com NumPy e SoundFile. O app compara ataque, sustentação, brilho, energia na fundamental e duração dentro das famílias escolhidas. Pode trocar o timbre nos trechos fortes, respeitando as escolhas fixas no Manual. Os sons web são amostras e articulações da biblioteca. Nem todos os controles e modelos físicos dos sintetizadores originais estão emulados.
 
 ## Separe o canto da banda
 
@@ -43,9 +43,17 @@ O arquivo `docs/profiles.js` reúne medições dos 1.246 sons do catálogo. Para
 
 A separação usa [Spleeter 2stems](https://github.com/deezer/spleeter) na [conversão FP16 de sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx/releases/tag/source-separation-models) e ONNX Runtime Web 1.22.0. Os arquivos estão em `docs/separation`, com licenças e avisos. O navegador precisa de WebAssembly SIMD. A análise usa janelas de 4096 amostras a 44,1 kHz, estima máscaras para voz e acompanhamento em blocos sobrepostos e combina os canais em uma faixa vocal mono. As demais partes são recriadas a partir de notas e ataques estimados.
 
+## Kalimba
+
+Em **Estilos prontos**, escolha **Kalimba solo** ou **Kalimba e banda**. No solo, a Kalimba toca até o baixo e a percussão. Na banda, divide o arranjo com Seaboard, Omnichord e HandMusic. Em **Instrumentos → Combinar**, monte outra formação sem reimportar o MP3.
+
+Em **Manual**, ative **Kalimba** para ver os controles de modelo e toque. **Livre** conserva as alturas da linha. Os 57 mapas da [Kalimba Composer 6.0](https://github.com/Pedbip/kalmiba-composer) aproximam cada nota de uma lâmina disponível, preservando seu nome em outra oitava quando possível. Os acordes juntam lâminas repetidas e escalonam os ataques em até 19 ms entre notas. O modelo sugere um timbre, que pode ser trocado por qualquer um dos 11 do cartão.
+
+No arranjo, duração, intensidade e função musical orientam a escolha entre aberto, unha, suave, abafado, uá e chocalho. É possível fixar um desses toques nas partes afinadas. No retorno ao vivo, o automático usa o toque aberto, pois a duração da nota ainda é desconhecida. Em **Ver e ouvir**, confira o toque e ouça a onda da Kalimba para ver as notas adaptadas.
+
 ## Otamatone
 
-Escolha **Voz de bolso** para tocar a voz ou o tema no Otamatone, com Omnichord e percussão corporal. Em **Instrumentos**, escolha **Otamatone** para ouvir o aparelho sozinho. O Manual oferece os 13 timbres do Otamatone Composer 1.1.0 e três variações do Deluxe (grave, agudo e com abertura de boca). Veja o [crédito das amostras](docs/otamatone-CREDIT.txt).
+Escolha **Voz de bolso** para tocar a voz ou o tema no Otamatone, com Omnichord e percussão corporal. Em **Instrumentos**, escolha **Otamatone** para ouvir o aparelho sozinho. O Manual oferece 19 opções do Otamatone Composer 1.7.1, incluindo Natural nos registros médio, grave e agudo. Os índices anteriores continuam iguais. Veja os [créditos do banco](docs/credits.html).
 
 A distribuição automática prioriza a voz e a melodia. O Aprendiz interpreta duração, intensidade, pulso, intervalo, pausa e densidade para escolher nota limpa, abertura de boca, vibrato tardio ou deslize. Em **Ver e ouvir**, confira os gestos do trecho selecionado. Em músicas importadas, desligar a revisão do Aprendiz desliga os gestos automáticos. Os acordes são arpejados apenas no Otamatone. O arranjo solo usa várias camadas do instrumento, com percussão derivada por filtros e envelopes.
 
@@ -67,7 +75,7 @@ O arranjo é criado localmente. O app avalia intervalos entre ataques e alinhame
 
 ## Automático e Manual
 
-O modo **Automático** abre com sete conjuntos de timbres. Selecione um estilo e importe um MP3, teste a voz ao vivo ou grave uma ideia. No celular, use fones com fio. Clique em **Calibrar mic** e fique em silêncio por dois segundos.
+O modo **Automático** abre com nove conjuntos de timbres. Selecione um estilo e importe um MP3, teste a voz ao vivo ou grave uma ideia. No celular, use fones com fio. Clique em **Calibrar mic** e fique em silêncio por dois segundos.
 
 | Estilo | Instrumentos |
 |---|---|
@@ -78,6 +86,8 @@ O modo **Automático** abre com sete conjuntos de timbres. Selecione um estilo e
 | Atmosfera | LIVEN Ø, Theremin e Seaboard |
 | Voz de bolso | Otamatone, Omnichord e HandMusic |
 | Pulso eletrônico | Kaossilator, Stylophone, Seaboard e HandMusic |
+| Kalimba solo | Kalimba |
+| Kalimba e banda | Kalimba, Seaboard, Omnichord e HandMusic |
 
 Em **Manual**, ajuste os timbres, o tom, a escala, a correção, a grade rítmica e o efeito. O botão **Solo** da biblioteca mantém um instrumento por vez. O som das partes segue os instrumentos ativos. Mantenha **Automático · instrumento completo** para deixar o app escolher os sons ou fixe um timbre para as partes melódicas daquela família. Ao retornar ao Automático, os timbres voltam a ser escolhidos pelo app.
 
@@ -96,8 +106,8 @@ No Manual, use o seletor de cada parte para trocar o instrumento, o controle des
 - O microfone entrega blocos de 10 ms via AudioWorklet. O detector combina YIN, janelas de 44 e 84 ms, análise espectral dos agudos, mediana temporal e histerese. A faixa de teste cobre tons puros de Ré1 a Dó8. A resposta depende do microfone, navegador e saída de áudio. A correção rítmica se aplica após a gravação.
 - Para uma banda, um Worker usa janelas longas para o baixo, médias para a melodia e curtas para transientes, com estimativa de andamento. A harmonia procura tríades maiores e menores a partir das classes de altura e do baixo. As partes são estimativas para ressíntese. Não são os canais de áudio originais. Instrumentos sobrepostos, acordes complexos, ruído e síncopes podem produzir erros. Partes sem evidência suficiente ficam vazias.
 - Para bateria, HandMusic, Chiptune, Handpan, Omnichord e Kaossilator usam kits dos próprios motores. Nas demais famílias, envelopes curtos, filtragem e ruído transformam três sons da família em percussão. Se HandMusic for o único instrumento, as notas usam ressonâncias afinadas excitadas por estalos, batidas no peito e palmas do próprio banco.
-- O sampler transpõe uma nota de referência por timbre. Há mudanças de duração e cor nas extremidades da faixa. Efeitos e percussões podem ter altura fixa. Os sons são modelos e amostras dos motores Composer. O arranjo automático não reproduz todas as funções de cada aparelho físico. O WAV do arranjo é estéreo PCM de 16 bits a 44,1 kHz com normalização de pico. O efeito 8-bit quantiza a amplitude antes da mixagem final.
-- Há 1.246 sons selecionáveis e 18 articulações adicionais para uso automático. Veja os [créditos](https://pedbip.github.io/mouth-percution/credits.html).
+- A Kalimba usa quatro registros de referência por toque e deixa cada nota decair sem repetição. Nos outros timbres o sampler transpõe uma referência por som. Há mudanças de duração e cor nas extremidades da faixa. Efeitos e percussões podem ter altura fixa. Os sons são modelos e amostras dos motores Composer. O arranjo automático não reproduz todas as funções de cada aparelho físico. O WAV do arranjo é estéreo PCM de 16 bits a 44,1 kHz com normalização de pico. O efeito 8-bit quantiza a amplitude antes da mixagem final.
+- Há 1.260 sons selecionáveis em 11 bibliotecas. Os 1.531 MP3 incluem 253 variações adicionais da Kalimba e 18 articulações auxiliares de outros instrumentos. Veja os [créditos](https://pedbip.github.io/mouth-percution/credits.html).
 
 | Biblioteca | Sons |
 | --- | ---: |
@@ -108,8 +118,9 @@ No Manual, use o seletor de cada parte para trocar o instrumento, o controle des
 | Theremin | 32 |
 | Omnichord | 29 |
 | Seaboard | 20 |
-| Otamatone | 16 |
+| Otamatone | 19 |
 | Handpan | 13 |
+| Kalimba | 11 |
 | Stylophone | 10 |
 
 ## Desenvolvimento
@@ -125,7 +136,25 @@ npm run test:browser
 
 Os testes usam sinais de calibração sintéticos, uma mistura conhecida codificada em MP3 e o microfone virtual do Chromium. O teste do navegador separa um MP3 estéreo de vogais sintéticas, exporta a voz e as partes da banda, compara os timbres combinados e verifica energia em 1.760 Hz no WAV do assobio. Para verificar a publicação defina a variável de ambiente TEST_URL com a URL completa, incluindo a barra final.
 
-Os MP3 do banco já estão incluídos. A reconstrução opcional com `python tools/bank.py` e `python tools/articulations.py` utiliza as instalações locais dos dez Composer em diretórios irmãos, com seus ambientes Python preparados, além do Node.js. Confira os nomes das pastas em `tools/bank.py` e `tools/chips.cjs`. Nenhuma gravação pessoal é necessária.
+Os MP3 do banco já estão incluídos. A reconstrução opcional com `python tools/bank.py` e `python tools/articulations.py` utiliza as instalações locais de dez bibliotecas em diretórios irmãos, com seus ambientes Python preparados, além do Node.js. Confira as pastas em `tools/bank.py` e `tools/chips.cjs`. A Kalimba usa `~/.codex/skills/kalimba-composer` ou a pasta indicada em `KALIMBA_SKILL`. Para comparar uma nova renderização antes de substituir os arquivos, aponte `MOUTH_DOCS` para uma pasta temporária. Rode `python tools/profiles.py` após atualizar o banco em `docs/`. Nenhuma gravação pessoal é necessária.
+
+### Revisão das fontes na versão 2.1.0
+
+Renderizamos novamente as notas de referência e comparamos os arquivos com o banco 2.0.0. As revisões identificam as fontes usadas para síntese. A aplicação web mantém o próprio motor de arranjo.
+
+| Fonte | Revisão | Mudança no áudio da versão web |
+| --- | --- | --- |
+| Kalimba | 6.0.0 · `8433e52` | 264 amostras novas (11 timbres × 6 toques × 4 registros) |
+| Otamatone | 1.7.1 local | Quatro variações Deluxe atualizadas e três Natural novas |
+| Chiptune | `22efb89` | Grave · tabela 4-bit e Subgrave · pulso com referência MIDI 40. Rótulos em português preservados |
+| HandMusic | `77ed400` | Mesmo áudio |
+| Handpan | `5def65c` | Mesmo áudio |
+| Kaossilator | `c25c4b7` | Mesmo áudio |
+| LIVEN Ambient Ø | `dfa05d1` | Mesmo áudio |
+| Omnichord | `733ab61` | Mesmo áudio |
+| Seaboard | `0295477` | Mesmo áudio |
+| Stylophone | `bed4b8d` | Mesmo áudio |
+| Theremin | `4f10074` | Mesmo áudio |
 
 ## Treino e avaliação
 

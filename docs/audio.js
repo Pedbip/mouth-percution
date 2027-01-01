@@ -1,4 +1,5 @@
 import { express } from './otamatone.js'
+import { mapTine, mappedNotes, strikeSpec, strokeFor } from './kalimba.js'
 import { weight } from './routes.js'
 import { clamp, harmonyInterval } from './dsp.js'
 const cache = new Map()
@@ -7,7 +8,10 @@ export async function loadSample(ctx, key, [name, root, hit]) {
     cache.set(
       key,
       (async () => {
-        const res = await fetch('./bank/' + key + '.mp3')
+        const update = /^(ota(0|13|14|15)|chip(462|495))$/.test(key)
+          ? '?v=210'
+          : ''
+        const res = await fetch('./bank/' + key + '.mp3' + update)
         if (!res.ok) throw Error('Falha ao carregar ' + name)
         const buf = await ctx.decodeAudioData(await res.arrayBuffer())
         // Crossfade the loop into the preceding part of the sustain.
@@ -21,7 +25,8 @@ export async function loadSample(ctx, key, [name, root, hit]) {
           end = start + Math.round(Math.round((end - start) / period) * period)
         }
         const n = Math.min(start, Math.round(0.04 * sr))
-        if (!hit)
+        const plucked = key.startsWith('kal')
+        if (!hit && !plucked)
           for (let i = 0; i < n; i++) {
             const w = 0.5 - 0.5 * Math.cos((i / n) * Math.PI)
             data[end - n + i] =
@@ -32,7 +37,7 @@ export async function loadSample(ctx, key, [name, root, hit]) {
         const reference =
           { xy41: 36, xy43: 36, xy47: 36, chip469: 72 }[key] ?? root
         let offset = 0
-        if (!hit) {
+        if (!hit && !plucked) {
           const block = Math.max(1, Math.round(sr * 0.005))
           const powers = []
           for (
@@ -53,6 +58,7 @@ export async function loadSample(ctx, key, [name, root, hit]) {
           )
         }
         return {
+          key,
           buf,
           root: reference,
           hit,
@@ -210,7 +216,7 @@ export function trigger(bus, layers, e, time, duration) {
       }[e.part] *
       (e.gain ?? 1) *
       (layers.vocal?.duck && e.part === 'melody' ? 0.35 : 1)
-    // Only the Otamatone rolls the chord. A paired keyboard still plays it together.
+    // Roll each device independently. A paired keyboard still plays the block chord.
     const arpeggio =
       e.part === 'chords' &&
       notes.length > 1 &&
@@ -234,8 +240,32 @@ export function trigger(bus, layers, e, time, duration) {
             )
         }
     }
-    const together = arpeggio ? group.filter((l) => l.id !== 'ota') : group
-    if (!together.length) return
+    const roll = e.part === 'chords' && notes.length > 1
+    if (roll) {
+      for (const l of group) {
+        if (l.id !== 'kal') continue
+        const keys = mappedNotes(l.model, notes)
+        const gap = Math.min(0.019, duration / (keys.length * 3))
+        for (const [i, m] of keys.entries())
+          trigger(
+            bus,
+            [l],
+            {
+              m,
+              v: (e.v * volume) / Math.sqrt(group.length),
+              touch: e.v,
+              section: e.part,
+              held: e.d,
+              full: e.full,
+            },
+            time + i * gap,
+            duration - i * gap,
+          )
+      }
+    }
+    const together = roll
+      ? group.filter((l) => l.id !== 'ota' && l.id !== 'kal')
+      : group
     for (const m of notes)
       trigger(
         bus,
@@ -245,6 +275,7 @@ export function trigger(bus, layers, e, time, duration) {
           ota: e.ota,
           shape: e.shape,
           v: e.v * volume * Math.sqrt(together.length / group.length),
+          touch: e.v,
           kind: e.kind,
           section: e.part,
           held: e.d,
@@ -286,11 +317,17 @@ export function trigger(bus, layers, e, time, duration) {
     if (l.level <= 1e-8) continue
     const norm = base * (l.level ?? 1)
     const { id } = l,
-      s =
+      patch =
         (e.full && (!e.kind || e.kind === 'hat') && l.color) ||
         l.kit?.[e.kind] ||
         (l.alternate && e.held >= l.boundary ? l.alternate : l.sample),
       src = ctx.createBufferSource()
+    const s =
+      id === 'kal' && !e.kind
+        ? l.strikes?.get(
+            strikeSpec(patch.key, strokeFor(l, e), mapTine(l.model, e.m)).key,
+          ) || patch
+        : patch
     const role = ensemble && melodic[0] !== l
     const octave =
       role && ['live', 'sea', 'sty'].includes(id)
@@ -321,11 +358,12 @@ export function trigger(bus, layers, e, time, duration) {
     const envelope = gain(ctx, 0, blend),
       env = envelope.gain
     const target = norm * e.v * (role ? 0.64 : 1) * (s.hit ? 1.15 : 1)
-    const attack = s.hit
-      ? 0.001
-      : role && ['air', 'sea', 'live'].includes(id)
-        ? 0.05
-        : 0.006
+    const attack =
+      s.hit || id === 'kal'
+        ? 0.001
+        : role && ['air', 'sea', 'live'].includes(id)
+          ? 0.05
+          : 0.006
     env.setValueAtTime(0, start)
     env.linearRampToValueAtTime(target, start + attack)
     if (e.shape && !s.hit && duration > attack) {
@@ -335,7 +373,7 @@ export function trigger(bus, layers, e, time, duration) {
         const dt = phase * e.held - skipped
         if (dt <= attack || dt >= duration) continue
         env.linearRampToValueAtTime(target * level, start + dt)
-        if (!e.ota && id !== 'chip')
+        if (!e.ota && id !== 'chip' && !(id === 'kal' && l.model))
           src.detune.setTargetAtTime(bend, start + dt, 0.025)
       }
     }
@@ -345,7 +383,8 @@ export function trigger(bus, layers, e, time, duration) {
         role && l.harmony && voice
           ? harmonyInterval(m, l.harmony, voice) - (voice === 2 ? 12 : 0)
           : octave
-      return 2 ** (clamp(m + shift - s.root, -60, 72) / 12)
+      const note = id === 'kal' ? mapTine(l.model, m + shift) : m + shift
+      return 2 ** (clamp(note - s.root, -60, 72) / 12)
     }
     if (dynamic && e.curve)
       for (const [dt, value] of e.curve) {
@@ -357,7 +396,7 @@ export function trigger(bus, layers, e, time, duration) {
       }
     if (!s.hit) {
       src.playbackRate.value = rate(e.m)
-      src.loop = s.buf.duration > 0.28
+      src.loop = id !== 'kal' && s.buf.duration > 0.28
       src.loopStart = s.start
       src.loopEnd = s.end
     }
@@ -373,7 +412,7 @@ export function trigger(bus, layers, e, time, duration) {
           ? 0.018
           : e.section === 'chords'
             ? 0.04
-            : id === 'pan' || id === 'omni'
+            : id === 'pan' || id === 'omni' || id === 'kal'
               ? 0.09
               : 0.032
     function stop(t) {

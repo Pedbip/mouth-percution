@@ -6,7 +6,20 @@
     <meta name="theme-color" content="#101013" />
     <title>Mouth Percution · Estúdio de voz</title>
     <link rel="icon" href="mark.svg" />
-    <link rel="stylesheet" href="style.css?v=170" />
+    <link rel="stylesheet" href="style.css?v=210" />
+    <script type="importmap">
+      {
+        "imports": {
+          "./art.js": "./art.js?v=210",
+          "./audio.js": "./audio.js?v=210",
+          "./inspect.js": "./inspect.js?v=210",
+          "./orchestra.js": "./orchestra.js?v=210",
+          "./panel.js": "./panel.js?v=210",
+          "./profiles.js": "./profiles.js?v=210",
+          "./routes.js": "./routes.js?v=210"
+        }
+      }
+    </script>
   </head>
   <body class="auto">
     <header>
@@ -183,6 +196,24 @@
             <button id="solo" aria-pressed="false" class="mini">Solo</button>
           </div>
           <div id="cards"></div>
+          <div id="kalSettings" hidden>
+            <label
+              >Modelo de Kalimba
+              <select id="kalModel">
+                <option value="">Livre · todas as notas</option>
+              </select>
+            </label>
+            <label
+              >Toque
+              <select id="kalStroke">
+                <option value="">Automático</option>
+              </select>
+            </label>
+            <p>
+              Livre mantém a afinação da música. Cada modelo adapta as notas às
+              lâminas disponíveis.
+            </p>
+          </div>
         </section>
         <section class="controls">
           <div class="heading">
@@ -403,6 +434,6 @@
       </p>
     </dialog>
     <div id="toast" role="alert" hidden></div>
-    <script type="module" src="app.js?v=200"></script>
+    <script type="module" src="app.js?v=210"></script>
   </body>
 </html>

@@ -5978,7 +5978,7 @@
   ],
   [
    "chip · Grave · tabela 4-bit",
-   60,
+   40,
    false
   ],
   [
@@ -6143,7 +6143,7 @@
   ],
   [
    "chip · Subgrave · pulso",
-   60,
+   40,
    false
   ],
   [
@@ -6245,6 +6245,78 @@
   ],
   [
    "Deluxe · uá",
+   60,
+   false
+  ],
+  [
+   "Natural",
+   60,
+   false
+  ],
+  [
+   "Natural grave",
+   43,
+   false
+  ],
+  [
+   "Natural agudo",
+   83,
+   false
+  ]
+ ],
+ "kal": [
+  [
+   "Acústica · FreePats",
+   60,
+   false
+  ],
+  [
+   "Quênia · VCSL",
+   60,
+   false
+  ],
+  [
+   "Tanzânia · VCSL",
+   60,
+   false
+  ],
+  [
+   "Caixa de madeira",
+   60,
+   false
+  ],
+  [
+   "Madeira maciça",
+   60,
+   false
+  ],
+  [
+   "Acrílica",
+   60,
+   false
+  ],
+  [
+   "Membrana",
+   60,
+   false
+  ],
+  [
+   "Caixa grave",
+   60,
+   false
+  ],
+  [
+   "Eletroacústica",
+   60,
+   false
+  ],
+  [
+   "Com chocalho",
+   60,
+   false
+  ],
+  [
+   "Abafada",
    60,
    false
   ]

@@ -12,6 +12,8 @@ export const presets = [
   ['Atmosfera', 'live', { live: 0, air: 5, sea: 0 }, 'space'],
   ['Pulso eletrônico', 'xy', { xy: 6, sty: 3, sea: 12, body: 8 }, 'echo'],
   ['Voz de bolso', 'ota', { ota: 0, omni: 4, body: 8 }, 'clean'],
+  ['Kalimba solo', 'kal', { kal: 0 }, 'clean'],
+  ['Kalimba e banda', 'kal', { kal: 0, sea: 1, omni: 4, body: 0 }, 'space'],
 ]
 export function buildPresets(instruments, choose) {
   for (const [index, [name, id, patches]] of presets.entries()) {

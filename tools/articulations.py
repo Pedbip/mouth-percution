@@ -1,9 +1,12 @@
 """Extra role-specific samples for browser arrangements. Run alongside bank.py."""
 from pathlib import Path
 import subprocess
+import os
 import sys
 
 BASE = Path(__file__).resolve().parents[1]
+out=Path(os.environ.get("MOUTH_DOCS",BASE/"docs")).resolve()
+(out/"bank").mkdir(parents=True,exist_ok=True)
 SOURCES = dict(omni="Omnichord", pan="Handpan", body="HandMusic")
 
 if len(sys.argv) == 1:
@@ -31,7 +34,7 @@ def store(label, samples, sr):
     x *= min(.93 / peak, .16 / max(1e-6, np.std(x[:int(sr*.32)])))
     n = min(len(x)//8, int(sr*.02))
     x[-n:] *= np.linspace(1, 0, n)
-    dest = BASE / "docs/bank" / f"{name}-{label}.mp3"
+    dest = out / "bank" / f"{name}-{label}.mp3"
     sf.write(dest, x, sr, compression_level=.5)
     print(dest.name, len(x), round(float(np.std(x)), 4))
 
