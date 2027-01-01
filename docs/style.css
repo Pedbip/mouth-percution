@@ -227,6 +227,36 @@ dialog {
   display: grid;
   gap: 9px;
 }
+.genTempo {
+  display: grid;
+  gap: 8px;
+  width: 206px;
+}
+.genTempo > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.genTempo .tempo {
+  gap: 5px;
+  font-size: 12px;
+  color: #d6c3ff;
+}
+#genBpm {
+  width: 50px;
+  font: 700 17px Space;
+  padding: 0;
+}
+#genSpeed {
+  flex: 1;
+  min-width: 0;
+  width: 76px;
+}
+#genAuto[aria-pressed='true'] {
+  color: #1c1328;
+  background: #c9afff;
+}
 .genLength {
   flex: 1;
 }
@@ -263,6 +293,16 @@ dialog {
 }
 #generate {
   min-width: 146px;
+}
+@media (max-width: 1050px) {
+  .genFields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 24px;
+  }
+  .genTempo {
+    width: 100%;
+  }
 }
 @media (max-width: 760px) {
   #generator {

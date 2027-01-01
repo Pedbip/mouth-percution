@@ -6,10 +6,11 @@
     <meta name="theme-color" content="#101013" />
     <title>Mouth Percution · Estúdio de voz</title>
     <link rel="icon" href="mark.svg" />
-    <link rel="stylesheet" href="style.css?v=240" />
+    <link rel="stylesheet" href="style.css?v=241" />
     <script type="importmap">
       {
         "imports": {
+          "./generator.js": "./generator.js?v=241",
           "./part-features.js": "./part-features.js?v=240",
           "./source-panel.js": "./source-panel.js?v=240",
           "./sources.js": "./sources.js?v=240",
@@ -101,6 +102,41 @@
                 <option value="dance">Eletrônica</option>
               </select></label
             >
+            <div class="genTempo">
+              <div>
+                <label for="genBpm">Andamento</label>
+                <button
+                  id="genAuto"
+                  class="mini"
+                  aria-pressed="true"
+                  aria-label="BPM automático pelo estilo"
+                >
+                  Auto
+                </button>
+              </div>
+              <div>
+                <label class="tempo">
+                  <input
+                    id="genBpm"
+                    type="number"
+                    inputmode="numeric"
+                    min="40"
+                    max="240"
+                    step="1"
+                    aria-label="Batidas por minuto"
+                  />
+                  BPM
+                </label>
+                <input
+                  type="range"
+                  id="genSpeed"
+                  aria-label="Ajustar andamento"
+                  min="40"
+                  max="240"
+                  step="1"
+                />
+              </div>
+            </div>
             <div class="genLength">
               <label for="genSeconds"
                 >Duração <output id="genClock">01:00</output></label
@@ -408,10 +444,14 @@
       <h2>Da voz ao arranjo</h2>
       <p>
         Em <strong>Criar música</strong>, escolha os instrumentos, o estilo e a
-        duração de 15 segundos a 10 minutos. <strong>Gerar e ouvir</strong> cria
-        uma composição instrumental. <strong>Outra versão</strong> varia o
-        arranjo do mesmo tema. Use <strong>Baixar WAV</strong> para guardar a
-        versão antes de voltar ao áudio.
+        duração de 15 segundos a 10 minutos. Em <strong>Andamento</strong>,
+        digite de 40 a 240 batidas por minuto ou use o controle deslizante.
+        Toque em <strong>Auto</strong> para voltar ao BPM do estilo. Você pode
+        mudar o andamento durante a reprodução.
+        <strong>Gerar e ouvir</strong> cria uma composição instrumental.
+        <strong>Outra versão</strong> varia o arranjo do mesmo tema. Use
+        <strong>Baixar WAV</strong> para guardar a versão antes de voltar ao
+        áudio.
       </p>
       <p>
         No MP3, <strong>Separar faixas</strong> procura vozes de apoio e
@@ -531,6 +571,6 @@
       </p>
     </dialog>
     <div id="toast" role="alert" hidden></div>
-    <script type="module" src="app.js?v=240"></script>
+    <script type="module" src="app.js?v=241"></script>
   </body>
 </html>

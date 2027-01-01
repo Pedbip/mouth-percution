@@ -148,6 +148,42 @@ function pickFamilies(ids) {
 let songDuration = 0,
   variation = 0
 let creation = null
+const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]
+let nextSeed = newSeed()
+function nextIdea() {
+  const style = $('genStyle').value
+  return idea(
+    nextSeed,
+    +$('genSeconds').value,
+    style,
+    [...chosen],
+    style === 'auto' && preset !== null
+      ? presets[preset][3]
+      : (creation?.previous.settings.fx ?? $('fx').value),
+  )
+}
+function showTempo(bpm) {
+  $('genBpm').value = bpm
+  $('genSpeed').value = bpm
+  $('genSpeed').setAttribute('aria-valuetext', bpm + ' BPM')
+  $('genSpeed').style.setProperty('--pc', (bpm - 40) / 2 + '%')
+}
+function previewTempo() {
+  if (!creation && pressed('genAuto')) showTempo(nextIdea().bpm)
+}
+function adjustTempo(value) {
+  const auto = value === ''
+  const bpm = auto
+    ? (creation?.autoBpm ?? nextIdea().bpm)
+    : clamp(Math.round(+value), 40, 240)
+  press('genAuto', auto)
+  showTempo(bpm)
+  if (!creation) return
+  $('bpm').value = bpm
+  if (creation.plan.bpm === bpm) return
+  creation.plan.bpm = bpm
+  arrangeNow()
+}
 function lengthChanged() {
   const seconds = +$('genSeconds').value
   $('genClock').textContent = fmt(seconds)
@@ -160,6 +196,7 @@ function lengthChanged() {
     )
 }
 function generatorPanel(open) {
+  if (open) previewTempo()
   $('generator').hidden = !open
   $('create').setAttribute('aria-expanded', String(open))
   $('returnTrack').textContent = creation ? 'Voltar ao áudio' : 'Fechar'
@@ -175,6 +212,7 @@ function generatorPanel(open) {
     $('genInfo').textContent =
       'Escolha os instrumentos ou um estilo pronto abaixo. Gerar e ouvir cria uma música nova.'
     restoreMix(old.mix)
+    previewTempo()
     arrangeNow()
     overview()
   }
@@ -191,23 +229,16 @@ function generate() {
       ['mode', 'key', 'scale', 'bpm', 'fx'].map((k) => [k, $(k).value]),
     ),
   }
-  const seed = crypto.getRandomValues(new Uint32Array(1))[0]
-  const style = $('genStyle').value
-  const plan = idea(
-    seed,
-    +$('genSeconds').value,
-    style,
-    [...chosen],
-    style === 'auto' && preset !== null
-      ? presets[preset][3]
-      : previous.settings.fx,
-  )
-  creation = { previous, plan, sections: [] }
+  const plan = nextIdea()
+  nextSeed = newSeed()
+  creation = { previous, plan, autoBpm: plan.bpm, sections: [] }
+  if (!pressed('genAuto')) plan.bpm = +$('genBpm').value
+  showTempo(plan.bpm)
   split = null
   variation = 0
   position = 0
   $('mode').value = 'create'
-  $('track').textContent = 'Criação · ' + seed.toString(36).toUpperCase()
+  $('track').textContent = 'Criação · ' + plan.seed.toString(36).toUpperCase()
   $('fx').value =
     { chip: 'chip', dance: 'echo', space: 'space' }[plan.mood] || 'clean'
   songDefaults()
@@ -533,6 +564,9 @@ function guidance() {
     $('genInfo').textContent =
       'Música atual · ' +
       fmt(seconds) +
+      ' · ' +
+      o.bpm +
+      ' BPM' +
       ' · Outra versão mantém o tema. Gerar e ouvir cria uma música nova.'
   } else if (composing()) {
     if (live)
@@ -714,6 +748,7 @@ async function layers(score) {
   )
 }
 function drawSelection() {
+  previewTempo()
   $('genSelection').textContent = instruments
     .filter((l) => chosen.has(l.id))
     .map((l) => l.name)
@@ -1540,6 +1575,18 @@ function bind() {
   $('create').onclick = () => generatorPanel($('generator').hidden)
   $('returnTrack').onclick = () => generatorPanel(false)
   $('generate').onclick = generate
+  $('genStyle').onchange = previewTempo
+  $('genAuto').onclick = () =>
+    adjustTempo(pressed('genAuto') ? $('genBpm').value : '')
+  $('genBpm').onchange = () => adjustTempo($('genBpm').value)
+  $('genBpm').onkeydown = (e) => {
+    if (e.key === 'Enter') $('genBpm').blur()
+  }
+  $('genSpeed').oninput = () => {
+    press('genAuto', false)
+    showTempo(+$('genSpeed').value)
+  }
+  $('genSpeed').onchange = () => adjustTempo($('genSpeed').value)
   $('genSeconds').oninput = lengthChanged
   for (const button of $('durations').children)
     button.onclick = () => {
@@ -1624,6 +1671,7 @@ function bind() {
   $('mix').onclick = () => compare(false)
   for (const id of ['grid', 'tune', 'scale', 'key', 'bpm', 'fx'])
     $(id).onchange = () => {
+      if (id === 'bpm' && creation) return adjustTempo($('bpm').value)
       $('bpm').value = opts().bpm
       if (live) {
         if (['fx', 'scale', 'key'].includes(id)) refreshLive()

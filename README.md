@@ -6,6 +6,8 @@ Transforme canto, assobio, percussão vocal ou um MP3 em notas tocadas pelos ins
 
 ## Criar música sem gravar
 
+Em **Criar música → Andamento**, digite um valor de **40 a 240 BPM** (batidas por minuto) ou arraste o controle. A mudança também funciona durante a reprodução. **Auto** recupera o andamento sugerido pelo estilo. O BPM manual continua nas próximas músicas e variações até você voltar ao automático. A duração permanece exata porque o último acorde se ajusta ao tempo restante.
+
 Escolha um instrumento, combine vários ou use um estilo pronto. Abra **Criar música**, selecione uma duração entre **15 segundos e 10 minutos** e toque em **Gerar e ouvir**. O estilo automático leva os instrumentos em conta. Também é possível escolher Pop, Balanço, Ambiente, 8-bit ou Eletrônica.
 
 O gerador compõe frases, harmonias e ritmos a partir de uma semente aleatória. A forma varia com a duração. Em músicas longas, temas e refrões voltam entre pontes e mudanças na intensidade. A onda indica a atividade das notas. **Outra versão** varia o arranjo em torno do tema. **Gerar e ouvir** sorteia um tema novo. **Baixar WAV** salva a criação em estéreo, a 44,1 kHz, com a duração escolhida. Dez minutos ocupam cerca de 106 MB.

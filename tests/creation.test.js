@@ -21,7 +21,8 @@ test('original compositions fill the requested time and finish on the tonic', ()
         ),
       )
       assert.equal(events.findLast((e) => e.part === 'melody').m % 12, song.key)
-      assert.ok(events.at(-1).t > seconds - 4)
+      const ending = events.findLast((e) => e.part === 'chords')
+      assert.ok(ending.t + ending.d >= seconds - (60 / song.bpm) * 1.21)
       if (seconds === 600) {
         assert.ok(sections.length > 20)
         assert.ok(sections.some((s) => s.section === 'Ponte'))
@@ -32,6 +33,32 @@ test('original compositions fill the requested time and finish on the tonic', ()
         )
       }
     }
+})
+test('exact BPM on every downbeat even when the duration ends mid-bar', () => {
+  const plan = idea(7862, 31, 'pop', ['omni'])
+  for (const bpm of [40, 71, 98, 120, 137, 240]) {
+    for (const seconds of [15, 31, 79, 600]) {
+      const { events, duration, sections } = composeIdea(
+        { ...plan, seconds },
+        { ...plan, bpm },
+      )
+      assert.equal(duration, seconds)
+      const bars = Math.round((seconds * bpm) / 240)
+      const chords = events.filter(
+        (e) =>
+          e.part === 'chords' &&
+          Math.abs((e.t * bpm) / 240 - Math.round((e.t * bpm) / 240)) < 1e-8,
+      )
+      assert.equal(chords.length, bars)
+      chords.forEach((chord, i) =>
+        assert.ok(Math.abs(chord.t - (i * 240) / bpm) < 1e-8),
+      )
+      assert.equal(sections.at(-1).t, chords.at(-1).t)
+      assert.ok(
+        events.every((e) => e.t >= 0 && e.d > 0 && e.t + e.d <= seconds),
+      )
+    }
+  }
 })
 test('selection guides style, seed reproduces a song and variations keep its structure', () => {
   const song = idea(432, 74, 'auto', ['kal', 'sea'])

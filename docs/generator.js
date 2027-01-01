@@ -30,9 +30,7 @@ export function idea(seed, seconds, style, ids, fx) {
             : ids.includes('kal') || ids.includes('pan')
               ? 'brisa'
               : 'pop'
-  const target = styles[mood][1] + Math.floor(15 * rng()) - 7
-  const bars = Math.max(4, Math.round((seconds * target) / 240))
-  const bpm = Math.round((bars * 240) / seconds)
+  const bpm = styles[mood][1] + Math.floor(15 * rng()) - 7
   return {
     seed,
     seconds,
@@ -76,9 +74,9 @@ export function composeIdea(plan, o, variation = 0) {
     o.scale === 'minor' ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11]
   const tonic = nearest(60 + o.key, 64)
   const pitch = (d) => tonic + 12 * Math.floor(d / 7) + degrees[wrap(d, 7)]
-  const beat = 60 / o.bpm
-  const bars = Math.max(2, Math.round(seconds / beat / 4))
-  const bar = seconds / bars
+  // Only the final tonic changes length when the requested time falls between bars.
+  const bar = 240 / o.bpm
+  const bars = Math.max(2, Math.round((seconds * o.bpm) / 240))
   const step = bar / 16
   const events = [],
     sections = []
@@ -128,6 +126,7 @@ export function composeIdea(plan, o, variation = 0) {
       phase = i % 4
     const at = i * bar,
       closing = i === bars - 1
+    const ending = (seconds - at) / step
     const cycle = Math.floor(phrase / 8)
     const intro = bars >= 12 && phrase === 0
     const outro = bars > 16 && i >= bars - 4
@@ -196,7 +195,7 @@ export function composeIdea(plan, o, variation = 0) {
     const chord = (t, d, v, notes = prior) =>
       add('chords', t, d, v, { notes: [...notes], root, third })
     if (closing || slow || intro || breakdown)
-      chord(0, closing ? 11.5 : 14.9, 0.68)
+      chord(0, closing ? ending * 0.8 : 14.9, 0.68)
     else if (chip) {
       const up = (i + variation) % 2
       for (let j = 0; j < 8; j++)
@@ -212,9 +211,15 @@ export function composeIdea(plan, o, variation = 0) {
 
     const base = nearest(triad[0], 37)
     if (!intro || phase > 1) {
-      add('bass', 0, closing ? 10 : slow ? 11 : groove ? 5.7 : 3.6, 0.75, {
-        m: base,
-      })
+      add(
+        'bass',
+        0,
+        closing ? ending * 0.68 : slow ? 11 : groove ? 5.7 : 3.6,
+        0.75,
+        {
+          m: base,
+        },
+      )
       if (!closing && !slow && !breakdown) {
         const lows = pulse
           ? [4, 8, 12]
@@ -229,7 +234,7 @@ export function composeIdea(plan, o, variation = 0) {
           })
       }
     }
-    if (closing) add('melody', 0, 10.5, 0.94, { m: tonic })
+    if (closing) add('melody', 0, ending * 0.74, 0.94, { m: tonic })
     else {
       const variationId = full ? 2 : (id + cycle) % motifs.length
       const shape = motifs[variationId]
