@@ -1,3 +1,4 @@
+import { families } from './families.js'
 export const parts = [
   [
     'voice',
@@ -11,6 +12,12 @@ export const parts = [
     '#ff895e',
     ['ota', 'kal', 'pan', 'air', 'xy', 'chip', 'sty', 'sea', 'omni', 'live'],
   ],
+  ...Object.entries(families).map(([id, [label, , color, order]]) => [
+    id,
+    label,
+    color,
+    order,
+  ]),
   [
     'bass',
     'Baixo',

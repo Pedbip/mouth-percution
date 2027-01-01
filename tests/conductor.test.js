@@ -6,6 +6,8 @@ import { families, passages, responses, roles } from '../docs/part-features.js'
 import tones from '../docs/part-tones.js'
 import fundamentals from '../docs/fundamentals.js'
 import { routing } from '../docs/panel.js'
+import { familyIds } from '../docs/families.js'
+import { idea, composeIdea } from '../docs/generator.js'
 
 const catalog = JSON.parse(readFileSync('docs/catalog.json'))
 const layers = families.map((id) => ({
@@ -56,6 +58,40 @@ test('all bank samples and all nine neural jobs have valid inputs and bounded ou
       assert.equal(v.length, 3)
       assert.ok(v.every((x) => x >= 0 && x <= 1))
     }
+  }
+})
+test('each recognized source is orchestrated independently, including a manual pair', () => {
+  const extra = familyIds.flatMap((source, i) =>
+    phrase('melody', 54 + i * 3, 0.12 + i * 0.1).map((e) => ({ ...e, source })),
+  )
+  const plan = conduct(
+    layers,
+    [...song, ...extra].sort((a, b) => a.t - b.t),
+    { acoustic: ['omni', 'kal'] },
+  )
+  for (const source of familyIds)
+    assert.ok(
+      plan[source].length &&
+        plan[source].every((l) => Number.isFinite(l.score)),
+    )
+  assert.deepEqual(
+    plan.acoustic.map((l) => l.id),
+    ['omni', 'kal'],
+  )
+})
+test('generated scores use exactly the selected devices', () => {
+  for (const band of [layers, layers.slice(1, 3), ...layers.map((l) => [l])]) {
+    const ids = band.map((l) => l.id)
+    const draft = idea(248, 60, 'auto', ids)
+    const plan = conduct(band, composeIdea(draft, draft).events)
+    assert.deepEqual(
+      new Set(
+        Object.values(plan)
+          .flat()
+          .map((l) => l.id),
+      ),
+      new Set(ids),
+    )
   }
 })
 test('each of the eleven families can render the full set of jobs by itself', () => {

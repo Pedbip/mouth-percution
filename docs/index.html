@@ -6,24 +6,26 @@
     <meta name="theme-color" content="#101013" />
     <title>Mouth Percution · Estúdio de voz</title>
     <link rel="icon" href="mark.svg" />
-    <link rel="stylesheet" href="style.css?v=230" />
+    <link rel="stylesheet" href="style.css?v=240" />
     <script type="importmap">
       {
         "imports": {
-          "./sources.js": "./sources.js?v=230",
-          "./conductor.js": "./conductor.js?v=230",
-          "./dsp.js": "./dsp.js?v=230",
-          "./band.js": "./band.js?v=230",
-          "./review.js": "./review.js?v=230",
-          "./arranger.js": "./arranger.js?v=230",
-          "./sync.js": "./sync.js?v=230",
-          "./art.js": "./art.js?v=230",
-          "./audio.js": "./audio.js?v=230",
-          "./inspect.js": "./inspect.js?v=230",
-          "./orchestra.js": "./orchestra.js?v=230",
-          "./panel.js": "./panel.js?v=230",
-          "./profiles.js": "./profiles.js?v=230",
-          "./routes.js": "./routes.js?v=230"
+          "./part-features.js": "./part-features.js?v=240",
+          "./source-panel.js": "./source-panel.js?v=240",
+          "./sources.js": "./sources.js?v=240",
+          "./conductor.js": "./conductor.js?v=240",
+          "./dsp.js": "./dsp.js?v=240",
+          "./band.js": "./band.js?v=240",
+          "./review.js": "./review.js?v=240",
+          "./arranger.js": "./arranger.js?v=240",
+          "./sync.js": "./sync.js?v=240",
+          "./art.js": "./art.js?v=240",
+          "./audio.js": "./audio.js?v=240",
+          "./inspect.js": "./inspect.js?v=240",
+          "./orchestra.js": "./orchestra.js?v=240",
+          "./panel.js": "./panel.js?v=240",
+          "./profiles.js": "./profiles.js?v=240",
+          "./routes.js": "./routes.js?v=240"
         }
       }
     </script>
@@ -53,6 +55,7 @@
             <option value="shout">Grito → agudo</option>
             <option value="mix">Música com banda</option>
             <option value="beat">Percussão vocal</option>
+            <option value="create" hidden>Criação instrumental</option>
           </select></label
         >
         <button class="mini" id="calibrate" title="Medir o ruído do ambiente">
@@ -68,6 +71,9 @@
             <b data-icon="headset"></b><span>Testar ao vivo</span>
           </button>
           <button id="import"><b data-icon="upload"></b>Importar áudio</button>
+          <button id="create" aria-expanded="false" aria-controls="generator">
+            <b data-icon="wave"></b>Criar música
+          </button>
           <input
             type="file"
             id="file"
@@ -78,6 +84,50 @@
             <b data-icon="download"></b>Baixar WAV
           </button>
         </div>
+        <section id="generator" hidden aria-label="Criar música aleatória">
+          <div class="genHead">
+            <strong>Composição aleatória</strong
+            ><button class="mini" id="returnTrack">Fechar</button>
+          </div>
+          <p id="genSelection"></p>
+          <div class="genFields">
+            <label
+              >Estilo<select id="genStyle">
+                <option value="auto">Pelos instrumentos</option>
+                <option value="pop">Pop</option>
+                <option value="brisa">Balanço</option>
+                <option value="space">Ambiente</option>
+                <option value="chip">8-bit</option>
+                <option value="dance">Eletrônica</option>
+              </select></label
+            >
+            <div class="genLength">
+              <label for="genSeconds"
+                >Duração <output id="genClock">01:00</output></label
+              >
+              <input
+                id="genSeconds"
+                type="range"
+                min="15"
+                max="600"
+                value="60"
+                step="1"
+              />
+              <div id="durations">
+                <button data-seconds="30">30 s</button
+                ><button data-seconds="60">1 min</button>
+                <button data-seconds="180">3 min</button
+                ><button data-seconds="300">5 min</button>
+                <button data-seconds="600">10 min</button>
+              </div>
+            </div>
+            <button class="primary" id="generate">Gerar e ouvir</button>
+          </div>
+          <small id="genInfo"
+            >Escolha os instrumentos ou um estilo pronto abaixo. Gerar e ouvir
+            cria uma música nova.</small
+          >
+        </section>
         <div class="display">
           <div class="info">
             <b data-icon="wave"></b
@@ -164,11 +214,17 @@
           <strong>Separação do áudio</strong
           ><small id="voiceInfo" aria-live="polite"></small>
         </div>
-        <select id="voiceMode" aria-label="Como tocar a voz" hidden>
+        <select id="voiceMode" aria-label="Como tocar a voz principal" hidden>
           <option value="raw">Voz isolada</option>
           <option value="notes">Instrumentos</option>
           <option value="both">Voz + instrumentos</option>
           <option value="off">Sem voz</option>
+        </select>
+        <select id="choirMode" aria-label="Como tocar as vozes de apoio" hidden>
+          <option value="notes">Apoio em instrumentos</option>
+          <option value="raw">Apoio isolado</option>
+          <option value="both">Apoio + instrumentos</option>
+          <option value="off">Sem apoio</option>
         </select>
         <button id="remake" hidden class="mini" aria-pressed="false">
           Recriar banda
@@ -185,6 +241,7 @@
           comparar no mesmo instante. Cada onda tem escala própria e pode conter
           outros sons.
         </p>
+        <p id="sourceSummary"></p>
         <div id="sourceRows"></div>
         <small
           >WAV mono · 22,05 kHz · Os arquivos preservam o equilíbrio de volume
@@ -350,6 +407,21 @@
       </form>
       <h2>Da voz ao arranjo</h2>
       <p>
+        Em <strong>Criar música</strong>, escolha os instrumentos, o estilo e a
+        duração de 15 segundos a 10 minutos. <strong>Gerar e ouvir</strong> cria
+        uma composição instrumental. <strong>Outra versão</strong> varia o
+        arranjo do mesmo tema. Use <strong>Baixar WAV</strong> para guardar a
+        versão antes de voltar ao áudio.
+      </p>
+      <p>
+        No MP3, <strong>Separar faixas</strong> procura vozes de apoio e
+        instrumentos como violão, guitarra e cordas. Toque em
+        <strong>Ouvir</strong> para conferir cada estimativa. Escolha como tocar
+        a voz principal e o apoio nos dois seletores. Se os cantores fizerem a
+        mesma nota, podem continuar juntos. Sons sem identificação clara ficam
+        em <strong>Outros instrumentos</strong>.
+      </p>
+      <p>
         Em <strong>Ver e ouvir</strong>, compare um trecho da gravação com o som
         de cada instrumento antes dos ajustes de volume. Escolha de 1 a 12
         segundos. Troque de parte e toque na onda para localizar uma nota. A
@@ -459,6 +531,6 @@
       </p>
     </dialog>
     <div id="toast" role="alert" hidden></div>
-    <script type="module" src="app.js?v=230"></script>
+    <script type="module" src="app.js?v=240"></script>
   </body>
 </html>

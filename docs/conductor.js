@@ -5,10 +5,13 @@ import { families, roles, styles, passages } from './part-features.js'
 import { strikeSpec, strokeFor, mapTine } from './kalimba.js'
 import { orchestrate, sound } from './orchestra.js'
 import { percussion, kitParts } from './routes.js'
+import { families as types, familyIds } from './families.js'
 
 const clamp = (x) => Math.max(0, Math.min(1, x))
 // This is regression. A good match can have a dry send and a high level.
 export function grade(role, id, fx, context, key) {
+  if (types[role])
+    role = ['strings', 'wind', 'brass'].includes(role) ? 'support' : 'melody'
   const input = new Float64Array(weights[0].length)
   input[roles.indexOf(role)] = 1
   input[roles.length + families.indexOf(id)] = 1
@@ -43,6 +46,19 @@ function assess(l, key, role, c) {
   const profile = tones[key]
   const source = l.hints?.[role]
   let match = 0
+  if (types[role]) {
+    const [, , , order, [sustain, center, clarity]] = types[role]
+    const rank = order.indexOf(l.id)
+    const [attack, tail, bright, pure] = profile
+    match +=
+      (rank < 0 ? 0 : 0.18 - 0.032 * rank) -
+      0.18 * Math.abs(sustain - tail) -
+      0.12 * Math.abs(center - bright) -
+      0.09 * Math.abs(clarity - pure)
+    if (['acoustic', 'plucked'].includes(role)) match -= 0.25 * attack
+  }
+  if (role === 'support' && l.hints?.support)
+    match += 0.09 * profile[1] - 0.12 * profile[2]
   if ((role === 'voice' || role === 'melody') && l.fx !== 'chip') {
     // A conspicuous third harmonic can make even a correctly transposed
     // sample sound a twelfth above the singer. Reward clear fundamentals.
@@ -241,6 +257,7 @@ export function conduct(layers, events, overrides = {}, detailed = false) {
   const active = [
     'voice',
     'melody',
+    ...familyIds,
     'bass',
     'chords',
     'support',

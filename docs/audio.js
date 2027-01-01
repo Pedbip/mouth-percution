@@ -214,7 +214,7 @@ export function trigger(bus, layers, e, time, duration) {
       {
         voice: layers.vocal ? 0.53 : 1,
         melody: 1,
-        support: 0.48,
+        support: layers.choir?.file ? 0.26 : 0.48,
         bass: 0.88,
         chords: 0.38,
         drums: 1.1,
@@ -462,12 +462,16 @@ export function trigger(bus, layers, e, time, duration) {
   }
 }
 function vocalTrack(bus, layers, when, offset = 0) {
-  if (!layers.vocal || offset >= layers.vocal.file.duration) return
-  const src = bus.ctx.createBufferSource()
-  src.buffer = layers.vocal.file
-  src.connect(gain(bus.ctx, layers.vocal.gain, bus.dry))
-  src.start(when, offset)
-  return src
+  const tracks = []
+  for (const layer of [layers.vocal, layers.choir]) {
+    if (!layer || offset >= layer.file.duration) continue
+    const src = bus.ctx.createBufferSource()
+    src.buffer = layer.file
+    src.connect(gain(bus.ctx, layer.gain, bus.dry))
+    src.start(when, offset)
+    tracks.push(src)
+  }
+  return { stop: () => tracks.forEach((src) => src.stop()) }
 }
 export function sequence(ctx, out, events, layers, fx, offset, original) {
   const bus = rack(
@@ -571,14 +575,8 @@ export async function render(
   }
   return render
 }
-export function wav(buffer, normalize = false, gain = 1) {
-  const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) =>
-    buffer.getChannelData(i),
-  )
-  const n = channels.length,
-    bytes = buffer.length * n * 2,
-    sr = buffer.sampleRate
-  const view = new DataView(new ArrayBuffer(bytes + 44))
+function pcmHeader(n, sr, bytes) {
+  const view = new DataView(new ArrayBuffer(44))
   const str = (p, s) =>
     [...s].forEach((c, i) => view.setUint8(p + i, c.charCodeAt(0)))
   const u32 = (p, v) => view.setUint32(p, v, true),
@@ -595,6 +593,57 @@ export function wav(buffer, normalize = false, gain = 1) {
   u16(34, 16)
   str(36, 'data')
   u32(40, bytes)
+  return view
+}
+
+// Generated music has no source recording to keep in an audio graph.
+// Render bounded blocks with pre-roll for notes and delay tails that cross
+// each boundary. Use one fixed transfer curve throughout, never normalize
+// each block independently. The WAV is exactly the requested length.
+export async function renderIdea(events, layers, fx, duration, progress) {
+  const sr = 44100,
+    frames = Math.round(duration * sr)
+  const parts = [pcmHeader(2, sr, frames * 4)]
+  const size = sr * 24
+  for (let first = 0; first < frames; first += size) {
+    const from = Math.max(0, first / sr - 8)
+    const count = Math.min(size, frames - first)
+    const end = (first + count) / sr
+    const score = events
+      .filter((e) => e.t >= from && e.t < end)
+      .map((e) => ({ ...e, t: e.t - from }))
+    const buf = await render(score, layers, fx, end - from)
+    const skip = first - Math.round(from * sr)
+    const bytes = new DataView(new ArrayBuffer(count * 4))
+    for (let c = 0; c < 2; c++) {
+      const signal = buf.getChannelData(c)
+      for (let i = 0; i < count; i++) {
+        const x = signal[skip + i] * 1.46
+        const y =
+          Math.abs(x) < 0.78
+            ? x
+            : Math.sign(x) * (0.78 + 0.2 * Math.tanh((Math.abs(x) - 0.78) * 5))
+        const fade = Math.min(1, (frames - first - i - 1) / (sr * 0.13))
+        bytes.setInt16(i * 4 + c * 2, Math.round(y * fade * 32767), true)
+      }
+    }
+    parts.push(new Blob([bytes]))
+    progress(Math.round(((first + count) / frames) * 100))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  }
+  return new Blob(parts, { type: 'audio/wav' })
+}
+export function wav(buffer, normalize = false, gain = 1) {
+  const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) =>
+    buffer.getChannelData(i),
+  )
+  const n = channels.length,
+    bytes = buffer.length * n * 2,
+    sr = buffer.sampleRate
+  const view = new DataView(new ArrayBuffer(bytes + 44))
+  new Uint8Array(view.buffer).set(
+    new Uint8Array(pcmHeader(n, sr, bytes).buffer),
+  )
   let peak = 0
   if (normalize)
     for (const ch of channels)

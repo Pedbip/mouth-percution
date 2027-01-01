@@ -105,7 +105,7 @@ export function synchronize(events, options) {
   const lanes = new Map()
   events.forEach((e, i) => {
     if (e.audioOnly) return
-    const key = e.kind || e.part
+    const key = e.source || e.kind || e.part
     const prev = lanes.get(key)
     const end = e.t + e.d
     e.t = Math.max(0, e.t + moves[i], prev ? prev.t + 0.018 : 0)

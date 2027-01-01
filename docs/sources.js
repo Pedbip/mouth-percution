@@ -1,5 +1,5 @@
-import { analyze, reduce, rms } from './dsp.js'
-import { analyzeBand, peaks } from './band.js?v=230'
+import { analyze, reduce, rms, arrangeLine } from './dsp.js?v=240'
+import { analyzeBand, peaks } from './band.js?v=240'
 import { counterline } from './ensemble.js'
 import { transform } from './spectrum.js'
 import { candidates, traceLead } from './lead.js'
@@ -99,10 +99,10 @@ export function vocalPath(x, sr, voice) {
   }
 }
 
-export function readSources(stems, update) {
+export function readSources(stems, update, refine) {
   const { vocals, piano, other, bass, drums, effects } = stems
   update('Lendo o canto e as vozes de apoio…')
-  const voice = analyze(vocals, rate, 'voice')
+  let voice = analyze(vocals, rate, 'voice')
   for (const f of voice.frames) if (f.v < voice.peak * 0.058) f.m = null
   voice.recovered = new Float32Array(voice.frames.length)
   voice.support = counterline(
@@ -112,6 +112,43 @@ export function readSources(stems, update) {
     voice.recovered,
   )
   vocalPath(vocals, rate, voice)
+  let detail
+  if (refine) {
+    const harmony = refine(vocals, voice, stems.width)
+    delete stems.width
+    const choir = harmony.waves.choir
+    if (choir) {
+      stems.choir = choir
+      for (let i = 0; i < vocals.length; i++) vocals[i] -= choir[i]
+      voice = analyze(vocals, rate, 'voice')
+      for (const f of voice.frames) if (f.v < voice.peak * 0.058) f.m = null
+      voice.recovered = new Float32Array(voice.frames.length)
+      vocalPath(vocals, rate, voice)
+      const backingVoice = analyze(choir, rate, 'voice')
+      for (const f of backingVoice.frames)
+        if (f.v < backingVoice.peak * 0.085) f.m = null
+      const sung = arrangeLine(backingVoice, {
+        tune: 1,
+        key: 0,
+        mode: 'voice',
+        grid: 0,
+        scale: 'chrom',
+      }).filter((e) => e.d > 0.12)
+      voice.support = harmony.events.map(({ m, t, v, d, confidence }) => ({
+        m,
+        t,
+        v,
+        d,
+        confidence,
+      }))
+      for (const e of sung)
+        if (!harmony.events.some((n) => n.t < e.t + e.d && n.t + n.d > e.t))
+          voice.support.push({ ...e, confidence: 0.6 })
+      voice.support.sort((a, b) => a.t - b.t)
+    } else voice.support = []
+    update('Identificando instrumentos pelas notas e pelos harmônicos…')
+    detail = refine(other)
+  }
   const backing = new Float32Array(other.length)
   for (let i = 0; i < other.length; i++) backing[i] = other[i] + piano[i]
   const result = analyzeBand(
@@ -148,6 +185,21 @@ export function readSources(stems, update) {
     effects,
   }))
     levels[key] = envelope(x, rate)
+  if (detail) {
+    for (const [id, wave] of Object.entries(detail.waves)) {
+      stems[id] = wave
+      for (let i = 0; i < other.length; i++) other[i] -= wave[i]
+      hints[id] = describeSource(wave)
+      levels[id] = envelope(wave, rate)
+    }
+    if (stems.choir) {
+      hints.support = describeSource(stems.choir)
+      levels.support = envelope(stems.choir, rate)
+    }
+    result.sources = detail.events
+    result.families = detail.stats
+    result.choir = !!stems.choir
+  }
   return { ...result, isolated: true, voice, hints, levels }
 }
 
@@ -206,7 +258,7 @@ export function followSource(events, energy, levels, withVoice = true) {
     const i = Math.floor(e.t * 10),
       peak = local(a, i)
     const role = { support: 'voice', chords: 'melody' }[e.part] || e.part
-    const src = levels?.[role]
+    const src = levels?.[e.source] || levels?.[e.part] || levels?.[role]
     if (src) {
       const v = Math.max(local(src.values, i), at(src.values, i + 2) * 0.68)
       if (

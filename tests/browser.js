@@ -72,6 +72,31 @@ try {
   assert.equal(await p.textContent('#lane-melody small'), '12 notas')
   assert.equal(await p.inputValue('#mode'), 'song')
   assert.equal(await p.textContent('#count'), '4 partes')
+  await click('create')
+  await p.click('[data-seconds="600"]')
+  assert.equal(await p.textContent('#genClock'), '10:00')
+  await click('generate')
+  await p.waitForSelector('#play[aria-label="Pausar"]')
+  await p.waitForFunction(() => window.audible())
+  assert.equal(await p.textContent('#total'), '10:00')
+  await click('play')
+  await p.click('[data-seconds="30"]')
+  await p.selectOption('#genStyle', 'chip')
+  await click('generate')
+  await p.waitForSelector('#play[aria-label="Pausar"]')
+  await click('play')
+  await click('vary')
+  await ready()
+  assert.equal(await p.textContent('#total'), '00:30')
+  const generated = p.waitForEvent('download', { timeout: 60000 })
+  await click('save')
+  const music = await readFile(await (await generated).path())
+  assert.equal(music.readUInt32LE(40), 30 * 44100 * 4)
+  assert.ok(music.subarray(44).some((x) => x !== 0))
+  await click('returnTrack')
+  await ready()
+  assert.equal(await p.inputValue('#mode'), 'song')
+  assert.equal(await p.textContent('#lane-melody small'), '12 notas')
   await click('play')
   await p.waitForFunction(() => window.audible())
   await click('play')
@@ -330,7 +355,12 @@ try {
   await p.selectOption('#review', 'production')
   await click('separateAll')
   await p.waitForSelector('#sourcePanel:visible', { timeout: 180000 })
-  assert.equal(await p.locator('#sourceRows .sourceRow').count(), 6)
+  for (const key of ['vocals', 'bass', 'piano', 'drums', 'effects', 'other']) {
+    assert.equal(
+      await p.locator('#sourceRows [data-source="' + key + '"]').count(),
+      1,
+    )
+  }
   for (const width of [320, 390, 1280]) {
     await p.setViewportSize({ width, height: 850 })
     assert.ok(
@@ -369,9 +399,7 @@ try {
   await click('separate')
   assert.equal(await p.locator('.sourceRow').count(), 0)
   assert.equal(await p.locator('#lane-voice').count(), 0)
-  console.log(
-    'Six source waveforms, cancellation, monitoring, export and undo OK',
-  )
+  console.log('Source waveforms, cancellation, monitoring, export and undo OK')
   await p.reload()
   await ready()
   const duet = voices(44100, 60, 64)

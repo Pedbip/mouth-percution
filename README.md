@@ -4,15 +4,25 @@
 
 Transforme canto, assobio, percussão vocal ou um MP3 em notas tocadas pelos instrumentos da coleção Composer. O navegador faz a análise, toca o retorno e exporta WAV. Não envia o áudio para um servidor. Ao trocar de arquivo ou fechar a aba, a sessão é descartada.
 
-## Separar faixas no Aprendiz 2.3
+## Criar música sem gravar
+
+Escolha um instrumento, combine vários ou use um estilo pronto. Abra **Criar música**, selecione uma duração entre **15 segundos e 10 minutos** e toque em **Gerar e ouvir**. O estilo automático leva os instrumentos em conta. Também é possível escolher Pop, Balanço, Ambiente, 8-bit ou Eletrônica.
+
+O gerador compõe frases, harmonias e ritmos a partir de uma semente aleatória. A forma varia com a duração. Em músicas longas, temas e refrões voltam entre pontes e mudanças na intensidade. A onda indica a atividade das notas. **Outra versão** varia o arranjo em torno do tema. **Gerar e ouvir** sorteia um tema novo. **Baixar WAV** salva a criação em estéreo, a 44,1 kHz, com a duração escolhida. Dez minutos ocupam cerca de 106 MB.
+
+Use **Voltar ao áudio** para recuperar o arquivo e a separação anteriores. Guarde o WAV da criação antes de voltar. O limite de importação de áudio continua em 5 minutos.
+
+## Separar faixas no Aprendiz 2.4
 
 1. Importe o áudio. A análise rápida começa sozinha. Se quiser ouvir as fontes, toque em **Separar faixas**. Na primeira vez, o navegador baixa cerca de 110 MB de modelos e bibliotecas. Você pode cancelar durante o processamento ou usar **Desfazer** depois.
-2. Em **Faixas do MP3**, ouça o canto, a bateria, o baixo, o piano, os outros instrumentos e a ambiência estimada. Toque na onda para escolher um trecho e em **Ouvir** em outra linha para trocar de fonte no mesmo ponto. O WAV de cada linha tem o mesmo início, duração e ajuste de volume global.
+2. Em **Faixas do MP3**, ouça a voz principal, os apoios detectados, a bateria, o baixo, o piano, as famílias instrumentais e a ambiência estimada. Toque na onda para escolher um trecho e em **Ouvir** em outra linha para trocar de fonte no mesmo ponto. O WAV de cada linha tem o mesmo início, duração e ajuste de volume global.
 3. Em **Produção**, escolha um ou mais aparelhos. O Aprendiz combina características das fontes com as dos timbres de cada aparelho. Em **Ver e ouvir**, compare o arquivo, as fontes usadas e o que o instrumento vai tocar. O modo **Manual** mantém as escolhas de aparelho e timbre.
 
-A voz inclui os cantores de apoio. O piano e os outros instrumentos são analisados juntos para estimar melodia e acordes. A bateria fornece o pulso e as batidas. A ambiência é uma estimativa extraída dos outros instrumentos. Quando há um pico de textura claro, o Aprendiz pode tocá-lo com um efeito na altura de uma nota próxima. O eco de frase da análise rápida é criado pelo app.
+Com **Separar faixas**, o Aprendiz procura harmonias vocais e diferenças entre os canais estéreo. Se encontrar vozes de apoio, aparece um segundo seletor. Para cada grupo, escolha o canto gravado, instrumentos, ambos ou silêncio. **Separar voz** é a versão rápida e mantém o conjunto das vozes em uma única gravação.
 
-A separação funciona melhor quando as fontes têm sons distintos. Pode haver vazamento de canto, instrumentos misturados e pouca energia na faixa de piano. Cada onda tem sua própria escala. Confira o nível e a indicação de sinal fraco antes de comparar. Os arquivos separados são mono, a 22,05 kHz. O original permanece disponível para comparação.
+O Aprendiz busca sete famílias no acompanhamento. Ele estima violão, guitarra, cordas de arco, sopros, metais, teclas e harpa ou lâminas. Quando a identificação é incerta, o som continua em **Outros instrumentos**. As notas reconhecidas têm linhas próprias no arranjo. O piano e o conjunto instrumental também orientam a análise dos acordes. A bateria fornece o pulso e as batidas. A ambiência é uma estimativa extraída dos outros instrumentos.
+
+A separação funciona melhor quando as fontes têm sons distintos. Cantores em uníssono podem ficar juntos, e partes de um instrumento podem aparecer em várias faixas. Cada onda tem sua própria escala. Confira o nível e a indicação de sinal fraco antes de comparar. Os arquivos separados são mono, a 22,05 kHz. O original permanece disponível para comparação.
 
 ## Converter um MP3 com o Aprendiz
 

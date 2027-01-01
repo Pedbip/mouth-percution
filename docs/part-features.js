@@ -25,7 +25,7 @@ export const families = [
 ]
 export const styles = ['clean', 'chip', 'echo', 'space']
 const limit = (x) => Math.max(0, Math.min(1, x))
-const lane = (e) => e.kind || e.part
+const lane = (e) => e.source || e.kind || e.part
 const pitch = (e) =>
   e.notes?.length
     ? e.notes.reduce((a, b) => a + b, 0) / e.notes.length

@@ -1,12 +1,13 @@
-import { analyze } from './dsp.js'
-import { envelope, readSources } from './sources.js'
+import { analyze } from './dsp.js?v=240'
+import { envelope, readSources } from './sources.js?v=240'
 self.onmessage = async ({ data: { x, right, sr, mode } }) => {
   try {
     if (mode === 'tracks') {
-      const { separateTracks } = await import('./stems.js')
+      const { separateTracks } = await import('./stems.js?v=240')
+      const { refine } = await import('./refine.js')
       const update = (status) => postMessage({ status })
       const stems = await separateTracks(x, right, sr, update)
-      const result = readSources(stems, update)
+      const result = readSources(stems, update, refine)
       const strength =
         result.hints.voice.level /
         Math.max(

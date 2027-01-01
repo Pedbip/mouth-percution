@@ -43,6 +43,27 @@ const overrides = {},
 let focus = null,
   configured = false,
   detailed = false
+export function snapshotMix() {
+  return structuredClone({
+    overrides,
+    balances,
+    levels,
+    muted,
+    focus,
+    configured,
+    detailed,
+  })
+}
+export function restoreMix(state) {
+  resetMix()
+  Object.assign(overrides, state.overrides)
+  Object.assign(balances, state.balances)
+  Object.assign(levels, state.levels)
+  for (const key of state.muted) muted.add(key)
+  focus = state.focus
+  configured = state.configured
+  detailed = state.detailed
+}
 export function resetMix() {
   configured = detailed = false
   for (const [key] of [...parts, ...kitParts]) {
@@ -57,7 +78,11 @@ resetMix()
 function classic(layers, events) {
   const groups = routeParts(
     layers,
-    new Set(events.filter((e) => !e.raw && !e.audioOnly).map((e) => e.part)),
+    new Set(
+      events
+        .filter((e) => !e.raw && !e.audioOnly)
+        .map((e) => e.source || e.part),
+    ),
     overrides,
   )
   if (detailed && groups.drums) {
@@ -193,15 +218,26 @@ export function mixer(
     else delete overrides[key]
   }
   for (const e of events)
-    e.track = detailed && e.part === 'drums' ? e.kind : e.part
+    e.track = detailed && e.part === 'drums' ? e.kind : e.source || e.part
   if (focus && !events.some((e) => e.track === focus && !e.off)) focus = null
   const groups = routing(layers, events)
   const rows = detailed
     ? [...parts.filter(([k]) => k !== 'drums'), ...kitParts]
     : parts
-  for (const [key, name, color] of rows) {
+  for (const [key, label, color] of rows) {
     const list = events.filter((e) => e.track === key)
-    if (['voice', 'support', 'effects'].includes(key) && !list.length) continue
+    if (
+      !list.length &&
+      !['melody', 'chords', 'drums', 'bass', 'kick', 'snare', 'hat'].includes(
+        key,
+      )
+    )
+      continue
+    const name = list[0]?.choir
+      ? 'Vozes de apoio'
+      : list[0]?.principal
+        ? 'Voz principal'
+        : label
     if (
       key === 'melody' &&
       !list.length &&
@@ -211,9 +247,13 @@ export function mixer(
     const raw = list[0]?.raw || list[0]?.audioOnly
     const off = list[0]?.off
     const voices = off
-      ? 'Sem voz'
+      ? list[0]?.choir
+        ? 'Sem apoio'
+        : 'Sem voz'
       : raw
-        ? 'Voz isolada'
+        ? list[0]?.choir
+          ? 'Apoio isolado'
+          : 'Voz isolada'
         : groups[key]?.map((l) => l.name).join(' + ') || '—'
     const row = document.createElement('section')
     row.className = 'lane'

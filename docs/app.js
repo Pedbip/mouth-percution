@@ -7,7 +7,15 @@ import { revise } from './review.js'
 import { sourceRows } from './source-panel.js'
 import { followSource, textureEvents } from './sources.js'
 import { composeSong, inferSong } from './song.js'
-import { presets, buildPresets, mixer, resetMix, routing } from './panel.js'
+import {
+  presets,
+  buildPresets,
+  mixer,
+  resetMix,
+  routing,
+  snapshotMix,
+  restoreMix,
+} from './panel.js'
 import { intensity } from './routes.js'
 import {
   arrange,
@@ -21,7 +29,16 @@ import {
   Tracker,
   estimateKey,
 } from './dsp.js'
-import { loadSample, rack, render, sequence, trigger, wav } from './audio.js'
+import {
+  loadSample,
+  rack,
+  render,
+  renderIdea,
+  sequence,
+  trigger,
+  wav,
+} from './audio.js'
+import { idea, composeIdea, styles as moods } from './generator.js'
 import { icon, art } from './art.js'
 const $ = (id) => document.getElementById(id)
 const setIcon = (id, name) => ($(id).innerHTML = icon(name, 21))
@@ -130,11 +147,85 @@ function pickFamilies(ids) {
 
 let songDuration = 0,
   variation = 0
+let creation = null
+function lengthChanged() {
+  const seconds = +$('genSeconds').value
+  $('genClock').textContent = fmt(seconds)
+  $('genSeconds').setAttribute('aria-valuetext', fmt(seconds))
+  $('genSeconds').style.setProperty('--pc', ((seconds - 15) / 585) * 100 + '%')
+  for (const button of $('durations').children)
+    button.setAttribute(
+      'aria-pressed',
+      String(+button.dataset.seconds === seconds),
+    )
+}
+function generatorPanel(open) {
+  $('generator').hidden = !open
+  $('create').setAttribute('aria-expanded', String(open))
+  $('returnTrack').textContent = creation ? 'Voltar ao áudio' : 'Fechar'
+  if (!open && creation) {
+    pause()
+    const old = creation.previous
+    creation = null
+    split = old.split
+    position = old.position
+    variation = old.variation
+    for (const [k, v] of Object.entries(old.settings)) $(k).value = v
+    $('track').textContent = title
+    $('genInfo').textContent =
+      'Escolha os instrumentos ou um estilo pronto abaixo. Gerar e ouvir cria uma música nova.'
+    restoreMix(old.mix)
+    arrangeNow()
+    overview()
+  }
+}
+function generate() {
+  if (busy || live || !data) return
+  pause()
+  const previous = creation?.previous || {
+    split,
+    position,
+    variation,
+    mix: snapshotMix(),
+    settings: Object.fromEntries(
+      ['mode', 'key', 'scale', 'bpm', 'fx'].map((k) => [k, $(k).value]),
+    ),
+  }
+  const seed = crypto.getRandomValues(new Uint32Array(1))[0]
+  const style = $('genStyle').value
+  const plan = idea(
+    seed,
+    +$('genSeconds').value,
+    style,
+    [...chosen],
+    style === 'auto' && preset !== null
+      ? presets[preset][3]
+      : previous.settings.fx,
+  )
+  creation = { previous, plan, sections: [] }
+  split = null
+  variation = 0
+  position = 0
+  $('mode').value = 'create'
+  $('track').textContent = 'Criação · ' + seed.toString(36).toUpperCase()
+  $('fx').value =
+    { chip: 'chip', dance: 'echo', space: 'space' }[plan.mood] || 'clean'
+  songDefaults()
+  generatorPanel(true)
+  compare(false)
+  resetMix()
+  arrangeNow()
+  play()
+}
 const isSong = () => opts().mode === 'song'
-const composing = () => isSong() || !!split?.remake
+const composing = () => !!creation || isSong() || !!split?.remake
 const duration = () =>
   !pressed('original') && songDuration ? songDuration : file?.duration || 0
 function songDefaults() {
+  if (creation) {
+    for (const k of ['key', 'scale', 'bpm']) $(k).value = creation.plan[k]
+    return
+  }
   const guessed = inferSong(split?.remake ? data.voice : data)
   $('bpm').value = split?.remake && data.bpm ? data.bpm : guessed.bpm
   $('scale').value = guessed.scale
@@ -204,7 +295,7 @@ function updateMixer() {
         key,
         ctx,
         output,
-        file,
+        file: creation ? null : file,
         events,
         position,
         duration: songDuration || file.duration,
@@ -228,7 +319,10 @@ function updateMixer() {
     ' ' +
     (opts().mode === 'beat' ? 'batida' : 'nota') +
     (events.length === 1 ? '' : 's')
-  if ((data.bass || isSong()) && (events.length > 1 || data.voice)) {
+  if (
+    (data.bass || isSong() || creation) &&
+    (events.length > 1 || data.voice)
+  ) {
     const n = new Set(events.map((e) => e.track || e.part)).size
     $('count').textContent = n + (n === 1 ? ' parte' : ' partes')
   }
@@ -264,6 +358,18 @@ function voiceControls() {
       ? 'Desfazer'
       : 'Separar voz'
   $('voiceMode').hidden = !split
+  $('choirMode').hidden = !split?.stems?.choir || !!split?.remake
+  const labels = $('choirMode').hidden
+    ? ['Voz isolada', 'Instrumentos', 'Voz + instrumentos', 'Sem voz']
+    : [
+        'Principal isolada',
+        'Principal em instrumentos',
+        'Principal + instrumentos',
+        'Sem voz principal',
+      ]
+  for (const option of $('voiceMode').options)
+    option.textContent = labels[option.index]
+  $('choirMode').disabled = busy
   $('voiceMode').disabled = busy
   $('remake').disabled = busy
   $('remake').hidden =
@@ -277,7 +383,7 @@ function voiceControls() {
   $('voiceInfo').textContent = split?.remake
     ? 'Novo acompanhamento criado a partir do canto.'
     : !split
-      ? 'Só voz (51 MB) ou seis faixas (110 MB). Download inicial dos modelos. O áudio fica no aparelho.'
+      ? 'Só voz (51 MB) ou faixas com identificação de instrumentos e vozes de apoio (110 MB). O áudio fica no aparelho.'
       : split.weak
         ? 'Voz pouco definida. Pode haver instrumentos nesta faixa.'
         : !notes
@@ -338,7 +444,7 @@ function separateVoice(detailed = false) {
     $('voiceInfo').textContent = text
   }
   status('Carregando separador…')
-  const task = (worker = new Worker('./worker.js?v=230', { type: 'module' }))
+  const task = (worker = new Worker('./worker.js?v=240', { type: 'module' }))
   const finish = (msg) => {
     if (worker !== task) return
     task.terminate()
@@ -354,6 +460,21 @@ function separateVoice(detailed = false) {
       msg.result.energy = data.energy
       msg.result.bpm ??= data.bpm
       data = msg.result
+      $('choirMode').value = 'notes'
+      if (msg.stems) {
+        const n = Object.keys(data.families || {}).length
+        $('sourceSummary').textContent =
+          (msg.stems.choir
+            ? 'Voz principal e apoio estimados. '
+            : 'Sem apoio vocal distinto. ') +
+          (n
+            ? n +
+              (n === 1
+                ? ' família instrumental estimada.'
+                : ' famílias instrumentais estimadas.')
+            : 'Sem timbre adicional claro.') +
+          ' Vozes em uníssono podem permanecer juntas.'
+      }
       sourceRows($('sourceRows'), split.stems, msg.rate, (id, fraction) => {
         if (fraction != null) {
           position = fraction * file.duration
@@ -397,7 +518,23 @@ function separateVoice(detailed = false) {
 function guidance() {
   const mode = opts().mode
   let hint = ''
-  if (composing()) {
+  if (creation) {
+    const { mood, seconds } = creation.plan
+    const o = opts()
+    hint =
+      moods[mood][0] +
+      ' · ' +
+      names[o.key] +
+      (o.scale === 'minor' ? ' menor' : ' maior') +
+      ' · ' +
+      o.bpm +
+      ' BPM · Versão ' +
+      (variation + 1)
+    $('genInfo').textContent =
+      'Música atual · ' +
+      fmt(seconds) +
+      ' · Outra versão mantém o tema. Gerar e ouvir cria uma música nova.'
+  } else if (composing()) {
     if (live)
       hint =
         'Cante a melodia com pequenas pausas. Ao terminar, toque em Gerar música.'
@@ -539,6 +676,18 @@ async function bandLayers() {
       gain: clamp(0.16 / Math.max(0.001, data.voice.peak), 0.2, 5) * voice.gain,
     }
   }
+  const support = events.find((e) => e.choir)
+  if (
+    support?.gain &&
+    split?.stems?.choir &&
+    ['raw', 'both'].includes($('choirMode').value)
+  ) {
+    if (!split.choir) {
+      split.choir = ctx.createBuffer(1, split.stems.choir.length, 22050)
+      split.choir.copyToChannel(split.stems.choir, 0)
+    }
+    groups.choir = { file: split.choir, gain: 0.85 * support.gain }
+  }
   return groups
 }
 async function monitorLayers() {
@@ -565,6 +714,10 @@ async function layers(score) {
   )
 }
 function drawSelection() {
+  $('genSelection').textContent = instruments
+    .filter((l) => chosen.has(l.id))
+    .map((l) => l.name)
+    .join(' · ')
   $('kalSettings').hidden = !chosen.has('kal') || pressed('auto')
   for (const { id } of instruments) {
     const on = chosen.has(id)
@@ -704,12 +857,21 @@ function enable() {
     'restart',
   ])
     $(id).disabled = locked
+  for (const button of document.querySelectorAll(
+    '#generator button,#generator select,#generator input,#create',
+  ))
+    button.disabled = locked
+  $('original').disabled = locked || !!creation
+  $('original').parentElement.hidden = !!creation
+  $('detect').disabled = locked || !!creation
+  for (const option of $('scale').options)
+    if (['pent', 'chrom'].includes(option.value)) option.disabled = !!creation
   $('songTools').hidden = !composing() || !events.length || capturing
   $('withVoice').parentElement.hidden = !isSong()
   $('vary').disabled = locked
   $('withVoice').disabled = locked
   $('harmony').disabled =
-    isSong() || opts().mode === 'mix' || opts().mode === 'dynamic'
+    !!creation || isSong() || opts().mode === 'mix' || opts().mode === 'dynamic'
   for (const el of document.querySelectorAll(
     '#presets button,#auto,#manual,#cards button,#cards select,#kalSettings select,#solo,#all,#single,#combine,#pickInstruments,#pickStyles',
   ))
@@ -751,17 +913,28 @@ function overview() {
   const spanSamples = Math.floor(duration() * file.sampleRate)
   bars = []
   let max = 0.0001
-  for (let i = 0; i < n; i++) {
-    let a = 0
-    for (
-      let j = Math.floor((i * spanSamples) / n);
-      j < Math.min(x.length, ((i + 1) * spanSamples) / n);
-      j += Math.max(1, Math.floor(x.length / n / 350))
-    )
-      a = Math.max(a, Math.abs(x[j]))
-    bars.push(a)
-    max = Math.max(max, a)
-  }
+  if (creation) {
+    bars = Array(n).fill(0)
+    for (const e of events) {
+      const start = Math.floor((e.t * n) / duration()),
+        end = Math.ceil(((e.t + e.d) * n) / duration())
+      for (let i = start; i < Math.min(n, end); i++) {
+        bars[i] += e.v ** 2 * (e.kind ? 1.2 : i === start ? 1 : 0.45)
+        max = Math.max(max, bars[i])
+      }
+    }
+  } else
+    for (let i = 0; i < n; i++) {
+      let a = 0
+      for (
+        let j = Math.floor((i * spanSamples) / n);
+        j < Math.min(x.length, ((i + 1) * spanSamples) / n);
+        j += Math.max(1, Math.floor(x.length / n / 350))
+      )
+        a = Math.max(a, Math.abs(x[j]))
+      bars.push(a)
+      max = Math.max(max, a)
+    }
   bars = bars.map((a) => (a / max) ** 0.76)
   const steps = wave.clientWidth < 480 ? 4 : 8
   $('ruler').replaceChildren()
@@ -775,6 +948,10 @@ function overview() {
 }
 function paint() {
   if (!file) return
+  if (creation)
+    $('track').textContent =
+      'Criação · ' +
+      (creation.sections.findLast((s) => s.t <= position)?.section || 'Tema')
   const w = wave.clientWidth,
     h = wave.clientHeight,
     d = window.devicePixelRatio || 1
@@ -886,12 +1063,11 @@ function arrangeNow() {
   if (!data || live || worker) return
   const extended = songDuration
   if (composing()) {
-    const song = composeSong(
-      split?.remake ? data.voice : data,
-      opts(),
-      variation,
-    )
+    const song = creation
+      ? composeIdea(creation.plan, opts(), variation)
+      : composeSong(split?.remake ? data.voice : data, opts(), variation)
     events = song.events
+    if (creation) creation.sections = song.sections
     if (split?.remake) {
       if (!events.length) {
         restoreSettings()
@@ -913,6 +1089,13 @@ function arrangeNow() {
   }
   if (split) {
     const mode = $('voiceMode').value
+    if (split.stems?.choir && !split.remake) {
+      const found = events.some((e) => e.part === 'support' && !e.audioOnly)
+      for (const option of $('choirMode').options)
+        option.disabled = !found && ['both', 'notes'].includes(option.value)
+      if (!found && $('choirMode').selectedOptions[0].disabled)
+        $('choirMode').value = 'raw'
+    }
     if (
       !events.some((e) => e.part === 'voice' && !e.audioOnly) &&
       ['notes', 'both'].includes(mode)
@@ -920,8 +1103,13 @@ function arrangeNow() {
       $('voiceMode').value = 'raw'
     for (const e of events)
       if (e.part === 'voice') {
+        e.principal = !!split.stems
         e.off = mode === 'off'
         e.raw = e.off || $('voiceMode').value === 'raw'
+      } else if (e.part === 'support' && split.stems?.choir && !split.remake) {
+        e.choir = true
+        e.off = $('choirMode').value === 'off'
+        e.raw = e.off || $('choirMode').value === 'raw'
       }
   }
   if (opts().mode === 'mix' && !split?.remake) {
@@ -951,7 +1139,11 @@ function arrangeNow() {
     $('audit').textContent =
       $('review').value === 'off'
         ? 'Transcrição sem revisão.'
-        : (hasSupport ? '2ª melodia estimada. ' : '') +
+        : (hasSupport
+            ? data.choir
+              ? 'Vozes de apoio estimadas. '
+              : '2ª melodia estimada. '
+            : '') +
           detail +
           harmony +
           ' ' +
@@ -1004,7 +1196,7 @@ function analyze(autoplay = false) {
   if (file.numberOfChannels > 1)
     for (let j = 0; j < x.length; j++) x[j] /= file.numberOfChannels
   worker?.terminate()
-  worker = new Worker('./worker.js?v=230', { type: 'module' })
+  worker = new Worker('./worker.js?v=240', { type: 'module' })
   const end = () => {
     worker.terminate()
     worker = null
@@ -1062,6 +1254,7 @@ async function importFile(f) {
     const decoded = await ctx.decodeAudioData(await f.arrayBuffer())
     if (decoded.duration > 300)
       throw Error('Escolha um trecho de até 5 minutos.')
+    if (creation) generatorPanel(false)
     file = decoded
     title = f.name
     $('mode').value = 'mix'
@@ -1091,20 +1284,37 @@ async function save() {
   $('status').textContent = 'Gerando WAV…'
   try {
     await init()
-    const b = orig
-      ? file
-      : await render(
+    const b = creation
+      ? await renderIdea(
           events,
           await bandLayers(),
           opts().fx,
           duration(),
-          (percent) => {
-            $('status').textContent = 'Gerando WAV… ' + percent + '%'
+          (p) => {
+            $('status').textContent = 'Gerando WAV · ' + p + '%'
           },
         )
+      : orig
+        ? file
+        : await render(
+            events,
+            await bandLayers(),
+            opts().fx,
+            duration(),
+            (percent) => {
+              $('status').textContent = 'Gerando WAV… ' + percent + '%'
+            },
+          )
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(wav(b, !orig))
-    a.download = 'mouth-percution-' + (orig ? 'original' : 'arranjo') + '.wav'
+    a.href = URL.createObjectURL(creation ? b : wav(b, !orig))
+    a.download =
+      'mouth-percution-' +
+      (creation
+        ? 'criacao-' + creation.plan.seed.toString(36)
+        : orig
+          ? 'original'
+          : 'arranjo') +
+      '.wav'
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 60000)
   } catch (e) {
@@ -1218,6 +1428,7 @@ function listen(mic, x) {
 }
 async function start(kind) {
   if (busy || live) return
+  if (creation) generatorPanel(false)
   pause()
   busy = true
   enable()
@@ -1326,6 +1537,16 @@ function slider(el) {
   if (out) out.textContent = el.value + '%'
 }
 function bind() {
+  $('create').onclick = () => generatorPanel($('generator').hidden)
+  $('returnTrack').onclick = () => generatorPanel(false)
+  $('generate').onclick = generate
+  $('genSeconds').oninput = lengthChanged
+  for (const button of $('durations').children)
+    button.onclick = () => {
+      $('genSeconds').value = button.dataset.seconds
+      lengthChanged()
+    }
+  lengthChanged()
   for (const el of document.querySelectorAll('[data-icon]'))
     el.innerHTML = icon(el.dataset.icon)
   names.forEach((name, i) => $('key').add(new Option(name, i)))
@@ -1344,12 +1565,12 @@ function bind() {
   $('remake').onclick = remakeBand
   $('separate').onclick = () => separateVoice()
   $('separateAll').onclick = () => separateVoice(true)
-  $('voiceMode').onchange = () => {
+  $('choirMode').onchange = $('voiceMode').onchange = () => {
     if (pressed('original')) compare(false)
     arrangeNow()
   }
   $('vary').onclick = () => {
-    variation = (variation + 1) % 3
+    variation = creation ? variation + 1 : (variation + 1) % 3
     pause()
     compare(false)
     arrangeNow()
@@ -1411,6 +1632,12 @@ function bind() {
       arrangeNow()
     }
   $('mode').onchange = () => {
+    if (creation) {
+      const next = $('mode').value
+      generatorPanel(false)
+      if (next === $('mode').value) return
+      $('mode').value = next
+    }
     if (!isSong() && songDuration) {
       $('grid').value = 25
       slider($('grid'))

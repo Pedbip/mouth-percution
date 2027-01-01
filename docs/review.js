@@ -5,7 +5,7 @@ import { neighborhood } from './phrase.js'
 const clip = (x) => Math.min(1, Math.max(0, x))
 const end = (e) => e.t + e.d
 const gap = (a, b) => Math.abs(a.m - b.m)
-const part = (e) => e.kind || e.part
+const part = (e) => e.source || e.kind || e.part
 
 // The network judges individual events. A second pass compares three ways
 // to play each phrase, penalizing both clutter and loss of the source line.

@@ -1,14 +1,27 @@
 import { wav } from './audio.js'
+import { families } from './families.js'
 
 const sources = [
-  ['vocals', 'Voz', 'Canto e vozes de apoio', '#ff92cb'],
+  ['vocals', 'Voz principal', 'A linha de canto em primeiro plano', '#ff92cb'],
+  [
+    'choir',
+    'Vozes de apoio',
+    'Harmonias e vozes laterais estimadas',
+    '#dfacff',
+  ],
   ['drums', 'Bateria', 'Pancadas, palmas e pratos', '#ffaf74'],
   ['bass', 'Baixo', 'Notas graves que dão peso', '#b9a1ff'],
   ['piano', 'Piano', 'Teclas e acordes de piano', '#72dfcd'],
+  ...Object.entries(families).map(([id, [name, tip, color]]) => [
+    id,
+    name + ' · estimativa',
+    tip,
+    color,
+  ]),
   [
     'other',
     'Outros instrumentos',
-    'Cordas, guitarras e outros timbres',
+    'Sons que ficaram sem identificação segura',
     '#d6df78',
   ],
   [
@@ -25,6 +38,7 @@ export function sourceRows(root, stems, rate, play) {
   let ceiling = 0.98
   for (const [id, name, tip, color] of sources) {
     const x = stems[id]
+    if (!x) continue
     const row = document.createElement('div')
     row.className = 'sourceRow'
     row.dataset.source = id

@@ -145,6 +145,9 @@ function synthesize(read, count, length, scores) {
     [...names, 'effects'].map((key) => [key, new Float32Array(length)]),
   )
   const waves = Object.values(result)
+  // Coarse spatial evidence for backing vocals. Store only one byte per
+  // time/frequency cell, and release it before returning audio to the UI.
+  const width = new Uint8Array(count * bins)
   const weights = Array.from({ length: 6 }, () => new Float32Array(bins))
   const exp = Float32Array.from({ length: 256 }, (_, d) => Math.exp(-d / 8))
   const amp = new Float32Array(bins),
@@ -158,6 +161,10 @@ function synthesize(read, count, length, scores) {
       for (let j = 0; j < 5; j++)
         sum += weights[j][k] = exp[scores[j][frame * bins + k]]
       for (let j = 0; j < 5; j++) weights[j][k] /= sum
+      if (frame > 0)
+        width[(frame - 1) * bins + k] = Math.round(
+          255 * limit(side[k]) * weights[0][k],
+        )
       amp[k] = weights[4][k] * Math.sqrt(midR[k] ** 2 + midI[k] ** 2)
     }
     // Diffuse, wide or decaying energy only from "other". Keep stable
@@ -205,7 +212,7 @@ function synthesize(read, count, length, scores) {
       }
     }
   }
-  return result
+  return { ...result, width }
 }
 
 export async function separateTracks(left, right, sr, update) {

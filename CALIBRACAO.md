@@ -1,5 +1,29 @@
 # Como o Aprendiz acompanha a melodia e escolhe o acompanhamento
 
+## Vozes, famílias instrumentais e composição na versão 2.4
+
+**Separar faixas** refina duas saídas do Spleeter. Na voz, procura uma segunda linha de altura estável com parciais independentes da melodia cantada. Também considera a distribuição de energia estéreo em cada região do espectro. Aplica máscaras suaves em janelas de 2.048 amostras a 22,05 kHz com passo de 512 amostras. Só cria a faixa de apoio com energia suficiente. A soma dos apoios é subtraída da voz para produzir a principal. Um coro inteiro compartilha uma faixa. Uníssonos, oitavas, reverberação e vozes com a mesma posição estéreo podem confundir essa etapa.
+
+Nos outros instrumentos, o detector segue até quatro alturas simultâneas. Uma rede de 36 entradas, duas camadas de 64 e 36 unidades e sete saídas estima a família de cada linha. Mede harmônicos, ataque, sustentação, variação de altura e ruído. A decisão exige probabilidade mínima de 0,55, diferença de pelo menos 0,14 para a segunda opção e presença consistente na gravação. A síntese subtrai da faixa original somente o áudio atribuído às famílias. O restante forma **Outros instrumentos**. O arranjador extrai uma linha por família e compara timbres, duração, ataque e brilho com os aparelhos selecionados. A leitura dos acordes conserva a informação polifônica.
+
+### Treino e avaliação de timbres
+
+Usamos notas isoladas de [tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments/tree/622c2f1c32c8cfce4158ddc3eb26e518ddef37e5), de Nick Brosowsky, sob [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). As sete classes são violão, guitarra elétrica, cordas de arco, sopros, metais, teclas e harpa ou lâminas. Baixo elétrico já tem separação própria. Das 381 notas elegíveis, 269 entraram no treino, 63 na validação e 49 no teste. A divisão por arquivo precede a criação dos exemplos com variações de registro, ruído, recorte e sobreposição de notas.
+
+O treino usou 17.106 exemplos. A rede acertou 70,6% dos 1.023 exemplos de validação e 67,8% dos 1.015 exemplos de teste com uma trajetória associada à nota-alvo. Ao aplicar apenas os dois critérios locais de confiança, aceitou 798 exemplos e acertou 588 deles (73,7%). Esses resultados avaliam a classificação em recortes derivados de notas da mesma biblioteca. Não medem a qualidade da separação em músicas completas, a detecção de notas ausentes nem a precisão das vozes. Consulte a [matriz de confusão](tools/timbre-metrics.json) na ordem das classes acima.
+
+Para reproduzir o treino, coloque a pasta `samples` da revisão indicada em `.tmp/source24/samples`. Com Python, NumPy, SciPy, SoundFile e Node instalados, execute na raiz do projeto
+
+```sh
+python tools/prepare_timbres.py
+node tools/timbre_examples.js
+python tools/train_timbres.py
+```
+
+### Geração instrumental
+
+O gerador usa regras musicais e uma semente para definir motivos, progressões, inversões, respostas, dinâmica e acompanhamento. O Aprendiz distribui o resultado pelos instrumentos selecionados. Os testes cobrem as cinco opções de estilo, duração, variações, os 11 instrumentos e o retorno à gravação. A exportação renderiza blocos de 24 segundos com até 8 segundos de contexto anterior para preservar notas e efeitos nas emendas. Um WAV de 10 minutos a 44,1 kHz contém 26.460.000 amostras por canal.
+
 ## Separação e revisão de frases na versão 2.3
 
 **Separar faixas** executa as cinco redes do [Spleeter 5stems v1.4.0](https://github.com/deezer/spleeter/releases/tag/v1.4.0) da Deezer no navegador. O checkpoint pré-treinado foi convertido para ONNX com pesos FP16. Cada rede roda em um worker temporário. Os blocos de 192 quadros têm contexto de 32 quadros de cada lado. Em dispositivos que informam até 4 GB, os blocos usam 128 quadros. O limite de duração do app continua em cinco minutos.

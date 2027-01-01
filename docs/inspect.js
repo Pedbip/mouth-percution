@@ -4,10 +4,17 @@ import models from './kalimba-maps.js'
 import { render } from './audio.js'
 import { label } from './dsp.js'
 import { parts, kitParts } from './routes.js'
+import { families, familyIds } from './families.js'
 
 const $ = (id) => document.getElementById(id)
 const roles = [...parts, ...kitParts]
 export const sounds = {
+  ...Object.fromEntries(
+    Object.entries(families).map(([id, [name, tip]]) => [
+      id,
+      [name, tip + ' A identificação é aproximada.'],
+    ]),
+  ),
   effects: [
     'Eco de frase',
     'O Aprendiz repete discretamente a última nota em uma pausa. É uma resposta criada para o arranjo.',
@@ -81,7 +88,7 @@ function playedSounds(layer, notes) {
   return [...used].join(' + ') || 'Sem novas entradas'
 }
 const endTime = (e) => e.t + e.d
-const matches = (e, key) => e.part === key || e.kind === key
+const matches = (e, key) => (e.source || e.part) === key || e.kind === key
 const color = ['#ffa580', '#bba2ff', '#75d7c5', '#ef90c4', '#ffd273']
 const clip = (x, hi) => Math.min(hi, Math.max(0, x))
 function waveform(canvas, buffer, offset, seconds, ink) {
@@ -140,9 +147,21 @@ export async function inspect({
   const byRole = (id) => events.filter((e) => matches(e, id) && !e.off)
   const choices = $('detailPart')
   choices.replaceChildren()
-  for (const [id, name] of roles)
-    if (byRole(id).length)
-      choices.add(new Option(name + ' · ' + sounds[id][0], id))
+  for (const [id, name] of roles) {
+    const first = byRole(id)[0]
+    if (!first) continue
+    const label = first.choir
+      ? 'Vozes de apoio'
+      : first.principal
+        ? 'Voz principal'
+        : name
+    choices.add(
+      new Option(
+        label === sounds[id][0] ? label : label + ' · ' + sounds[id][0],
+        id,
+      ),
+    )
+  }
   choices.value = current
   const stamp = () => {
     const t = start + cursor
@@ -311,7 +330,8 @@ export async function inspect({
       $('axis').append(node)
     }
     rows.replaceChildren()
-    draw('Original', 'Todos os sons do arquivo', file, start, '#bfc4d1', list)
+    if (file)
+      draw('Original', 'Todos os sons do arquivo', file, start, '#bfc4d1', list)
     stamp()
     $('loadingPart').textContent = 'Preparando instrumentos…'
     try {
@@ -347,15 +367,21 @@ export async function inspect({
         }
       }
       if (stems) {
-        const ids = {
-          voice: ['vocals'],
-          support: ['vocals'],
-          bass: ['bass'],
-          effects: ['effects'],
-          melody: ['other', 'piano'],
-          chords: ['other', 'piano'],
-        }[current] || ['drums']
+        const ids = families[current]
+          ? [current]
+          : {
+              voice: ['vocals'],
+              support: [stems.choir ? 'choir' : 'vocals'],
+              bass: ['bass'],
+              effects: ['effects'],
+              melody: ['other', 'piano'],
+              chords: ['other', 'piano', ...familyIds.filter((k) => stems[k])],
+            }[current] || ['drums']
         const labels = {
+          ...Object.fromEntries(
+            Object.entries(families).map(([id, [name]]) => [id, name]),
+          ),
+          choir: 'Vozes de apoio',
           vocals: 'Voz extraída',
           piano: 'Piano',
           other: 'Outros instrumentos',
@@ -418,7 +444,7 @@ export async function inspect({
             ),
             buffer,
             start - from,
-            color[(tracks.length - 1) % color.length],
+            color[Math.max(0, tracks.length - 1) % color.length],
             layer.id === 'kal' && layer.model
               ? here.map((e) =>
                   e.kind

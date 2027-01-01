@@ -302,10 +302,55 @@ export function arrange(data, o) {
   const performance =
     production && (!data.voice || data.isolated) && data.performance
   const line = arrangeLine(performance || data, clean)
-  const lead = (performance ? phrasing(line, performance) : line).map((e) => ({
+  let lead = (performance ? phrasing(line, performance) : line).map((e) => ({
     ...e,
     part: 'melody',
   }))
+  if (data.sources?.length) {
+    // Select a clear moving line per family. Keep polyphonic evidence for
+    // chord estimation, and do not double the same note on the generic lane.
+    const families = new Map()
+    for (const n of data.sources) {
+      if (n.d < 0.1 || n.v < 0.29) continue
+      const e = {
+        ...n,
+        part: 'melody',
+        m: n.m + (snap(n.m, clean) - n.m) * clean.tune,
+      }
+      if (!families.has(n.source)) families.set(n.source, [])
+      const events = families.get(n.source),
+        last = events.at(-1)
+      if (last && last.t + last.d > e.t) {
+        if (last.v * Math.sqrt(last.d) > e.v * Math.sqrt(e.d)) continue
+        if (e.t - last.t < 0.115) events.pop()
+        else last.d = e.t - last.t
+      }
+      events.push(e)
+    }
+    const identified = [...families.values()].flat().sort((a, b) => a.t - b.t)
+    let first = 0
+    lead = lead.filter((e) => {
+      while (
+        first < identified.length &&
+        identified[first].t + identified[first].d < e.t
+      )
+        first++
+      for (
+        let j = first;
+        j < identified.length && identified[j].t < e.t + e.d;
+        j++
+      ) {
+        const n = identified[j]
+        if (Math.abs(n.m - e.m) < 1.1 && n.t + n.d > e.t) return false
+      }
+      return true
+    })
+    for (const e of identified) {
+      e.v *= 0.72
+      lead.push(e)
+    }
+    lead.sort((a, b) => a.t - b.t)
+  }
   let low = arrangeLine(
     { ...data, frames: data.bass, peak: data.bassPeak },
     clean,
@@ -367,22 +412,33 @@ export function arrange(data, o) {
   }
   const foreground =
     voice.length && !voice[0].audioOnly && o.voiceMode !== 'off' ? voice : lead
-  const second = performance?.support || (vocalNotes && data.voice?.support)
+  const second = data.choir
+    ? data.voice.support
+    : performance?.support || (vocalNotes && data.voice?.support)
   const support = second
     ? supportingNotes(
         second,
-        foreground,
+        data.choir ? voice : foreground,
         low,
         (m) => m + (snap(m, o) - m) * o.tune,
       )
     : []
+  if (data.choir && !support.length)
+    support.push({
+      part: 'support',
+      audioOnly: true,
+      t: 0,
+      d: data.duration,
+      v: 1,
+    })
   const all = [...voice, ...lead, ...support, ...low, ...drums, ...chords].sort(
     (a, b) => a.t - b.t,
   )
   if (reviewed) {
-    const occupied = support.length
-      ? [...foreground, ...support].sort((a, b) => a.t - b.t)
-      : foreground
+    const occupied =
+      support.length && !support[0].audioOnly
+        ? [...foreground, ...support].sort((a, b) => a.t - b.t)
+        : foreground
     balanceChords(chords, occupied, low)
   } else voiceChords(chords, foreground)
   return synchronize(all, o)
