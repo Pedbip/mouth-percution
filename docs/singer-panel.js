@@ -5,7 +5,7 @@ import {
   validateLyrics,
   singingScore,
   baseLanguage,
-} from './lyrics.js?v=291'
+} from './lyrics.js?v=2100'
 const $ = (id) => document.getElementById(id)
 const seed = () => crypto.getRandomValues(new Uint32Array(1))[0]
 export function singerPanel({ pause, play, create, track, notice }) {
@@ -63,7 +63,9 @@ export function singerPanel({ pause, play, create, track, notice }) {
       'ja',
       'cmn',
     ].includes(baseLanguage(lang.value))
-      ? 'Voz neural · processamento local'
+      ? $('quickVocal').checked
+        ? 'Prévia · processamento local'
+        : 'Canto neural · processamento local'
       : 'Pronúncia experimental · a voz pode ter sotaque'
     const count = editor.value.split('\n').filter((t) => t.trim()).length
     const { seconds, bpm } = track()
@@ -227,6 +229,15 @@ export function singerPanel({ pause, play, create, track, notice }) {
     else play()
   }
   $('lyricStop').onclick = cancel
+  $('quickVocal').onchange = () => {
+    invalidate()
+    refresh()
+    report(
+      $('quickVocal').checked
+        ? 'Prévia selecionada. Confira o ritmo antes da versão final.'
+        : 'Canto neural selecionado. Gere a voz para ouvir a versão final.',
+    )
+  }
   $('vocalFx').onchange = $('vocalLevel').onchange = () => {
     $('vocalVolume').textContent = $('vocalLevel').value + '%'
     if (track().playing) play(true)
@@ -305,6 +316,7 @@ export function singerPanel({ pause, play, create, track, notice }) {
   function reset() {
     off()
     $('onlyVocal').checked = false
+    $('quickVocal').checked = false
   }
   function prepare(ctx, events, bpm, seconds, form) {
     if (!active() || !track().generated) return
@@ -320,6 +332,7 @@ export function singerPanel({ pause, play, create, track, notice }) {
       lang: lang.value,
       gender: voice.value,
       automatic: !custom,
+      preview: $('quickVocal').checked,
     }
     const id = JSON.stringify(params)
     function mix(clips) {
@@ -335,7 +348,7 @@ export function singerPanel({ pause, play, create, track, notice }) {
     cancel()
     cache = null
     const ticket = ++serial
-    const engine = new Worker('./singer-worker.js?v=291', { type: 'module' })
+    const engine = new Worker('./singer-worker.js?v=2100', { type: 'module' })
     const clips = []
     $('lyricStop').hidden = false
     $('lyricApply').hidden = true
@@ -356,7 +369,7 @@ export function singerPanel({ pause, play, create, track, notice }) {
         } else {
           cache = { id, clips }
           report(
-            'Voz pronta · ' +
+            (params.preview ? 'Prévia pronta · ' : 'Voz pronta · ') +
               clips.length +
               ' versos. Use a reprodução ou baixe o WAV.',
           )

@@ -1,3 +1,4 @@
+import { durationChances } from './verse-model.js?v=2100'
 import profile from './vocal-profile.js?v=291'
 
 const clamp = (a, b, c) => Math.max(b, Math.min(c, a))
@@ -17,6 +18,10 @@ function rhythm(pulses, syllables, beat) {
     const syll = syllables[j],
       final = j === n - 1
     const next = new Map()
+    // The accent depends on the proposed start, not the end of a note.
+    const predicted = syll.shape
+      ? [0, 0.5, 1].map((a) => durationChances(syllables, j, a))
+      : null
     for (const [a, { cost, at }] of states) {
       const p = pulses[a],
         accent = p.weight
@@ -29,6 +34,10 @@ function rhythm(pulses, syllables, beat) {
             : syll.word
               ? 'word'
               : 'inside'
+      const distribution = predicted?.[accent >= 1 ? 2 : accent > 0 ? 1 : 0]
+      const chance = profile.timing[tag].map((prior, k) =>
+        Math.log(distribution ? 0.77 * distribution[k] + 0.23 * prior : prior),
+      )
       const limit = Math.min(
         end - (n - 1 - j),
         a + Math.ceil((typical * 3.5) / step),
@@ -38,14 +47,22 @@ function rhythm(pulses, syllables, beat) {
         if (seconds < 0.105) continue
         const r = seconds / typical
         const dist = profile.ratios.map(
-          (q, k) => Math.log(profile.timing[tag][k]) - 5 * Math.log(q / r) ** 2,
+          (q, k) => chance[k] - 5 * Math.log(q / r) ** 2,
         )
         const likelihood = Math.max(...dist)
         const short = Math.max(0, (syll.minimum || 0.16) - seconds)
-        const desired = final ? 1.74 : syll.strong ? 1.21 : 0.84
+        const desired = final
+          ? syll.strong
+            ? 1.78
+            : 1.26
+          : syll.strong
+            ? j === n - 2
+              ? 1.58
+              : 1.24
+            : 0.82
         const c =
           cost -
-          0.57 * likelihood +
+          0.86 * likelihood +
           0.62 * Math.log(r / desired) ** 2 +
           short * short * 180 +
           (strong(syll, j) ? -0.52 : 0.08) * accent -
@@ -190,13 +207,28 @@ export function placeLines(
   // it across this exact duration once. Keep authored words in their order.
   const out = [],
     memory = new Map()
-  const unit = beat * (beat > 0.85 ? 0.5 : beat < 0.38 ? 2 : 1)
-  const rest = automatic ? Math.min(seconds * 0.04, beat * 3) : 0
+  // At fast tempos, rounding to two beats could take the space needed
+  // by the next vowel. Keep full-beat alignment and let dense lines use
+  // part of the optional instrumental break.
+  const unit = beat * (beat > 0.85 ? 0.5 : 1)
+  const rest = automatic
+    ? Math.min(
+        seconds * 0.04,
+        beat * 3,
+        Math.max(0, available - minimum * 0.91),
+      )
+    : 0
   const target = automatic
     ? available - rest
     : Math.min(available, Math.max(minimum * 1.72, lines.length * beat * 6))
   const breaks = automatic ? Math.floor((lines.length - 1) / 6) : 0
-  const interlude = breaks ? Math.min(beat * 4, (target * 0.1) / breaks) : 0
+  const interlude = breaks
+    ? Math.min(
+        beat * 4,
+        (target * 0.1) / breaks,
+        Math.max(0, target - minimum * 0.93) / breaks,
+      )
+    : 0
   const vocalTime = target - interlude * breaks
   let acc = 0
   const boundaries = weights.map((w, i) => {

@@ -21,7 +21,7 @@ bank = json.loads((ROOT/'docs/catalog.json').read_text(encoding='utf8'))
 samples = {}
 
 
-def parse(number, path, *, vocal=None):
+def parse(number, path, *, vocal=None, with_text=False):
     """Quarter-note clock, one vocal staff, two piano staves, independent voices.
     Grace notes and written repeats are not expanded. Ties do not add pitch classes.
     """
@@ -65,10 +65,13 @@ def parse(number, path, *, vocal=None):
                         for n in el.findall('Note'):
                             notes.append([round(t,5),round(d,5),int(n.findtext('pitch')),staff])
                         if staff == 0 and vocal is not None and el.find('Note') is not None:
-                            # Keep only timing, the pitch and a syllabic label. No lyric text.
+                            # The timing-only caller still receives no words.
                             lyric = el.find("Lyrics")
                             syllable = lyric.findtext("syllabic", "single") if lyric is not None else None
-                            vocal.append((round(t,5),round(d,5),int(el.findtext("Note/pitch")),syllable))
+                            row = (round(t,5),round(d,5),int(el.findtext("Note/pitch")),syllable)
+                            if with_text:
+                                row += (lyric.findtext("text", "") if lyric is not None else "",)
+                            vocal.append(row)
                         t+=d
         start += length
     return np.array(sorted(notes),dtype=float)

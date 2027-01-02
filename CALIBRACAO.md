@@ -351,6 +351,8 @@ O primeiro relatório de avaliação compara limiares na validação. O comando 
 
 ## Canto das criações
 
+### Perfil de duração da versão 2.9.1
+
 A versão 2.9.1 usa a pauta vocal da [seleção de 149 canções](tools/repertoire.json) do [OpenScore Lieder](https://github.com/OpenScore/Lieder/tree/38c5db510224d9facdc4b08d741fc788cfb58ea8), já descrita acima. Cada ocorrência com indicação de sílaba fornece uma duração em relação à mediana das sílabas vizinhas. Notas ligadas sem sílaba nova prolongam a anterior. O início, o interior e o fim de uma frase têm distribuições diferentes, assim como as entradas em tempos inteiros e entre eles. Essa é uma aproximação do acento musical.
 
 | Etapa | Partituras | Sílabas |
@@ -366,3 +368,53 @@ Uma gravação fornecida ao projeto serviu para medir a entrada e a saída de 17
 O gerador calcula quantos versos cabem no tempo e BPM pedidos. O canto e o acompanhamento usam os mesmos compassos, acordes e ataques. O planejador distribui as sílabas na grade, preserva as entradas da melodia que couberem na frase e escolhe uma sequência de oitavas cantável. O sintetizador procura trechos periódicos nas vogais, interpola ciclos vizinhos e conserva as transições consonantais. O Kokoro continua sendo o modelo neural de fala original adaptado. O aprendizado novo está na duração musical, separado dos pesos de fala.
 
 Para reproduzir o ajuste, use o cache local das partituras em `.tmp/scores`, Python com NumPy, SciPy, SoundFile e Requests, e execute `python tools/train_vocal.py --voice caminho/voz-isolada.wav` com uma gravação autorizada. Outra gravação muda as medidas de expressão. Consulte [as métricas](tools/vocal-metrics.json). Os testes `node --test tests/lyrics.test.js` conferem o planejamento até 10 minutos e `npm run test:singing` verifica o canto no navegador e a exclusão de arquivos importados.
+
+### Canto neural da versão 2.10.0
+
+A síntese usa o [Chiaki-Vocoder 2026.12.2](docs/singing/NOTICE.md) de Chiaki.C. É um modelo pré-treinado para transformar o espectro e a frequência fundamental em áudio de canto. A pronúncia e o timbre continuam vindo do Kokoro. A cada verso, o estúdio identifica vogais periódicas na referência sintetizada, ajusta o tempo no espectrograma, preserva as transições consonantais e conduz o modelo com a curva da melodia. O espectrograma tem 128 bandas Mel na escala de Slaney, janelas de 2.048 amostras e passos de 512 amostras a 44.100 Hz. A voz volta a 24.000 Hz no mixer. A prévia rápida conserva o método anterior de montagem das vogais. Os pesos do Kokoro e do Chiaki-Vocoder permanecem separados do treinamento do Aprendiz.
+
+**Expressão.** O [ajuste das curvas](tools/learn_expression.py) usou 2.053 trechos periódicos de 13 gravações históricas de canto solo do [National Jukebox](https://data.labs.loc.gov/jukebox/) presentes no acervo local e 258 trechos da voz isolada fornecida ao projeto. As curvas medem variação de afinação, intensidade e brilho em relação à região central da nota. A análise preservou seis componentes que explicam 77,1% da variação em 538 trechos de três gravações de validação e 79,6% em 624 trechos de quatro gravações de teste. Esses números medem a representação das curvas. Não medem a percepção de naturalidade. O site recebe médias e componentes estatísticos, sem gravações ou fragmentos de letras de referência.
+
+**Ritmo.** Das mesmas 149 partituras do OpenScore, a versão nova extrai sílabas com texto em frases de três ou mais ataques. Cada entrada inclui o contexto de cinco sílabas, a posição na frase e o tempo do compasso. A rede estima probabilidades para seis durações relativas ao espaço médio da frase. No navegador, as características escritas são aproximadas a partir dos fonemas. O planejador usa a estimativa junto das restrições de tempo e da melodia. A definição de duração mudou em relação à versão 2.9.1 e as perdas das duas versões não são diretamente comparáveis.
+
+**Escolha dos versos.** O [coletor](tools/verse_sources.py) seleciona textos de domínio público. São 90 canções ou excertos, incluindo páginas da [Wikisource](https://pt.wikisource.org/wiki/Ciranda_cirandinha) e do [Global Folk Songbook](https://globalfolksongbook.com/songbook), e 4.245 capítulos em diferentes edições de Salmos e Cântico dos Cânticos do [eBible](https://ebible.org/Scriptures/). A maior parte dos pares vem dos textos antigos. A amostra não representa todos os estilos musicais atuais. Traduções do mesmo capítulo ficam no mesmo grupo.
+
+O [preparo de exemplos](tools/verse_pairs.js) contrasta duas linhas vizinhas com uma combinação distante ou uma quebra deslocada. A rede usa 20 medidas de estrutura, incluindo semelhança de comprimento, sons finais aproximados e repetição. O gerador compara até nove rascunhos de versos originais para o tema. Não aprende a reproduzir o texto do acervo, a traduzir ou a verificar o sentido de uma letra. A cobertura varia de seis pares positivos de treino em indonésio a 566 em inglês. Parte das línguas com poucos exemplos não tem teste individual.
+
+O acervo contém 37 códigos de idioma, incluindo os 14 de composição automática. São `ar`, `cmn`, `cs`, `cy`, `da`, `de`, `en`, `eo`, `es`, `fa`, `fi`, `fr`, `grc`, `haw`, `he`, `hi`, `hr`, `ht`, `id`, `it`, `ja`, `ko`, `la`, `ms`, `my`, `nl`, `pl`, `pt`, `ro`, `ru`, `sk`, `sr`, `sv`, `th`, `tr`, `uk` e `vi`. Os 131 itens do seletor são opções de pronúncia do eSpeak NG, incluindo dialetos. Não houve treinamento específico em todas essas opções.
+
+| Tarefa | Treino | Validação | Teste |
+| --- | ---: | ---: | ---: |
+| Duração de sílabas | 11.757 | 2.693 | 3.898 |
+| Pares de versos, incluindo exemplos alterados | 19.020 | 5.486 | 3.220 |
+
+Cada tarefa usa oito redes pequenas selecionadas por perda de validação. A reamostragem é feita por peça ou capítulo. O [treinador](tools/learn_verses.py) mede o tempo acumulado dos ciclos de ajuste e validação. O download e a preparação inicial das fontes ficam fora dessa contagem.
+
+### Resultados da versão 2.10.0
+
+Os [registros da execução](tools/verse-training.json) mostram 3.601,13 segundos de ajuste de ritmo e 3.601,28 segundos de ajuste dos pares de versos. São duas tarefas executadas em paralelo. Os contadores de exemplos incluem as repetições de cada época. A tabela acima conta os exemplos do conjunto de dados uma única vez.
+
+No teste com 3.898 sílabas, a estimativa mais provável coincidiu com a classe real em 1.417 casos (36,4%). Uma tabela com os cinco contextos anteriores, recalibrada nos mesmos dados, acertou 1.141 (29,3%). A perda logarítmica caiu de 1,59098 para 1,43805. O planejador considera as probabilidades de todas as durações possíveis ao distribuir o tempo do verso.
+
+No teste de versos, a classificação acertou 1.879 dos 3.220 exemplos (58,4% frente a 50% com uma única resposta). A perda logarítmica passou de 0,69315 para 0,67461. Em 1.610 comparações diretas, a rede atribuiu pontuação maior ao par real em 1.013 (62,9%), com três empates. Foram 52 de 77 comparações em oito textos de canções e excertos, e 961 de 1.533 nos textos antigos. A amostra menor é insuficiente para conclusões por idioma ou gênero musical.
+
+O teste de navegador produziu uma frase em cada uma das 28 combinações de idioma de criação e timbre. Verifica enquadramento e presença de sinal. A precisão da pronúncia e o realismo de cada idioma precisam de avaliação por ouvintes. A demonstração em português com o mesmo arranjo de 15 segundos e 98 BPM teve desvio absoluto mediano de 14 centésimos de semitom na voz feminina e 10 na masculina, medido por autocorrelação em 29 notas de cada WAV sem efeitos. Essa medida inclui desvios de expressão e não equivale a uma nota de qualidade.
+
+### Reproduzir a avaliação
+
+Use Python 3.11 ou mais recente, NumPy, SciPy, SoundFile, Requests, Node e os caches locais das partituras e das gravações autorizadas. O coletor consulta fontes públicas de texto. As edições disponíveis podem mudar. Os arquivos intermediários ficam em `.tmp/verse/`. O ajuste de expressão requer a faixa vocal isolada autorizada. A instalação do site usa os pesos já publicados.
+
+```sh
+python tools/verse_sources.py
+node tools/verse_pairs.js
+python tools/learn_verses.py --seconds 3601
+python tools/learn_verses.py --seconds 3601 --pairs .tmp/verse/pair-examples.json
+python tools/export_verses.py
+python tools/check_verses.py
+python tools/learn_expression.py --voice caminho/voz-isolada.wav
+npm test
+npm run test:singing
+npm run test:voices
+```
+
+As execuções por tempo podem explorar quantidades diferentes de modelos em máquinas diferentes. A avaliação dos pesos publicados usa os valores arredondados enviados ao navegador.

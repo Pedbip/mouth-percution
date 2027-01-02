@@ -5,8 +5,9 @@ import {
   conductVoice,
   sustain,
   tempoCurve,
-} from './vocal-score.js?v=291'
-import { placeLines, baseLanguage, validateLyrics } from './lyrics.js?v=291'
+} from './vocal-score.js?v=2100'
+import { singingInputs, singingOutput } from './singing-dsp.js?v=2100'
+import { placeLines, baseLanguage, validateLyrics } from './lyrics.js?v=2100'
 
 const models = new URL('./singing/', import.meta.url)
 const voices = {
@@ -22,7 +23,11 @@ const voices = {
 }
 const status = (message) => postMessage({ message })
 async function asset(name) {
-  const res = await fetch(new URL(name, models))
+  // The version is part of the 57 MB vocoder's filename. Let subsequent
+  // performances reuse it even after the Pages revalidation interval.
+  const res = await fetch(new URL(name, models), {
+    cache: name.startsWith('chiaki/') ? 'force-cache' : 'default',
+  })
   if (!res.ok) throw Error('Falha ao carregar os dados da voz.')
   return res
 }
@@ -95,6 +100,7 @@ async function perform({
   seconds,
   automatic,
   form,
+  preview = false,
 }) {
   const lines = validateLyrics(text, lang, seconds)
   ort.env.wasm.numThreads = 1
@@ -157,11 +163,26 @@ async function perform({
     automatic,
     form,
   )
-  status('Carregando o modelo de voz…')
+  function emit(slot, { pcm, t }) {
+    postMessage(
+      { t, pcm, line: lines[slot.index], notes: slot.notes, until: slot.until },
+      [pcm.buffer],
+    )
+  }
+  // Keep only one model resident at a time. A 10-minute performance
+  // needs at most 27 MB of mel and pitch features between stages.
+  const plans = []
+  status('Preparando o timbre…')
   const decoder = await session('sing')
   try {
     for (const [i, slot] of slots.entries()) {
-      status('Cantando · verso ' + (i + 1) + ' de ' + slots.length)
+      status(
+        (preview ? 'Prévia rápida' : 'Articulando a letra') +
+          ' · verso ' +
+          (i + 1) +
+          ' de ' +
+          slots.length,
+      )
       const line = material[slot.index],
         n = line.frames
       const guide = conductVoice(line, slot, gender)
@@ -171,20 +192,31 @@ async function perform({
         energy: tensor(guide.energy, [1, n * 2]),
         pitch: tensor(guide.pitch, [1, n * 2]),
       })
-      const { pcm, t } = sustain(result.waveform.data, line, slot)
-      postMessage(
-        {
-          t,
-          pcm,
-          line: lines[slot.index],
-          notes: slot.notes,
-          until: slot.until,
-        },
-        [pcm.buffer],
-      )
+      if (preview) emit(slot, sustain(result.waveform.data, line, slot))
+      else plans.push(singingInputs(result.waveform.data, line, slot))
     }
   } finally {
     await decoder.release()
+  }
+  phrases.clear()
+  material.length = 0
+  if (!preview) {
+    status('Carregando Chiaki-Vocoder · modelo de canto…')
+    const singer = await session('chiaki/chiaki_vocoder_2026.12.2')
+    try {
+      for (const [i, slot] of slots.entries()) {
+        status('Cantando · verso ' + (i + 1) + ' de ' + slots.length)
+        const plan = plans[i]
+        const result = await singer.run({
+          mel: tensor(plan.mel, [1, plan.frames, 128]),
+          f0: tensor(plan.f0, [1, plan.frames]),
+        })
+        emit(slot, singingOutput(result.waveform.data, plan))
+        plans[i] = null
+      }
+    } finally {
+      await singer.release()
+    }
   }
   postMessage({ done: true })
 }

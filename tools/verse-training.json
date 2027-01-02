@@ -1,0 +1,317 @@
+{
+  "prosody": {
+    "start": "2027-01-02T04:48:15.704587+00:00",
+    "sets": {
+      "train": [
+        100,
+        11757
+      ],
+      "validation": [
+        19,
+        2693
+      ],
+      "test": [
+        30,
+        3898
+      ]
+    },
+    "trainSeconds": 3601.13,
+    "elapsed": 3886.47,
+    "candidates": 17162,
+    "steps": 25754572,
+    "examples": 3629508073,
+    "bestValidation": 1.379932,
+    "testNLL": 1.438051,
+    "baselineNLL": 1.68112,
+    "accuracy": 0.36352,
+    "baselineAccuracy": 0.237045
+  },
+  "pairs": {
+    "start": "2027-01-02T04:53:54.929209+00:00",
+    "sets": {
+      "train": [
+        2950,
+        19020
+      ],
+      "validation": [
+        864,
+        5486
+      ],
+      "test": [
+        521,
+        3220
+      ]
+    },
+    "trainSeconds": 3601.28,
+    "elapsed": 3827.06,
+    "candidates": 11222,
+    "steps": 27181127,
+    "examples": 3843372698,
+    "bestValidation": 0.662138,
+    "testNLL": 0.674613,
+    "baselineNLL": 0.693147,
+    "accuracy": 0.58354,
+    "baselineAccuracy": 0.5
+  },
+  "pairSources": {
+    "pt": {
+      "train": 332,
+      "validation": 96,
+      "test": 57,
+      "songs": 1,
+      "chapters": 158
+    },
+    "tr": {
+      "train": 7,
+      "validation": 0,
+      "test": 0,
+      "songs": 1,
+      "chapters": 0
+    },
+    "hi": {
+      "train": 159,
+      "validation": 67,
+      "test": 0,
+      "songs": 10,
+      "chapters": 0
+    },
+    "en": {
+      "train": 566,
+      "validation": 174,
+      "test": 76,
+      "songs": 23,
+      "chapters": 158
+    },
+    "fr": {
+      "train": 483,
+      "validation": 96,
+      "test": 57,
+      "songs": 11,
+      "chapters": 158
+    },
+    "de": {
+      "train": 378,
+      "validation": 127,
+      "test": 74,
+      "songs": 7,
+      "chapters": 157
+    },
+    "es": {
+      "train": 342,
+      "validation": 89,
+      "test": 57,
+      "songs": 2,
+      "chapters": 157
+    },
+    "it": {
+      "train": 343,
+      "validation": 111,
+      "test": 57,
+      "songs": 3,
+      "chapters": 158
+    },
+    "ko": {
+      "train": 317,
+      "validation": 91,
+      "test": 60,
+      "songs": 1,
+      "chapters": 157
+    },
+    "cmn": {
+      "train": 332,
+      "validation": 96,
+      "test": 57,
+      "songs": 1,
+      "chapters": 158
+    },
+    "ja": {
+      "train": 330,
+      "validation": 96,
+      "test": 75,
+      "songs": 4,
+      "chapters": 158
+    },
+    "ru": {
+      "train": 342,
+      "validation": 111,
+      "test": 55,
+      "songs": 4,
+      "chapters": 157
+    },
+    "ms": {
+      "train": 13,
+      "validation": 0,
+      "test": 0,
+      "songs": 1,
+      "chapters": 0
+    },
+    "id": {
+      "train": 6,
+      "validation": 0,
+      "test": 0,
+      "songs": 2,
+      "chapters": 0
+    },
+    "cy": {
+      "train": 23,
+      "validation": 0,
+      "test": 0,
+      "songs": 2,
+      "chapters": 0
+    },
+    "haw": {
+      "train": 331,
+      "validation": 100,
+      "test": 57,
+      "songs": 2,
+      "chapters": 156
+    },
+    "nl": {
+      "train": 317,
+      "validation": 100,
+      "test": 62,
+      "songs": 2,
+      "chapters": 157
+    },
+    "pl": {
+      "train": 22,
+      "validation": 0,
+      "test": 0,
+      "songs": 2,
+      "chapters": 0
+    },
+    "uk": {
+      "train": 343,
+      "validation": 91,
+      "test": 72,
+      "songs": 3,
+      "chapters": 157
+    },
+    "sv": {
+      "train": 14,
+      "validation": 0,
+      "test": 0,
+      "songs": 2,
+      "chapters": 0
+    },
+    "da": {
+      "train": 22,
+      "validation": 0,
+      "test": 0,
+      "songs": 2,
+      "chapters": 0
+    },
+    "fi": {
+      "train": 20,
+      "validation": 0,
+      "test": 0,
+      "songs": 2,
+      "chapters": 0
+    },
+    "cs": {
+      "train": 332,
+      "validation": 91,
+      "test": 57,
+      "songs": 1,
+      "chapters": 157
+    },
+    "sk": {
+      "train": 12,
+      "validation": 0,
+      "test": 0,
+      "songs": 1,
+      "chapters": 0
+    },
+    "ar": {
+      "train": 317,
+      "validation": 89,
+      "test": 57,
+      "songs": 0,
+      "chapters": 157
+    },
+    "eo": {
+      "train": 321,
+      "validation": 96,
+      "test": 57,
+      "songs": 0,
+      "chapters": 158
+    },
+    "grc": {
+      "train": 317,
+      "validation": 96,
+      "test": 55,
+      "songs": 0,
+      "chapters": 158
+    },
+    "ht": {
+      "train": 316,
+      "validation": 91,
+      "test": 57,
+      "songs": 0,
+      "chapters": 156
+    },
+    "he": {
+      "train": 317,
+      "validation": 91,
+      "test": 57,
+      "songs": 0,
+      "chapters": 157
+    },
+    "hr": {
+      "train": 317,
+      "validation": 91,
+      "test": 57,
+      "songs": 0,
+      "chapters": 157
+    },
+    "la": {
+      "train": 314,
+      "validation": 96,
+      "test": 55,
+      "songs": 0,
+      "chapters": 157
+    },
+    "my": {
+      "train": 308,
+      "validation": 89,
+      "test": 57,
+      "songs": 0,
+      "chapters": 154
+    },
+    "fa": {
+      "train": 317,
+      "validation": 91,
+      "test": 57,
+      "songs": 0,
+      "chapters": 157
+    },
+    "ro": {
+      "train": 321,
+      "validation": 96,
+      "test": 57,
+      "songs": 0,
+      "chapters": 158
+    },
+    "sr": {
+      "train": 321,
+      "validation": 96,
+      "test": 57,
+      "songs": 0,
+      "chapters": 158
+    },
+    "th": {
+      "train": 321,
+      "validation": 96,
+      "test": 57,
+      "songs": 0,
+      "chapters": 158
+    },
+    "vi": {
+      "train": 317,
+      "validation": 89,
+      "test": 57,
+      "songs": 0,
+      "chapters": 157
+    }
+  }
+}

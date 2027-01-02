@@ -124,6 +124,7 @@ try {
   await p.fill('#genSeconds', '15')
   await p.selectOption('#songSinger', 'female')
   assert.match(await p.textContent('#generate'), /Gerar e cantar/)
+  assert.ok(!(await p.isChecked('#quickVocal')))
   assert.equal(
     await p.evaluate(() => document.documentElement.scrollWidth),
     360,
@@ -194,7 +195,10 @@ try {
   await tap('play')
   const workers = () =>
     requests.filter((x) => x.includes('singer-worker.js')).length
+  const vocoders = () =>
+    requests.filter((x) => x.endsWith('/chiaki_vocoder_2026.12.2.onnx')).length
   const count = workers()
+  assert.equal(vocoders(), 1)
   const mix = await wav()
   await tap('onlyVocal')
   const dry = await wav()
@@ -204,7 +208,31 @@ try {
   const echo = await wav()
   assert.ok(!echo.equals(dry))
   assert.equal(count, workers())
+
+  // Preview keeps the melody and editor, skips the singing vocoder and
+  // must never replace a cached full-quality render under the same key.
+  await p.selectOption('#vocalFx', 'dry')
+  await tap('quickVocal')
+  assert.equal(await draft(), song)
+  await tap('lyricApply')
+  await p.waitForFunction(
+    () =>
+      document
+        .querySelector('#lyricStatus')
+        .textContent.startsWith('Prévia pronta') ||
+      document.querySelector('#lyricStatus').classList.contains('error'),
+    null,
+    { timeout: 240000 },
+  )
+  assert.match(await status(), /^Prévia pronta · 4/)
+  await p.waitForSelector('#play[aria-label="Pausar"]')
+  await tap('play')
+  assert.equal(vocoders(), 1)
+  assert.equal(workers(), count + 1)
+  assert.ok(!(await wav()).equals(dry))
+  const beforeImport = workers()
   await tap('returnTrack')
+  assert.ok(!(await p.isChecked('#quickVocal')))
   assert.ok(await p.isHidden('#singer'))
   assert.equal(await p.inputValue('#songSinger'), 'none')
   assert.ok(await p.isHidden('#lyricFields'))
@@ -218,7 +246,7 @@ try {
   await p.selectOption('#songSinger', 'male')
   await wav()
   assert.equal(
-    count,
+    beforeImport,
     workers(),
     'An imported MP3 must never start the generated singer',
   )

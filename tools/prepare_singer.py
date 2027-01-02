@@ -64,3 +64,21 @@ for name in ("pf_dora pm_alex af_heart am_michael bf_emma bm_george ef_dora em_a
     assert len(weights) == 510 * 1024
     # Up to 158 IPA symbols per line in the lyric editor.
     (target / (name + ".bin")).write_bytes(weights[:160 * 1024])
+
+# Preserve Chiaki.C's complete Apache license and notice alongside the unmodified model.
+vocoder = target/'chiaki'
+vocoder.mkdir(exist_ok=True)
+vocoder_source = 'https://huggingface.co/chiakic/chiaki-vocoder/resolve/ee82b4159d071aa2a584ba82228c3f0f6ccd865e/'
+for name, digest in {
+    'chiaki_vocoder_2026.12.2.onnx': '9f322589d0cd2c7094764098702a0b948276bc7b6fc7eab6c5b3abea8c09d0d4',
+    'LICENSE': 'cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30',
+    'NOTICE.txt': '45ed635796bba3574e77f9873e1c82b52dadf5e7c1f1abe1d96d47ae5303a891',
+    'vocoder.yaml': '4a39087852e64ded76b0d115d5b6f96208d7de16208a3c7856a214d79751e8b5',
+}.items():
+    local = cache/('chiaki-'+name)
+    if not local.exists():
+        urlretrieve(vocoder_source+name, local)
+    content = local.read_bytes()
+    if hashlib.sha256(content).hexdigest()!=digest:
+        raise ValueError('Unexpected Chiaki asset: '+name)
+    (vocoder/name).write_bytes(content)

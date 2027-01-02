@@ -7,3 +7,9 @@ Pedbip modified these assets for Mouth Percution in 2027. The quantized ONNX gra
 The browser loads [eSpeak NG](https://github.com/espeak-ng/espeak-ng) through [Echogarden's Emscripten port](https://github.com/echogarden-project/espeak-ng-emscripten) version 0.3.5, GPL-3.0, from a third-party CDN on demand. The language list describes pronunciation options. It is not a list of native Kokoro voices. Inference uses [ONNX Runtime Web](../separation/ort-LICENSE.txt) and the associated [third-party notices](../separation/ort-notices.txt).
 
 From version 2.9.1, the application adds a separate statistical timing model based on syllable annotations in the existing [OpenScore Lieder](https://github.com/OpenScore/Lieder/tree/38c5db510224d9facdc4b08d741fc788cfb58ea8) selection (CC0). The singer uses aggregated phrasing statistics, score-guided pitch and pitch-synchronous overlap-add. The neural speech weights are unchanged.
+
+## Singing synthesis in 2.10.0
+
+[Chiaki-Vocoder 2026.12.2 by Chiaki.C](https://huggingface.co/chiakic/chiaki-vocoder/tree/ee82b4159d071aa2a584ba82228c3f0f6ccd865e) is distributed unmodified under [Apache-2.0](chiaki/LICENSE) with the [original NOTICE](chiaki/NOTICE.txt) and [input specification](chiaki/vocoder.yaml). The [upstream release](https://github.com/chiakich/chiaki-vocoder) credits VocalSet, NIT SONG070 F001 and recordings by Chiaki.C. The separate CHiAKi voicebank is not included. The SHA-256 of the ONNX file is `9f322589d0cd2c7094764098702a0b948276bc7b6fc7eab6c5b3abea8c09d0d4`.
+
+Mouth Percution uses Kokoro as a guide for pronunciation and vocal timbre. The default singer supplies the new vocoder with a retimed Slaney log-mel spectrogram and a continuous pitch contour. The fast preview uses the earlier overlap-add renderer. The lyric and timing networks, the expressive statistics and the underlying third-party pretrained weights are separate. See [training and assessment](../../CALIBRACAO.md#canto-das-criações).

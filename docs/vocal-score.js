@@ -1,12 +1,13 @@
+import { syllableShape } from './verse-model.js?v=2100'
 import profile from './vocal-profile.js?v=291'
 // Musical control between Kokoro's phonetic encoder and its neural vocoder.
 // One 25 ms articulation frame corresponds to two pitch and energy frames.
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
 const vowel = /[aeiouyɑɐɒæɔəɚɛɜɨɪɯøœʊʌɤAIOQWYᵻ]/
 export function tempoCurve(s, room) {
-  const speed = clamp((s.length * 0.058) / room, 0.94, 1.18)
+  const speed = clamp((s.length * 0.06) / room, 0.86, 1.16)
   return Float32Array.from(s, (c, i) => {
-    if (vowel.test(c)) return speed * (/[ˈˌ]/.test(s[i - 1]) ? 0.79 : 0.9)
+    if (vowel.test(c)) return speed * (/[ˈˌ]/.test(s[i - 1]) ? 0.7 : 0.83)
     if (c === ' ' || c === '$' || c === '.') return 0.92
     return Math.max(1, speed)
   })
@@ -41,12 +42,23 @@ export function phoneticLine(ipa, lang, vocab) {
       .replace(/tʃ/g, 'ʧ')
       .replace(/dʒ/g, 'ʤ')
   if (lang.startsWith('pt'))
-    phones = phones.replace(/æ/g, 'ɐ').replace(/ɾə(?=[tdks])/g, 'ɾ')
+    phones = phones
+      .replace(/æ/g, 'ɐ')
+      .replace(/y/g, 'i')
+      .replace(/ɾə(?=[tdks])/g, 'ɾ')
+  if (lang === 'pt-BR') {
+    // In Brazilian Portuguese the final nasal glide belongs to the vowel.
+    // Stretching a separate velar closure produces a spurious extra consonant.
+    phones = phones
+      .replace(/eɪŋ(?= |$)/g, 'ẽɪ̃')
+      .replace(/eɪ(?=[mŋ])/g, 'ẽ')
+      .replace(/iŋ(?=[dt])/g, 'ĩ')
+  }
   const good = [...phones].filter((c) => Object.hasOwn(vocab, c)).join('')
   if (good.length < phones.length * 0.88 || !vowel.test(good))
     throw Error('pronúncia incerta. Verifique a grafia e o idioma.')
   if (good.length > 155) throw Error('divida este verso em dois.')
-  return '$' + good.replace(/[.,;:!?]+$/, '') + '.$'
+  return '$' + good.replace(/[.,;:!?]+$/, '') + ',$'
 }
 export function describeLine(symbols, lengths, energy) {
   const bounds = [0]
@@ -68,11 +80,19 @@ export function describeLine(symbols, lengths, energy) {
     const b = bounds[i + 1]
     // Coarticulation starts before the nominal vowel token.
     const center = clamp(a + (b - a) * 0.29 - 1.28, 1, bounds.at(-1) - 1)
-    nuclei.push({ center, strong: stress, word })
+    nuclei.push({ center, strong: stress, word, phone: i })
     word = false
   }
   if (!nuclei.length) throw Error('Não encontrei vogais claras.')
   for (const [i, q] of nuclei.entries()) {
+    // A decaying speech cadence may have already lost its pitch at the
+    // predicted final nucleus. Find the last usable vowel before the release.
+    if (i === nuclei.length - 1) {
+      const min = Math.max((nuclei[i - 1]?.center ?? 0) + 2, q.center - 3.2)
+      while (q.center > min && energy[Math.floor(q.center * 2)] < 3.35)
+        q.center -= 0.25
+    }
+    q.shape = syllableShape(symbols, nuclei, i)
     const length = (nuclei[i + 1]?.center ?? bounds.at(-1) - 4) - q.center
     q.minimum = clamp(length * 0.018, 0.125, 0.32)
   }
@@ -130,7 +150,11 @@ function locate(pcm, centers, notes, j) {
   const center = centers[j]
   const prev = centers[j - 1] ?? 0,
     next = centers[j + 1] ?? pcm.length
-  const low = Math.max(center - 1512, center - (center - prev) * 0.43, 900)
+  const low = Math.max(
+    center - (j === notes.length - 1 ? 780 : 1512),
+    center - (center - prev) * 0.43,
+    900,
+  )
   const high = Math.min(
     center + 1224,
     center + (next - center) * 0.4,
@@ -159,7 +183,7 @@ function locate(pcm, centers, notes, j) {
       const quality =
         confidence +
         0.108 * Math.log(0.002 + Math.min(a, b)) -
-        (0.13 * Math.abs(k - center)) / 1400 -
+        ((j === notes.length - 1 ? 0.35 : 0.13) * Math.abs(k - center)) / 1400 -
         0.5 * Math.abs(period / target - 1)
       if (quality > best) {
         best = quality
@@ -213,10 +237,9 @@ function cycles(pcm, origin, period, mark) {
   return bank
 }
 
-// Pitch-synchronous overlap-add. Keep one continuously moving source window
-// per vowel. The intervals between windows carry the original consonants.
-// Source and destination clocks meet again on every syllable.
-export function sustain(pcm, line, slot) {
+// The two clocks meet on each sung syllable. Marks are measured in guide
+// samples and positions in destination samples, both at 24 kHz.
+export function syllableMap(pcm, line, slot) {
   const { notes } = slot
   const centers = line.nuclei.map((q) => q.center * 600)
   const marks = notes.map((_, j) => locate(pcm, centers, notes, j))
@@ -247,9 +270,6 @@ export function sustain(pcm, line, slot) {
     tail = Math.min(tail, last + (/[rɾ]/.test(ending) ? 735 : 465))
   }
   const length = sample(slot.until - slot.t) + head
-  const out = new Float32Array(length),
-    scale = new Float32Array(length)
-  const tune = profile.voice
   const positions = notes.map((n) => head + sample(n.t - slot.t))
   const info = marks.map((p, i) => {
     const prev = marks[i - 1]?.at ?? first - head,
@@ -260,6 +280,22 @@ export function sustain(pcm, line, slot) {
     const transition = Math.min(span * 0.68, Math.max(0, next - p.at - right))
     return { ...p, left, right, span, transition }
   })
+  return { info, positions, first, tail, head, length }
+}
+
+// Pitch-synchronous overlap-add. Keep one continuously moving source window
+// per vowel. The intervals between windows carry the original consonants.
+// Source and destination clocks meet again on every syllable.
+export function sustain(pcm, line, slot) {
+  const { notes } = slot
+  const { info, positions, first, tail, head, length } = syllableMap(
+    pcm,
+    line,
+    slot,
+  )
+  const out = new Float32Array(length),
+    scale = new Float32Array(length)
+  const tune = profile.voice
   let j = 0,
     time = 0,
     source = -Infinity,

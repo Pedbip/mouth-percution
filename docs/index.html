@@ -28,7 +28,7 @@
           "./sync.js": "./sync.js?v=240",
           "./art.js": "./art.js?v=280",
           "./audio.js": "./audio.js?v=290",
-          "./lyric-lines.js": "./lyric-lines.js?v=291",
+          "./lyric-lines.js": "./lyric-lines.js?v=2100",
           "./inspect.js": "./inspect.js?v=280",
           "./orchestra.js": "./orchestra.js?v=280",
           "./segments.js": "./segments.js?v=273",
@@ -288,12 +288,17 @@
             <button class="primary" id="lyricApply">Cantar nesta música</button>
             <button class="mini" id="lyricStop" hidden>Cancelar canto</button>
             <label><input type="checkbox" id="onlyVocal" /> Só voz</label>
+            <label
+              title="Pula a síntese final de canto para conferir a letra e a melodia."
+              ><input type="checkbox" id="quickVocal" /> Prévia rápida</label
+            >
             <span id="lyricStatus" role="status"></span>
           </div>
           <small
-            >Voz sintética experimental. Na primeira vez, o navegador baixa
-            cerca de 130 MB. Letras e áudio ficam no aparelho. A preparação pode
-            demorar alguns minutos.</small
+            >O canto neural usa Chiaki-Vocoder. A primeira vez requer cerca de
+            190 MB e pode levar alguns minutos. A prévia rápida usa cerca de 130
+            MB e pula a síntese final. A letra e o áudio ficam no
+            aparelho.</small
           >
         </fieldset>
       </section>
@@ -974,6 +979,6 @@
       >
     </div>
     <div id="toast" role="alert" hidden></div>
-    <script type="module" src="app.js?v=291"></script>
+    <script type="module" src="app.js?v=2100"></script>
   </body>
 </html>

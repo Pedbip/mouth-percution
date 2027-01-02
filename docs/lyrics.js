@@ -1,3 +1,4 @@
+import { gradeDraft } from './verse-model.js?v=2100'
 import { texts } from './lyric-lines.js'
 
 export const baseLanguage = (lang) => lang.split('-')[0]
@@ -17,7 +18,30 @@ export function lyricCount(seconds, bpm = 100) {
   const pairs = Math.round(space / line / 2)
   return Math.min(120, Math.max(4, pairs * 2))
 }
-export function writeLyrics({ lang, topic, seed, seconds, bpm }) {
+export function writeLyrics(options) {
+  if (!lyricLanguage(options.lang)) return ''
+  // Search complete drafts so neither rhymes nor line length can split
+  // clauses or swap a chorus for an unrelated topic. No user text is scored.
+  let seed = options.seed >>> 0,
+    best,
+    high = -Infinity
+  const seen = new Set()
+  for (let trial = 0; trial < 9; trial++) {
+    const candidate = draft({ ...options, seed })
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    if (seen.has(candidate)) continue
+    seen.add(candidate)
+    const fit = gradeDraft(candidate.split('\n'), options.seconds)
+    // Retain variety among equally singable verses.
+    const cost = fit + 0.047 * (seed / 4294967296)
+    if (cost > high) {
+      best = candidate
+      high = cost
+    }
+  }
+  return best
+}
+function draft({ lang, topic, seed, seconds, bpm }) {
   const code = lyricLanguage(lang)
   if (!code) return ''
   let state = seed >>> 0
@@ -170,4 +194,4 @@ export function singingScore(events) {
     .sort((a, b) => a.t - b.t)
 }
 
-export { placeLines } from './vocal-plan.js?v=291'
+export { placeLines } from './vocal-plan.js?v=2100'
