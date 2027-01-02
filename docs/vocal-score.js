@@ -99,7 +99,18 @@ export function describeLine(symbols, lengths, energy) {
   return { symbols, nuclei, frames: bounds.at(-1) }
 }
 
-export function conductVoice(line, slot, gender) {
+// The two stages share the score as the tuning reference. A small residual
+// preserves vocal gestures, while "snap" controls how fast the note locks in.
+const tuning = {
+  hyperpop: { residual: 0.11, snap: 0.025, bright: true },
+  soft: { residual: 0.47, snap: 0.094 },
+  off: { residual: 1, snap: 0.155 },
+}
+export const tuningFor = (mode) =>
+  Object.hasOwn(tuning, mode) ? tuning[mode] : tuning.hyperpop
+
+export function conductVoice(line, slot, gender, mode) {
+  const { residual } = tuningFor(mode)
   const { notes } = slot
   const { pitch, energy, articulation, nuclei } = line
   const f0 = new Float32Array(pitch.length),
@@ -132,7 +143,7 @@ export function conductVoice(line, slot, gender) {
       current === 0
         ? tune.attack * 1.5 * Math.exp(-Math.max(0, t - times[0] + 0.06) * 24)
         : 0
-    const target = 440 * 2 ** ((m + bend - attack - 69) / 12)
+    const target = 440 * 2 ** ((m + (bend - attack) * residual - 69) / 12)
     f0[j] = pitch[j] + (target - pitch[j]) * voiced
     power[j] =
       energy[j] + voiced * (0.15 * (6.3 - energy[j]) + (note.v - 0.65) * 0.8)
@@ -274,8 +285,15 @@ export function syllableMap(pcm, line, slot) {
   const info = marks.map((p, i) => {
     const prev = marks[i - 1]?.at ?? first - head,
       next = marks[i + 1]?.at ?? p.at + tail
-    const left = Math.min(p.confidence > 0.8 ? 500 : 280, (p.at - prev) * 0.24)
-    const right = Math.min(p.confidence > 0.8 ? 645 : 310, (next - p.at) * 0.29)
+    const extra = p.confidence > 0.8 ? line.nuclei[i].extra || 0 : 0
+    const left = Math.min(
+      p.confidence > 0.8 ? 500 + extra * 175 : 280,
+      (p.at - prev) * (extra ? 0.39 : 0.24),
+    )
+    const right = Math.min(
+      p.confidence > 0.8 ? 645 + extra * 195 : 310,
+      (next - p.at) * (extra ? 0.4 : 0.29),
+    )
     const span = (positions[i + 1] ?? length) - positions[i]
     const transition = Math.min(span * 0.68, Math.max(0, next - p.at - right))
     return { ...p, left, right, span, transition }
@@ -286,7 +304,8 @@ export function syllableMap(pcm, line, slot) {
 // Pitch-synchronous overlap-add. Keep one continuously moving source window
 // per vowel. The intervals between windows carry the original consonants.
 // Source and destination clocks meet again on every syllable.
-export function sustain(pcm, line, slot) {
+export function sustain(pcm, line, slot, mode) {
+  const { residual } = tuningFor(mode)
   const { notes } = slot
   const { info, positions, first, tail, head, length } = syllableMap(
     pcm,
@@ -452,7 +471,7 @@ export function sustain(pcm, line, slot) {
         Math.sin((Math.PI * seconds) / duration) *
         Math.sin(14 * seconds + i * 1.75)
       const pos = clamp(
-        j + wave + drift + onset + endBend,
+        j + (wave + drift + onset + endBend) * residual,
         0,
         segment.length - 1.01,
       )

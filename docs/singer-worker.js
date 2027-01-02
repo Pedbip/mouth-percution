@@ -5,9 +5,13 @@ import {
   conductVoice,
   sustain,
   tempoCurve,
-} from './vocal-score.js?v=2100'
-import { singingInputs, singingOutput } from './singing-dsp.js?v=2100'
-import { placeLines, baseLanguage, validateLyrics } from './lyrics.js?v=2100'
+} from './vocal-score.js?v=2110'
+import {
+  performanceGuide,
+  singingInputs,
+  singingOutput,
+} from './singing-dsp.js?v=2110'
+import { placeLines, baseLanguage, validateLyrics } from './lyrics.js?v=2110'
 
 const models = new URL('./singing/', import.meta.url)
 const voices = {
@@ -101,6 +105,7 @@ async function perform({
   automatic,
   form,
   preview = false,
+  tuning = 'hyperpop',
 }) {
   const lines = validateLyrics(text, lang, seconds)
   ort.env.wasm.numThreads = 1
@@ -183,17 +188,22 @@ async function perform({
           ' de ' +
           slots.length,
       )
-      const line = material[slot.index],
-        n = line.frames
-      const guide = conductVoice(line, slot, gender)
+      const line = material[slot.index]
+      const guide = preview
+        ? conductVoice(line, slot, gender, tuning)
+        : performanceGuide(line, slot, gender, tuning)
+      const n = guide.line?.frames ?? line.frames
       const result = await decoder.run({
         style: line.style,
         articulation: tensor(guide.articulation, [1, 512, n]),
         energy: tensor(guide.energy, [1, n * 2]),
         pitch: tensor(guide.pitch, [1, n * 2]),
       })
-      if (preview) emit(slot, sustain(result.waveform.data, line, slot))
-      else plans.push(singingInputs(result.waveform.data, line, slot))
+      if (preview) emit(slot, sustain(result.waveform.data, line, slot, tuning))
+      else
+        plans.push(
+          singingInputs(result.waveform.data, guide.line, slot, tuning),
+        )
     }
   } finally {
     await decoder.release()

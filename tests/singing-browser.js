@@ -124,6 +124,11 @@ try {
   await p.fill('#genSeconds', '15')
   await p.selectOption('#songSinger', 'female')
   assert.match(await p.textContent('#generate'), /Gerar e cantar/)
+  assert.equal(await p.inputValue('#vocalTune'), 'hyperpop')
+  assert.match(await p.textContent('#tuneHint'), /trocas rápidas/)
+  assert.ok(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  )
   assert.ok(!(await p.isChecked('#quickVocal')))
   assert.equal(
     await p.evaluate(() => document.documentElement.scrollWidth),
@@ -212,6 +217,11 @@ try {
   // Preview keeps the melody and editor, skips the singing vocoder and
   // must never replace a cached full-quality render under the same key.
   await p.selectOption('#vocalFx', 'dry')
+  await p.selectOption('#vocalTune', 'off')
+  assert.match(await p.textContent('#tuneHint'), /livres/)
+  await p.selectOption('#vocalTune', 'soft')
+  assert.match(await p.textContent('#tuneHint'), /mais vibrato/)
+  assert.ok(await p.isChecked('#lyricRead'))
   await tap('quickVocal')
   assert.equal(await draft(), song)
   await tap('lyricApply')
@@ -232,6 +242,7 @@ try {
   assert.ok(!(await wav()).equals(dry))
   const beforeImport = workers()
   await tap('returnTrack')
+  assert.equal(await p.inputValue('#vocalTune'), 'hyperpop')
   assert.ok(!(await p.isChecked('#quickVocal')))
   assert.ok(await p.isHidden('#singer'))
   assert.equal(await p.inputValue('#songSinger'), 'none')

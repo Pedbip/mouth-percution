@@ -6,17 +6,31 @@ const nearest = (list, t) =>
   list.reduce((a, b) => (Math.abs(a.t - t) <= Math.abs(b.t - t) ? a : b))
 const strong = (n, i) => n.strong || i === 0
 
+function pitchDistance(a, b) {
+  const interval = Math.abs(a - b) % 12
+  return Math.min(interval, 12 - interval)
+}
+
 // Fit the whole verse at once. An earlier syllable must leave enough room
 // for the final vowel, the closing consonant and the next breath.
 function rhythm(pulses, syllables, beat) {
   const n = syllables.length,
     end = pulses.length - 1
+  const inflected = syllables.some((q) => q.strong)
   const step = pulses[1].grid - pulses[0].grid
   const typical = (pulses[end].grid - pulses[0].grid) / (n + 0.75)
   let states = new Map([[0, { cost: 0, at: [] }]])
   for (let j = 0; j < n; j++) {
     const syll = syllables[j],
       final = j === n - 1
+    // Keep a weak syllable short before the accent and avoid lingering
+    // on an unstressed ending when the accent was on the penultimate vowel.
+    const light = !syll.strong && syllables[j + 1]?.strong
+    let desired = 0.82
+    if (light) desired = 0.61
+    else if (final && syll.strong) desired = 1.78
+    else if (final && !syllables[j - 1]?.strong) desired = 1.26
+    else if (syll.strong) desired = j === n - 2 ? 1.8 : 1.46
     const next = new Map()
     // The accent depends on the proposed start, not the end of a note.
     const predicted = syll.shape
@@ -38,6 +52,13 @@ function rhythm(pulses, syllables, beat) {
       const chance = profile.timing[tag].map((prior, k) =>
         Math.log(distribution ? 0.77 * distribution[k] + 0.23 * prior : prior),
       )
+      // If both syllables must land on melody attacks, keep a weak
+      // ending close to the preceding accent. Prefer an earlier release
+      // over a large leap on the last unstressed vowel.
+      const previous = pulses[at.at(-1)]
+      const distance =
+        previous?.hit && p.hit ? pitchDistance(previous.e.m, p.e.m) : 0
+      const skip = final && !syll.strong ? 0.56 * Math.max(0, distance - 3) : 0
       const limit = Math.min(
         end - (n - 1 - j),
         a + Math.ceil((typical * 3.5) / step),
@@ -51,24 +72,16 @@ function rhythm(pulses, syllables, beat) {
         )
         const likelihood = Math.max(...dist)
         const short = Math.max(0, (syll.minimum || 0.16) - seconds)
-        const desired = final
-          ? syll.strong
-            ? 1.78
-            : 1.26
-          : syll.strong
-            ? j === n - 2
-              ? 1.58
-              : 1.24
-            : 0.82
         const c =
+          skip +
           cost -
-          0.86 * likelihood +
-          0.62 * Math.log(r / desired) ** 2 +
-          short * short * 180 +
+          0.68 * likelihood +
+          (inflected ? 2.35 : 0.72) * Math.log(r / desired) ** 2 +
+          short * short * (light ? 70 : 155) +
           (strong(syll, j) ? -0.52 : 0.08) * accent -
-          (p.hit ? 0.72 : 0) +
+          (p.hit ? (syll.strong ? 1.06 : 0.46) : 0) +
           (seconds > 1.03 && !final ? 1.4 : 0) +
-          (seconds < Math.min(0.2, 0.44 * beat) ? 0.65 : 0)
+          (seconds < Math.min(light ? 0.144 : 0.19, 0.44 * beat) ? 0.59 : 0)
         if (c < (next.get(b)?.cost ?? Infinity))
           next.set(b, { cost: c, at: [...at, a] })
       }
@@ -125,15 +138,32 @@ function writePhrase(
   for (const [j, idx] of at.entries()) {
     const { t, e, hit, weight } = points[idx],
       d = points[at[j + 1] ?? N].t - t
-    const line = form[Math.floor((t + 0.01) / (beat * 4))]
+    const barIndex = Math.floor((t + 0.01) / (beat * 4))
+    const line = form[barIndex]
     const chord = line?.triad ?? []
     const guided = hit || (e.t <= t && e.t + e.d >= t - 0.045)
-    const goal = guided || !chord.length ? [e.m] : chord
+    // Preserve melody attacks. Between attacks, allow a step along the
+    // local scale to carry a weak syllable into the next accent.
+    const goal = new Set(guided || !chord.length ? [e.m] : chord)
+    if (!hit && j && chord.length) {
+      for (const m of chord) goal.add(m)
+      if (!syllables[j].strong && j < count - 1) {
+        for (
+          let i = Math.max(0, barIndex - 2);
+          i <= Math.min(form.length - 1, barIndex + 2);
+          i++
+        ) {
+          for (const m of form[i]?.triad ?? [])
+            if (pitchDistance(m, e.m) <= 2) goal.add(m)
+        }
+      }
+    }
     const preferred = e.m + register
     const repeated = echo?.[j]?.m
-    const pool = goal
-      .flatMap((m) => Array.from({ length: 9 }, (_, i) => m + 12 * (i - 4)))
-      .filter((m) => m >= center - 9 && m <= center + 7)
+    const classes = new Set([...goal].map((m) => m % 12))
+    const pool = []
+    for (let m = center - 9; m <= center + 7; m++)
+      if (classes.has(m % 12)) pool.push(m)
     const v = clamp(
       0.43 +
         0.26 * e.v +
@@ -153,11 +183,27 @@ function writePhrase(
         .map((path) => {
           const prior = path.notes.at(-1)?.m ?? m
           const leap = Math.abs(m - prior)
+          const prev = path.notes.at(-2)?.m
+          const plateau = !leap && j && (!hit || !path.notes.at(-1)?.hit)
+          const flatCost = plateau ? (prev === prior ? 1.95 : 0.52) : 0
+          // On a long chord, alternating two pitches on every syllable
+          // is just as mechanical as repeating one. Respect written attacks.
+          const alternating =
+            !hit &&
+            leap > 2 &&
+            prev === m &&
+            path.notes.at(-3)?.m === prior &&
+            !path.notes.at(-1).hit
+          const stepCost = !hit && leap && leap <= 2 ? -0.22 : 0
           const cost =
             path.cost +
+            flatCost +
+            (alternating ? 1.25 : 0) +
+            stepCost +
             local +
             0.025 * leap +
-            0.36 * Math.max(0, leap - 4) ** 1.45
+            (j === count - 1 && !syllables[j].strong ? 0.89 : 0.4) *
+              Math.max(0, leap - 4) ** 1.45
           return { cost, notes: [...path.notes, { t, d, m, v, hit }] }
         })
         .reduce((a, b) => (a.cost <= b.cost ? a : b))

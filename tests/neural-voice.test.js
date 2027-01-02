@@ -2,7 +2,11 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { singingInputs, singingOutput } from '../docs/singing-dsp.js'
+import {
+  performanceGuide,
+  singingInputs,
+  singingOutput,
+} from '../docs/singing-dsp.js'
 import { describeLine, phoneticLine } from '../docs/vocal-score.js'
 import { writeLyrics, validateLyrics } from '../docs/lyrics.js'
 import { texts } from '../docs/lyric-lines.js'
@@ -91,4 +95,84 @@ test('singing guide retains the score clock and evolves between repeated notes',
   assert.ok(out.pcm.every((x) => Number.isFinite(x) && Math.abs(x) < 1))
   assert.ok(Math.abs(out.t + out.pcm.length / 24000 - slot.until) < 1 / 24000)
   assert.throws(() => singingOutput(wave.slice(1), plan))
+})
+
+test('vowels get extra decoder frames without changing consonants or cached verses', () => {
+  const frames = 48
+  const line = {
+    frames,
+    nuclei: [{ center: 9, strong: true }, { center: 25 }, { center: 36 }],
+    pitch: new Float32Array(frames * 2).fill(170),
+    energy: new Float32Array(frames * 2).fill(6),
+    articulation: Float32Array.from({ length: 512 * frames }, (_, i) => i),
+  }
+  line.pitch.fill(0, 0, 8)
+  const orig = structuredClone(line)
+  const slot = {
+    notes: [
+      { m: 60, d: 1, v: 0.7 },
+      { m: 62, d: 0.15, v: 0.6 },
+      { m: 64, d: 0.55, v: 0.6 },
+    ],
+  }
+  const guide = performanceGuide(line, slot, 'female', 'soft')
+  const n = guide.line.frames
+  assert.deepEqual(line, orig)
+  assert.ok(n > frames && n <= frames + 8)
+  assert.equal(guide.line.nuclei[1].extra, 0)
+  assert.equal(guide.articulation.length, n * 512)
+  assert.equal(guide.pitch.length, n * 2)
+  assert.equal(guide.energy.length, n * 2)
+  assert.ok(guide.pitch.every(Number.isFinite))
+  assert.ok(guide.pitch.slice(0, 8).every((x) => x === 0))
+  for (const c of [0, 11, 511]) {
+    const a = guide.articulation.slice(c * n, (c + 1) * n)
+    assert.equal(a[0], c * frames)
+    assert.equal(a.at(-1), (c + 1) * frames - 1)
+    for (let i = 1; i < n; i++)
+      assert.ok(a[i] > a[i - 1] && a[i] - a[i - 1] <= 1.001)
+  }
+})
+
+test('Hyperpop locks to the score before synthesis, preserving time and voiceless gaps', () => {
+  const guide = Float32Array.from(
+    { length: 24000 },
+    (_, i) => 0.15 * Math.sin((2 * Math.PI * 220 * i) / 24000),
+  )
+  const line = {
+    nuclei: [{ center: 8, strong: true }, { center: 23 }],
+    symbols: '$a a,$',
+    pitch: new Float32Array(80).fill(220),
+  }
+  line.pitch.fill(0, 0, 10)
+  const slot = {
+    t: 1,
+    until: 2.45,
+    notes: [
+      { t: 1, m: 57, d: 0.7, v: 0.74 },
+      { t: 1.7, m: 62, d: 0.75, v: 0.64 },
+    ],
+  }
+  const [pop, soft, off] = ['hyperpop', 'soft', 'off'].map((mode) =>
+    singingInputs(guide, line, slot, mode),
+  )
+  assert.deepEqual(pop.f0, singingInputs(guide, line, slot).f0)
+  const err = (plan) =>
+    plan.f0.reduce((sum, x, i) => {
+      const age = plan.t + ((i + 0.5) * 512) / 44100 - 1
+      if (!x || age < 0.1 || age > 0.56) return sum
+      return sum + Math.abs(Math.log2(x / 220))
+    }, 0)
+  assert.ok(err(pop) < err(soft) && err(soft) < err(off))
+  assert.ok(pop.f0.includes(0))
+  const after = Math.ceil(((1.72 - pop.t) * 44100) / 512)
+  assert.ok(Math.abs(pop.f0[after] - 293.665) < 3)
+  for (const plan of [soft, off]) {
+    assert.equal(plan.length, pop.length)
+    assert.equal(plan.t, pop.t)
+    assert.deepEqual(
+      plan.f0.map((x) => Number(x > 0)),
+      pop.f0.map((x) => Number(x > 0)),
+    )
+  }
 })

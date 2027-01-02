@@ -5,13 +5,14 @@ import {
   validateLyrics,
   singingScore,
   baseLanguage,
-} from './lyrics.js?v=2100'
+} from './lyrics.js?v=2110'
 const $ = (id) => document.getElementById(id)
 const seed = () => crypto.getRandomValues(new Uint32Array(1))[0]
 export function singerPanel({ pause, play, create, track, notice }) {
   const editor = $('lyricText'),
     lang = $('lyricLang'),
     voice = $('songSinger'),
+    tune = $('vocalTune'),
     fields = $('lyricFields')
   const active = () => track().creating && voice.value !== 'none'
   let custom = false,
@@ -54,6 +55,12 @@ export function singerPanel({ pause, play, create, track, notice }) {
     $('lyricApply').textContent = track().planned
       ? 'Gerar e cantar'
       : 'Cantar nesta música'
+    $('tuneHint').textContent = {
+      hyperpop:
+        'A voz já nasce afinada, com trocas rápidas de nota e pouco vibrato.',
+      soft: 'Afinação leve, com transições suaves e mais vibrato.',
+      off: 'A voz segue a melodia com variações livres de afinação.',
+    }[tune.value]
     $('voiceNatural').textContent = [
       'pt',
       'en',
@@ -229,6 +236,15 @@ export function singerPanel({ pause, play, create, track, notice }) {
     else play()
   }
   $('lyricStop').onclick = cancel
+  tune.onchange = () => {
+    invalidate()
+    refresh()
+    report(
+      'Clique em “' +
+        $('lyricApply').textContent +
+        '” para ouvir a nova afinação.',
+    )
+  }
   $('quickVocal').onchange = () => {
     invalidate()
     refresh()
@@ -317,6 +333,8 @@ export function singerPanel({ pause, play, create, track, notice }) {
     off()
     $('onlyVocal').checked = false
     $('quickVocal').checked = false
+    tune.value = 'hyperpop'
+    refresh()
   }
   function prepare(ctx, events, bpm, seconds, form) {
     if (!active() || !track().generated) return
@@ -331,6 +349,7 @@ export function singerPanel({ pause, play, create, track, notice }) {
       text: editor.value.trim(),
       lang: lang.value,
       gender: voice.value,
+      tuning: tune.value,
       automatic: !custom,
       preview: $('quickVocal').checked,
     }
@@ -348,7 +367,7 @@ export function singerPanel({ pause, play, create, track, notice }) {
     cancel()
     cache = null
     const ticket = ++serial
-    const engine = new Worker('./singer-worker.js?v=2100', { type: 'module' })
+    const engine = new Worker('./singer-worker.js?v=2110', { type: 'module' })
     const clips = []
     $('lyricStop').hidden = false
     $('lyricApply').hidden = true

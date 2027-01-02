@@ -1,5 +1,10 @@
 import { transform } from './spectrum.js'
-import { syllableMap, masterVocal } from './vocal-score.js?v=2100'
+import {
+  tuningFor,
+  conductVoice,
+  syllableMap,
+  masterVocal,
+} from './vocal-score.js?v=2110'
 import expression from './vocal-expression.js?v=2100'
 import profile from './vocal-profile.js?v=291'
 
@@ -123,7 +128,67 @@ function gesture(note) {
   }
 }
 
-function contour(notes, i, age, duration, seconds, drift) {
+// Give the timbre decoder room to shape sustained vowels at its native
+// frame rate. Hold the vowel in phonetic space, before there is a waveform.
+export function performanceGuide(line, slot, gender, mode) {
+  let pad = 0
+  const nuclei = line.nuclei.map((q, i) => {
+    const gap = (line.nuclei[i + 1]?.center ?? line.frames - 4) - q.center
+    const room = Math.min(gap, q.center - (line.nuclei[i - 1]?.center ?? 0))
+    const extra =
+      room < 3
+        ? 0
+        : clamp(
+            Math.round((slot.notes[i].d * 40 - gap - 2) * 0.37),
+            0,
+            q.strong ? 5 : 3,
+          )
+    const center = q.center + pad + extra * 0.5
+    pad += extra
+    return { ...q, center, extra }
+  })
+  if (!pad) return { ...conductVoice(line, slot, gender, mode), line }
+  const frames = line.frames + pad
+  function stretch(input, channels, step) {
+    const size = frames * step
+    const output = new Float32Array(size * channels)
+    const stride = line.frames * step
+    let idx = 0,
+      shift = 0
+    for (let j = 0; j < size; j++) {
+      const x = j / step
+      while (
+        idx < nuclei.length &&
+        x > nuclei[idx].center + nuclei[idx].extra / 2 + 1.5
+      ) {
+        shift += nuclei[idx++].extra
+      }
+      const q = nuclei[idx]
+      const pos = q
+        ? x - shift - q.extra * clamp((x - q.center) / (q.extra + 3) + 0.5)
+        : x - shift
+      const src = clamp(pos * step, 0, stride - 1)
+      const a = Math.floor(src),
+        b = Math.min(a + 1, stride - 1)
+      for (let k = 0; k < channels; k++) {
+        const y = input[k * stride + a]
+        output[k * size + j] = y + (input[k * stride + b] - y) * (src - a)
+      }
+    }
+    return output
+  }
+  const expanded = {
+    ...line,
+    frames,
+    nuclei,
+    energy: stretch(line.energy, 1, 2),
+    pitch: stretch(line.pitch, 1, 2),
+    articulation: stretch(line.articulation, 512, 1),
+  }
+  return { ...conductVoice(expanded, slot, gender, mode), line: expanded }
+}
+
+function contour(notes, i, age, duration, seconds, drift, tuning) {
   const note = notes[i],
     before = notes[i - 1],
     after = notes[i + 1]
@@ -131,12 +196,14 @@ function contour(notes, i, age, duration, seconds, drift) {
   const { attack, release, vibrato, hz: rate } = profile.voice
   // Maintain a continuous pitch through a slur. Start approaching the next
   // note shortly before its attack, without moving the consonant off the beat.
+  const { snap, residual } = tuning
+  const edge = (other) => Math.min(snap, Math.min(other.d, duration) * 0.77)
   const entry = before
-    ? (before.m - note.m) * (1 - smooth((age + 0.088) / 0.155))
-    : -attack * 3 * Math.exp(-Math.max(0, age) / 0.065)
+    ? (before.m - note.m) * (1 - smooth(age / edge(before) + 0.57))
+    : -residual * attack * 3 * Math.exp(-Math.max(0, age) / 0.065)
   const exit = after
-    ? (after.m - note.m) * smooth((0.088 - remaining) / 0.155)
-    : -release * 2 * (1 - smooth(remaining / 0.14))
+    ? (after.m - note.m) * smooth(0.57 - remaining / edge(after))
+    : -residual * release * 2 * (1 - smooth(remaining / 0.14))
   const amount =
     vibrato *
     (2.72 + 0.7 * Math.cos(seconds * 2.8)) *
@@ -159,18 +226,21 @@ function contour(notes, i, age, duration, seconds, drift) {
     note.m +
       entry +
       exit +
-      amount * lfo +
-      lift +
-      fall +
-      drift +
-      0.17 * Math.sin(seconds * 9.7) +
-      0.064 * Math.sin(seconds * 21),
+      residual *
+        (amount * lfo +
+          lift +
+          fall +
+          drift +
+          0.17 * Math.sin(seconds * 9.7) +
+          0.064 * Math.sin(seconds * 21)),
   )
 }
 
 // No waveform looping. Traverse the guide's vowel slowly, passing through
 // stops, sibilants and consonant transitions close to their original speed.
-export function singingInputs(guide, line, slot) {
+export function singingInputs(guide, line, slot, mode) {
+  const tuning = tuningFor(mode)
+  const bright = tuning.bright
   const notes = slot.notes
   const { info, positions, first, tail, head, length } = syllableMap(
     guide,
@@ -217,12 +287,14 @@ export function singingInputs(guide, line, slot) {
     const dynamic = clamp(shape(life, 1) * 0.68, -0.45, 0.35) * weight
     const shade = clamp(shape(life, 2) * 1.7, -0.49, 0.4) * weight
     const sec = slot.t + (time - head) / guideRate
-    const v = contour(notes, index, age, duration, sec, drift)
+    const v = contour(notes, index, age, duration, sec, drift, tuning)
     const voiced =
       (elapsed >= 0 && elapsed < held) ||
       line.pitch[clamp(Math.round(source / 300), 0, line.pitch.length - 1)] > 58
     f0[k] = voiced ? v : 0
-    const pitch = voiced ? clamp(v / hz(note.m), 0.962, 1.04) : 1
+    const observed =
+      mark.confidence > 0.84 ? guideRate / mark.period : hz(note.m)
+    const pitch = voiced ? clamp(v / observed, 0.955, 1.048) : 1
     const color = spectrum(
       samples,
       Math.round(source * scale),
@@ -252,6 +324,17 @@ export function singingInputs(guide, line, slot) {
       let band = color[m]
       if (air && m > 22 && m + 1 < bands)
         band += air * clamp((color[m - 1] + color[m + 1]) * 0.5 - band, 0, 2.5)
+      if (bright && voiced) {
+        const presence = smooth((m - 29) / 44)
+        band += 0.35 * presence - 0.13 * (1 - presence)
+        if (m > 29 && m < 110) {
+          // Lighten the spectral envelope without shifting the harmonics.
+          const width = 5
+          let slope = 0
+          for (let h = 1; h <= width; h++) slope += color[m - h] - color[m + h]
+          band += clamp(slope * 0.05, -0.52, 0.52) * presence * open
+        }
+      }
       envelope[k * bands + m] =
         band + level + (0.095 * swell * m) / bands + shade * (m / bands - 0.24)
     }

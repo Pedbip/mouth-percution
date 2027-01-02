@@ -418,3 +418,21 @@ npm run test:voices
 ```
 
 As execuções por tempo podem explorar quantidades diferentes de modelos em máquinas diferentes. A avaliação dos pesos publicados usa os valores arredondados enviados ao navegador.
+
+## Afinação e interpretação da voz gerada
+
+O [guia do Eleven Music](https://elevenlabs.io/docs/overview/capabilities/music/best-practices) descreve como letra e duração orientam a posição dos vocais. O [Voice Changer v2](https://elevenlabs.io/docs/eleven-creative/playground/voice-changer) recebe uma interpretação já cantada e pode preservar seus contornos. Esses documentos explicam o comportamento público dos produtos. A implementação abaixo é local e independente.
+
+O planejador considera a sílaba tônica antes de escolher as durações. Preserva os ataques da melodia, permite notas de passagem entre eles e penaliza tanto a repetição excessiva quanto a alternância mecânica de duas alturas. Em notas longas, o modelo de timbre recebe até cinco quadros adicionais de articulação para a vogal tônica (125 ms). O mapa de sílabas amplia a janela de áudio aproveitada quando a periodicidade permite. A duração total do verso continua a cargo da partitura.
+
+A afinação usa a nota prevista para cada sílaba. Antes da síntese final, o controle move a frequência fundamental e ajusta os harmônicos a partir do período observado. A correção mantém os intervalos sem voz, como consoantes surdas. Os valores abaixo são parâmetros do modelo local.
+
+| Modo | Transição máxima entre notas | Movimento de altura preservado |
+| --- | ---: | ---: |
+| Hyperpop | 25 ms | 11% |
+| Suave | 94 ms | 47% |
+| Desligado | 155 ms | 100% |
+
+A porcentagem se refere à curva de expressão enviada ao sintetizador, incluindo o vibrato. A versão Hyperpop também realça a presença das vogais. Na prévia rápida, o controle reduz as oscilações do sintetizador leve. O vocoder e o tratamento espectral completo entram apenas na versão final.
+
+Para comparar, mantenha a criação, a letra, a voz e os efeitos, escolha outro modo e cante na mesma música. Ouça a articulação, o balanço das sílabas e a passagem entre notas com **Só voz**. Em seguida confira o encaixe com a banda. O teste `npm run test:singing` estima a frequência a partir do WAV exportado. O desvio em cents mede a afinação em relação à partitura. A naturalidade do timbre exige escuta e pode variar entre idiomas e registros.

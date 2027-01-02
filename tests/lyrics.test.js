@@ -248,3 +248,34 @@ test('vowels hold to the score and the clip stops exactly on the musical release
     if (held[j - 1] < 0 && held[j] >= 0) count++
   assert.ok(Math.abs((count * 24000) / held.length - 220) < 8)
 })
+
+test('on a held chord the vocal gives stress space and avoids mechanical alternation', () => {
+  const chord = { triad: [60, 64, 67] }
+  const line = {
+    symbols: 'x',
+    frames: 50,
+    nuclei: Array.from({ length: 8 }, (_, i) => ({
+      word: i % 2 === 0,
+      strong: i % 2 === 0,
+      minimum: 0.13,
+    })),
+  }
+  const [slot] = placeLines(
+    [{ t: 0.6, m: 60, d: 6, v: 0.68 }],
+    [line],
+    5,
+    100,
+    'female',
+    false,
+    [chord, chord],
+  )
+  const notes = slot.notes
+  assert.equal(notes[0].m, 60)
+  assert.ok(notes.every((n) => chord.triad.includes(n.m)))
+  const strong = notes
+    .filter((_, i) => i % 2 === 0)
+    .reduce((s, n) => s + n.d, 0)
+  assert.ok(strong > 0.55 * (slot.until - slot.t))
+  assert.ok(new Set(notes.map((n) => n.m)).size > 1)
+  assert.ok(notes.some((n, i) => i >= 2 && n.m !== notes[i - 2].m))
+})

@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#101013" />
     <title>Mouth Percution · Estúdio de voz</title>
     <link rel="icon" href="mark.svg" />
-    <link rel="stylesheet" href="style.css?v=291" />
+    <link rel="stylesheet" href="style.css?v=2110" />
     <script type="importmap">
       {
         "imports": {
@@ -254,8 +254,15 @@
             >
             <label>Tema<select id="lyricTopic"></select></label>
             <label
-              >Efeito vocal<select id="vocalFx">
-                <option value="dry">Sem efeito</option>
+              >Autotune<select id="vocalTune" aria-describedby="tuneHint">
+                <option value="hyperpop" selected>Hyperpop</option>
+                <option value="soft">Suave</option>
+                <option value="off">Desligado</option>
+              </select></label
+            >
+            <label
+              >Efeito extra<select id="vocalFx">
+                <option value="dry">Nenhum</option>
                 <option value="room">Sala suave</option>
                 <option value="echo">Eco no ritmo</option>
                 <option value="double">Voz dupla</option>
@@ -267,6 +274,7 @@
               ><input type="range" id="vocalLevel" value="90" min="0" max="150"
             /></label>
           </div>
+          <small id="tuneHint"></small>
           <div class="lyricHeader">
             <label for="lyricText">Letra <small id="lyricSize"></small></label>
             <button class="plain" id="lyricWrite">Outra letra</button>
@@ -979,6 +987,6 @@
       >
     </div>
     <div id="toast" role="alert" hidden></div>
-    <script type="module" src="app.js?v=2100"></script>
+    <script type="module" src="app.js?v=2110"></script>
   </body>
 </html>

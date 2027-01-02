@@ -194,4 +194,4 @@ export function singingScore(events) {
     .sort((a, b) => a.t - b.t)
 }
 
-export { placeLines } from './vocal-plan.js?v=2100'
+export { placeLines } from './vocal-plan.js?v=2110'
