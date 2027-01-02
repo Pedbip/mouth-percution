@@ -2053,7 +2053,10 @@ function openStyle() {
   const scene = names[name]
   const chip = Object.hasOwn(scenes, scene)
   if (chip) choosePreset(1)
-  else if (scene === 'handpan') choosePreset(9)
+  else if (scene === 'handpan') {
+    pickFamilies(['pan'])
+    showChoices(true)
+  }
   $('genStyle').value = chip ? 'chip' : scene
   if (chip) $('chipStyle').value = scene
   generatorPanel(true)

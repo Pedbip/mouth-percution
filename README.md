@@ -23,29 +23,29 @@ As marcações são locais à sessão e usam segundos, inclusive se você mudar 
 
 Em **Criar música → Andamento**, digite um valor de **40 a 240 BPM** (batidas por minuto) ou arraste o controle. A mudança também funciona durante a reprodução. **Auto** recupera o andamento sugerido pelo estilo. O BPM manual continua nas próximas músicas e variações até você voltar ao automático. A duração permanece exata porque o último acorde se ajusta ao tempo restante.
 
-Escolha um instrumento, combine vários ou use um dos conjuntos. Abra **Criar música**, selecione uma duração entre **15 segundos e 10 minutos** e toque em **Gerar e ouvir**. Em [**Livre**](https://pedbip.github.io/mouth-percution/?v=271&estilo=livre), o gerador leva os instrumentos em conta e compõe do zero. Também é possível escolher Pop, Balanço, Ambiente, 8-bit, Handpan ou Eletrônica.
+Escolha um instrumento, combine vários ou use um dos conjuntos. Abra **Criar música**, selecione uma duração entre **15 segundos e 10 minutos** e toque em **Gerar e ouvir**. Em [**Livre**](https://pedbip.github.io/mouth-percution/?v=272&estilo=livre), o gerador leva os instrumentos em conta e compõe do zero. Também é possível escolher Pop, Balanço, Ambiente, 8-bit, Handpan ou Eletrônica.
 
 ### Aprendiz 2.6
 
 Cada toque em **Gerar e ouvir** cria uma nova estrutura, harmonia, melodia e divisão rítmica. A música pode desenvolver e retomar frases que acabou de compor. Reproduzir, editar um trecho ou exportar preserva a criação atual. **Outra versão** mantém o tema e varia a interpretação. Em **Conjuntos**, você escolhe os aparelhos e os efeitos.
 
-Para experimentar, escolha **8-bit · Solo** e abra **Criar música**. Em **Clima 8-bit**, escolha um dos sete climas ou use **Livre** para combinar características rítmicas e melódicas a cada criação. **8-bit · Trio**, **Arcade** e **Cristal** acrescentam Stylophone ou Omnichord. Você também pode montar a própria combinação e selecionar **Estilo → 8-bit**.
+Para experimentar, escolha **Instrumentos → Chiptune** e abra **Criar música**. Em **Clima 8-bit**, escolha um dos sete climas ou use **Livre** para combinar características rítmicas e melódicas a cada criação. **8-bit · Trio**, **Arcade** e **Cristal** acrescentam Stylophone ou Omnichord. Você também pode montar a própria combinação e selecionar **Estilo → 8-bit**.
 
 Os links abaixo abrem o estúdio com o estilo selecionado. Cada criação é nova, mesmo ao reabrir o mesmo link ou usar o mesmo BPM.
 
 | Clima | O que ouvir |
 | --- | --- |
-| [Suave](https://pedbip.github.io/mouth-percution/?v=271&estilo=suave) | Melodia arredondada, pausas e baixo mais presente. |
-| [Plataforma](https://pedbip.github.io/mouth-percution/?v=271&estilo=plataforma) | Saltos curtos e respostas entre os tempos fortes. |
-| [Corrida](https://pedbip.github.io/mouth-percution/?v=271&estilo=corrida) | Baixo em movimento e viradas rápidas. |
-| [Aventura](https://pedbip.github.io/mouth-percution/?v=271&estilo=aventura) | Tema cantável e uma segunda voz que responde nas pausas. |
-| [Batalha](https://pedbip.github.io/mouth-percution/?v=271&estilo=batalha) | Graves insistentes e cortes na batida. |
-| [Funk arcade](https://pedbip.github.io/mouth-percution/?v=271&estilo=funk) | Acentos deslocados, notas curtas e baixo sincopado. |
-| [Espacial](https://pedbip.github.io/mouth-percution/?v=271&estilo=espacial) | Notas longas e mais espaço entre os arpejos. |
+| [Suave](https://pedbip.github.io/mouth-percution/?v=272&estilo=suave) | Melodia arredondada, pausas e baixo mais presente. |
+| [Plataforma](https://pedbip.github.io/mouth-percution/?v=272&estilo=plataforma) | Saltos curtos e respostas entre os tempos fortes. |
+| [Corrida](https://pedbip.github.io/mouth-percution/?v=272&estilo=corrida) | Baixo em movimento e viradas rápidas. |
+| [Aventura](https://pedbip.github.io/mouth-percution/?v=272&estilo=aventura) | Tema cantável e uma segunda voz que responde nas pausas. |
+| [Batalha](https://pedbip.github.io/mouth-percution/?v=272&estilo=batalha) | Graves insistentes e cortes na batida. |
+| [Funk arcade](https://pedbip.github.io/mouth-percution/?v=272&estilo=funk) | Acentos deslocados, notas curtas e baixo sincopado. |
+| [Espacial](https://pedbip.github.io/mouth-percution/?v=272&estilo=espacial) | Notas longas e mais espaço entre os arpejos. |
 
-Em [**Handpan solo**](https://pedbip.github.io/mouth-percution/?v=271&estilo=handpan), o som grave do centro alterna com toques no anel e as notas continuam vibrando entre as mãos. Use o estilo **Handpan** para tocar as mesmas ideias com outra seleção de instrumentos.
+Em [**Instrumentos → Handpan**](https://pedbip.github.io/mouth-percution/?v=272&estilo=handpan), o som grave do centro alterna com toques no anel e as notas continuam vibrando entre as mãos. Use o estilo **Handpan** para tocar as mesmas ideias com outra seleção de instrumentos.
 
-Experimente também [Pop](https://pedbip.github.io/mouth-percution/?v=271&estilo=pop), [Balanço](https://pedbip.github.io/mouth-percution/?v=271&estilo=balanco), [Ambiente](https://pedbip.github.io/mouth-percution/?v=271&estilo=ambiente) e [Eletrônica](https://pedbip.github.io/mouth-percution/?v=271&estilo=eletronica).
+Experimente também [Pop](https://pedbip.github.io/mouth-percution/?v=272&estilo=pop), [Balanço](https://pedbip.github.io/mouth-percution/?v=272&estilo=balanco), [Ambiente](https://pedbip.github.io/mouth-percution/?v=272&estilo=ambiente) e [Eletrônica](https://pedbip.github.io/mouth-percution/?v=272&estilo=eletronica).
 
 As novas redes do Aprendiz escolhem notas, duração, força e ritmo. A cada frase, o gerador também pode ajustar a quantidade de toques e o espaço entre eles, sem mudar o BPM. Em conversões com a sonoridade 8-bit, o modo **Produção** toca as notas dos acordes em sequência, preservando a linha principal e o baixo reconhecidos. Veja [como foi feito o treino e o que os testes medem](CALIBRACAO.md).
 
@@ -116,7 +116,7 @@ A separação usa [Spleeter 2stems](https://github.com/deezer/spleeter) na [conv
 
 ## Kalimba
 
-Em **Conjuntos**, escolha **Kalimba solo** ou **Kalimba e banda**. No solo, a Kalimba toca até o baixo e a percussão. Na banda, divide o arranjo com Seaboard, Omnichord e HandMusic. Em **Instrumentos → Combinar**, monte outra formação sem reimportar o MP3.
+Escolha **Instrumentos → Kalimba** para tocar só com ela ou **Conjuntos → Kalimba e banda** para combiná-la com outros instrumentos. No solo, a Kalimba toca até o baixo e a percussão. Na banda, divide o arranjo com Seaboard, Omnichord e HandMusic. Em **Instrumentos → Combinar**, monte outra formação sem reimportar o MP3.
 
 Em **Manual**, ative **Kalimba** para ver os controles de modelo e toque. **Livre** conserva as alturas da linha. Os 57 mapas da [Kalimba Composer 6.0.1](https://github.com/Pedbip/kalimba-composer) aproximam cada nota de uma lâmina disponível, preservando seu nome em outra oitava quando possível. Os acordes juntam lâminas repetidas e escalonam os ataques em até 19 ms entre notas. O modelo sugere um timbre, que pode ser trocado por qualquer um dos 11 do cartão.
 
@@ -146,7 +146,7 @@ O arranjo é criado localmente. O app avalia intervalos entre ataques e alinhame
 
 ## Automático e Manual
 
-O modo **Automático** abre com onze conjuntos de timbres. Selecione um estilo e importe um MP3, teste a voz ao vivo ou grave uma ideia. No celular, use fones com fio. Clique em **Calibrar** e fique em silêncio por dois segundos.
+O modo **Automático** abre com oito conjuntos de dois ou mais instrumentos. Para usar um só, abra **Instrumentos** e escolha o aparelho. Selecione um estilo e importe um MP3, teste a voz ao vivo ou grave uma ideia. No celular, use fones com fio. Clique em **Calibrar** e fique em silêncio por dois segundos.
 
 | Estilo | Instrumentos |
 |---|---|
@@ -157,10 +157,7 @@ O modo **Automático** abre com onze conjuntos de timbres. Selecione um estilo e
 | Atmosfera | LIVEN Ø, Theremin e Seaboard |
 | Voz de bolso | Otamatone, Omnichord e HandMusic |
 | Pulso eletrônico | Kaossilator, Stylophone, Seaboard e HandMusic |
-| Kalimba solo | Kalimba |
 | Kalimba e banda | Kalimba, Seaboard, Omnichord e HandMusic |
-| Handpan solo | Handpan |
-| 8-bit · Solo | Chiptune |
 
 Em **Manual**, ajuste os timbres, o tom, a escala, a correção, a grade rítmica e o efeito. O botão **Solo** da biblioteca mantém um instrumento por vez. O som das partes segue os instrumentos ativos. Mantenha **Automático · instrumento completo** para deixar o app escolher os sons ou fixe um timbre para as partes melódicas daquela família. Ao retornar ao Automático, os timbres voltam a ser escolhidos pelo app.
 

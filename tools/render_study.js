@@ -18,11 +18,16 @@ try {
     const catalog = await (await fetch('./catalog.json')).json()
     const ctx = new OfflineAudioContext(2, 44100, 44100)
     const pan = { pan: -0.2, omni: 0.42, chip: 0.15, sty: -0.25 }
+    // The solo calibration sounds are independent of the ensemble picker.
+    const solos = {
+      pan: ['Handpan', 'pan', { pan: 0 }, 'space'],
+      chip: ['Chiptune', 'chip', { chip: 454 }, 'chip'],
+    }
     let prepared
     window.study = async ({ scene, preset, seed, settings }) => {
       const tag = scene + '/' + preset + '/' + seed
       if (prepared?.tag !== tag) {
-        const [, featured, patches, fx] = presets[preset]
+        const [, featured, patches, fx] = solos[preset] ?? presets[preset]
         const ids = ['pan', 'omni', 'sty', 'chip'].filter((id) => id in patches)
         const plan = idea(
           seed,

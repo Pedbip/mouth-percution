@@ -58,7 +58,7 @@ def train(process, scene, cfg, target, rng, count, start=None):
     scale = np.array([0.11, 0.18, 0.16, 0.14, 0.12, 0.22, 760, 0.22])
     if start is not None:
         scale *= 0.72
-    presets = [9] if pan else [10, 1, 2, 3]
+    presets = ["pan"] if pan else ["chip", 1, 2, 3]
     for epoch in range(4):
         candidates = np.clip(
             mean + rng.normal(size=(10, len(mean))) * scale, lower, upper
@@ -113,7 +113,7 @@ def train(process, scene, cfg, target, rng, count, start=None):
 
 def audit(process, scene, config, target, seed):
     """Assess the shipped settings on new seeds, never used for selection."""
-    presets = [9] if scene == "handpan" else [10, 1, 2, 3]
+    presets = ["pan"] if scene == "handpan" else ["chip", 1, 2, 3]
     rng = np.random.default_rng(seed)
     neutral = np.ones(8)
     neutral[6] = 0 if scene == "handpan" else 5800
