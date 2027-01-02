@@ -73,3 +73,80 @@ export const texts = {
     'Kubuka pintu|Udara pagi sejuk|Rasa takut berlalu|Kutemukan jalanku|Kumulai lagi|Bersama angin|Kutoleh ke belakang|Sudah jauh langkahku',
   ],
 }
+
+// Keep these images in pairs so a longer verse can develop a scene without
+// splitting a sentence or moving the resolution ahead of the last chorus.
+const scenes = {
+  pt: [
+    [
+      'No vidro embaçado|Desenho o nosso quintal',
+      'O sino lá da praça|Ainda bate igual',
+      'Lembro o cheiro do pão|E a toalha de flores',
+      'Quem pintou de azul|A porta do vizinho',
+      'Na sombra da varanda|Ainda cabe o meu verão',
+      'O vento traz de longe|A voz do vendedor',
+      'A carta que eu guardei|Já perdeu a cor',
+      'As marcas da infância|Na madeira do portão',
+      'Ouço um cão latindo|Lá no fim da rua',
+      'Meus sapatos conhecem|Cada pedra do chão',
+      'Tanto céu lá fora|E eu sonhando com você',
+      'Trago no meu bolso|Um retrato de nós dois',
+    ],
+    [
+      'O couro do tambor|Responde ao meu coração',
+      'Você me ensina o passo|Eu erro e você ri',
+      'Seu vestido gira|Feito a roda do luar',
+      'Um assobio chama|Outro assobio vem',
+      'As luzes da praça|Se apagam devagar',
+      'A palma da sua mão|Já sabe onde me achar',
+      'Tem gente nas janelas|Cantando junto com a gente',
+      'Eu perco a conta|E encontro seu olhar',
+      'O vento leva a fita|Que prendia seu cabelo',
+      'Na volta do compasso|Eu volto pra você',
+      'A voz da multidão|Entra no nosso refrão',
+      'No meio dessa festa|Só escuto a sua voz',
+    ],
+    [
+      'Deixei na mesa um bilhete|Dizendo que eu tentei',
+      'O vento dobra a folha|Onde escrevi meus planos',
+      'Uma bicicleta passa|Pintando o chão de sol',
+      'Levo pouca coisa|E um caderno pra encher',
+      'O mapa está dobrado|Eu sigo o som do rio',
+      'O banco da praça|Me dá tempo de pensar',
+      'Um passarinho pousa|Bem no fio da manhã',
+      'Meu nome na areia|A água leva embora',
+      'Até a velha ponte|Parece diferente',
+      'Um gole de água fria|E eu volto a caminhar',
+      'Ouço minha voz|Sem medo de cantar',
+      'Se a estrada muda|Também posso mudar',
+    ],
+  ],
+  en: [
+    [
+      'I draw the old front yard|On the misty glass',
+      'I hear the market bells|Across the square',
+      'I kept a photograph|Inside my coat',
+      'I know the crooked steps|That lead me to your door',
+      'The scent of baking bread|Comes drifting down the street',
+      'The porch is painted blue|The swing is hanging still',
+    ],
+    [
+      'You show me how to turn|I miss a step and laugh',
+      'I lose the count again|And catch your eye',
+      'A whistle cuts the air|The crowd begins to sing',
+      'Your hand is warm in mine|The drum is getting louder',
+      'The ribbons in your hair|Go flying in the wind',
+      'The windows open wide|The neighbors know the tune',
+    ],
+    [
+      'My notebook has a page|That waits for something new',
+      'A river bends away|I follow where it goes',
+      'I fold the map away|And take the longer road',
+      'A bird lands on the wire|And sings above my head',
+      'I stop to catch my breath|And start to walk again',
+      'I hear my own voice|And let it fill the air',
+    ],
+  ],
+}
+for (const [code, topics] of Object.entries(scenes))
+  topics.forEach((pairs, i) => (texts[code][i] += '|' + pairs.join('|')))

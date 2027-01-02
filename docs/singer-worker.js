@@ -3,10 +3,10 @@ import {
   phoneticLine,
   describeLine,
   conductVoice,
-  masterVocal,
+  sustain,
   tempoCurve,
-} from './vocal-score.js?v=290'
-import { placeLines, baseLanguage, validateLyrics } from './lyrics.js?v=290'
+} from './vocal-score.js?v=291'
+import { placeLines, baseLanguage, validateLyrics } from './lyrics.js?v=291'
 
 const models = new URL('./singing/', import.meta.url)
 const voices = {
@@ -86,7 +86,16 @@ const session = async (name) =>
       enableMemPattern: false,
     },
   )
-async function perform({ lang, gender, score, bpm, text, seconds, repeat }) {
+async function perform({
+  lang,
+  gender,
+  score,
+  bpm,
+  text,
+  seconds,
+  automatic,
+  form,
+}) {
   const lines = validateLyrics(text, lang, seconds)
   ort.env.wasm.numThreads = 1
   ort.env.wasm.wasmPaths = new URL('./separation/', import.meta.url).href
@@ -139,14 +148,22 @@ async function perform({ lang, gender, score, bpm, text, seconds, repeat }) {
     await encoder.release()
   }
   const material = symbols.map((s) => phrases.get(s))
-  const slots = placeLines(score, material, seconds, bpm, gender, repeat)
+  const slots = placeLines(
+    score,
+    material,
+    seconds,
+    bpm,
+    gender,
+    automatic,
+    form,
+  )
   status('Carregando o modelo de voz…')
   const decoder = await session('sing')
   try {
     for (const [i, slot] of slots.entries()) {
       status('Cantando · verso ' + (i + 1) + ' de ' + slots.length)
       const line = material[slot.index],
-        n = slot.frames
+        n = line.frames
       const guide = conductVoice(line, slot, gender)
       const result = await decoder.run({
         style: line.style,
@@ -154,8 +171,17 @@ async function perform({ lang, gender, score, bpm, text, seconds, repeat }) {
         energy: tensor(guide.energy, [1, n * 2]),
         pitch: tensor(guide.pitch, [1, n * 2]),
       })
-      const pcm = masterVocal(result.waveform.data.slice())
-      postMessage({ t: slot.t, pcm, line: lines[slot.index] }, [pcm.buffer])
+      const { pcm, t } = sustain(result.waveform.data, line, slot)
+      postMessage(
+        {
+          t,
+          pcm,
+          line: lines[slot.index],
+          notes: slot.notes,
+          until: slot.until,
+        },
+        [pcm.buffer],
+      )
     }
   } finally {
     await decoder.release()

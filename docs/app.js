@@ -4,7 +4,8 @@ import models from './kalimba-maps.js'
 import { prepareKalimba, strokes } from './kalimba.js'
 import { nesBank } from './nes.js'
 import { buildNesPanel } from './nes-panel.js'
-import { singerPanel } from './singer-panel.js?v=290'
+import { singerPanel } from './singer-panel.js?v=291'
+import { accompany } from './vocal-plan.js?v=291'
 import { inspect } from './inspect.js'
 import { revise } from './review.js'
 import { sourceRows } from './source-panel.js'
@@ -248,6 +249,7 @@ function showTempo(bpm) {
   $('genSpeed').value = bpm
   $('genSpeed').setAttribute('aria-valuetext', bpm + ' BPM')
   $('genSpeed').style.setProperty('--pc', (bpm - 40) / 2 + '%')
+  if (!creation && !$('generator').hidden) singer?.resize()
 }
 function previewTempo() {
   const next = nextIdea()
@@ -269,11 +271,12 @@ function adjustTempo(value) {
   $('bpm').value = bpm
   if (creation.plan.bpm === bpm) return
   creation.plan.bpm = bpm
+  singer.resize()
   arrangeNow()
 }
 function lengthChanged() {
   const seconds = +$('genSeconds').value
-  if (!creation && !$('generator').hidden) singer?.resize(seconds)
+  if (!$('generator').hidden) singer?.resize(seconds)
   $('genClock').textContent = fmt(seconds)
   $('genSeconds').setAttribute('aria-valuetext', fmt(seconds))
   $('genSeconds').style.setProperty('--pc', ((seconds - 15) / 585) * 100 + '%')
@@ -291,8 +294,8 @@ function generatorPanel(open) {
   $('returnTrack').title = creation
     ? 'Sair desta criação e recuperar o áudio anterior. Baixe o WAV antes de sair.'
     : 'Fechar o criador'
+  if (!open) singer.reset()
   if (!open && creation) {
-    singer.reset()
     pause()
     const old = creation.previous
     creation = null
@@ -302,7 +305,7 @@ function generatorPanel(open) {
     for (const [k, v] of Object.entries(old.settings)) $(k).value = v
     $('track').textContent = title
     $('genInfo').textContent =
-      'Cada clique em Gerar e ouvir cria uma música do zero com os instrumentos selecionados.'
+      'Cada criação parte do zero com os instrumentos selecionados.'
     restoreMix(old.mix)
     ranges.reset(old.ranges)
     $('useRegionSounds').checked =
@@ -311,7 +314,7 @@ function generatorPanel(open) {
     arrangeNow()
     overview()
   }
-  if (!creation) singer.resize()
+  singer.resize()
   singer.refresh()
 }
 function generate() {
@@ -687,7 +690,7 @@ function guidance() {
       ' · ' +
       o.bpm +
       ' BPM' +
-      ' · Outra versão mantém o tema. Gerar e ouvir cria uma música nova.'
+      ' · Outra versão mantém o tema. Gere novamente para criar outra música.'
   } else if (composing()) {
     if (live)
       hint =
@@ -820,11 +823,11 @@ async function prepareGroups(groups, score, allowed) {
   )
   return groups
 }
-async function bandLayers() {
-  if (!events.some((e) => e.part)) return layers(events)
+async function bandLayers(arrangement = events) {
+  if (!arrangement.some((e) => e.part)) return layers(arrangement)
   const groups = await prepareGroups(
-    routing(selection(), events),
-    events,
+    routing(selection(), arrangement),
+    arrangement,
     chosen,
   )
   if (
@@ -876,15 +879,13 @@ async function performanceParts() {
   const regions = $('useRegionSounds').checked
     ? ranges.rows
     : selectedRegions(ranges.rows, chosen)
-  const { score, groups } = compileRegions(events, regions)
-  const singing = await singer.prepare(
-    ctx,
-    events,
-    opts().bpm,
-    songDuration || file.duration,
-  )
+  const singing =
+    creation &&
+    (await singer.prepare(ctx, events, opts().bpm, songDuration, creation.form))
   if (singing?.solo) return { score: [], layers: { singing } }
-  const global = bandLayers()
+  const arrangement = accompany(events, singing)
+  const { score, groups } = compileRegions(arrangement, regions)
+  const global = bandLayers(arrangement)
   const local = {}
   const localIds = new Set()
   if (groups.size) {
@@ -1457,7 +1458,10 @@ function arrangeNow() {
       ? composeIdea(creation.plan, opts(), variation)
       : composeSong(split?.remake ? data.voice : data, opts(), variation)
     events = song.events
-    if (creation) creation.sections = song.sections
+    if (creation) {
+      creation.sections = song.sections
+      creation.form = song.form
+    }
     if (split?.remake) {
       if (!events.length) {
         restoreSettings()
@@ -2063,11 +2067,13 @@ function bind() {
     create: generate,
     notice: toast,
     track: () => ({
-      planned: !creation && !$('generator').hidden,
-      seconds:
-        !creation && !$('generator').hidden
-          ? +$('genSeconds').value
-          : songDuration || file?.duration || 60,
+      creating: !$('generator').hidden,
+      generated: !!creation && creation.plan.seconds === +$('genSeconds').value,
+      planned:
+        !$('generator').hidden &&
+        (!creation || creation.plan.seconds !== +$('genSeconds').value),
+      seconds: +$('genSeconds').value,
+      bpm: creation?.plan.bpm || +$('genBpm').value || 100,
       playing: !!player,
     }),
     play: (keep) => {

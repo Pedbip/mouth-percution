@@ -5,7 +5,7 @@ import {
   validateLyrics,
   singingScore,
   baseLanguage,
-} from './lyrics.js?v=290'
+} from './lyrics.js?v=291'
 const $ = (id) => document.getElementById(id)
 const seed = () => crypto.getRandomValues(new Uint32Array(1))[0]
 export function singerPanel({ pause, play, create, track, notice }) {
@@ -13,14 +13,16 @@ export function singerPanel({ pause, play, create, track, notice }) {
     lang = $('lyricLang'),
     voice = $('songSinger'),
     fields = $('lyricFields')
-  const active = () => voice.value !== 'none'
+  const active = () => track().creating && voice.value !== 'none'
   let custom = false,
     worker = null,
     cache = null,
     serial = 0,
     translator,
     previous = '',
-    draftLength = 0
+    draftLength = 0,
+    draftBpm = 0,
+    draftSeed = seed()
   const report = (msg, bad = false) => {
     $('lyricStatus').textContent = msg
     $('lyricStatus').classList.toggle('error', bad)
@@ -38,6 +40,10 @@ export function singerPanel({ pause, play, create, track, notice }) {
     paint(-1)
   }
   function refresh() {
+    $('singer').hidden = !track().creating
+    $('generate').lastChild.textContent = active()
+      ? 'Gerar e cantar'
+      : 'Gerar e ouvir'
     $('voiceNatural').hidden = !active()
     fields.hidden = !active()
     $('lyricFields').disabled = !active()
@@ -60,7 +66,16 @@ export function singerPanel({ pause, play, create, track, notice }) {
       ? 'Voz neural · processamento local'
       : 'Pronúncia experimental · a voz pode ter sotaque'
     const count = editor.value.split('\n').filter((t) => t.trim()).length
-    $('lyricSize').textContent = count === 1 ? '1 verso' : count + ' versos'
+    const { seconds, bpm } = track()
+    const time =
+      Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+    $('lyricSize').textContent =
+      (count === 1 ? '1 verso' : count + ' versos') +
+      ' · ' +
+      time +
+      ' · ' +
+      bpm +
+      ' BPM'
   }
   function replace(text, review) {
     editor.value = text
@@ -79,23 +94,39 @@ export function singerPanel({ pause, play, create, track, notice }) {
       active() &&
       !custom &&
       lyricLanguage(lang.value) &&
-      draftLength !== seconds
+      (draftLength !== seconds || draftBpm !== track().bpm)
     )
-      write(false, seconds)
+      write(false, seconds, true)
+    else refresh()
   }
-  async function write(translate = false, seconds = track().seconds) {
+  async function write(
+    translate = false,
+    seconds = track().seconds,
+    resizeOnly = false,
+  ) {
     const opts = {
       lang: lang.value,
       topic: +$('lyricTopic').value,
       seconds,
-      seed: seed(),
+      bpm: track().bpm,
+      seed: resizeOnly ? draftSeed : seed(),
     }
     if (lyricLanguage(opts.lang)) {
       draftLength = seconds
+      draftBpm = opts.bpm
       let next = writeLyrics(opts)
-      for (let i = 0; i < 12 && next === editor.value; i++)
-        next = writeLyrics({ ...opts, seed: seed() })
+      for (let i = 0; !resizeOnly && i < 12 && next === editor.value; i++) {
+        opts.seed = seed()
+        next = writeLyrics(opts)
+      }
+      draftSeed = opts.seed
+      if (resizeOnly && next === editor.value) {
+        refresh()
+        return
+      }
       replace(next, false)
+      if (resizeOnly)
+        report('Letra ajustada à duração e ao andamento da criação.')
       return
     }
     if (!translate) {
@@ -156,7 +187,7 @@ export function singerPanel({ pause, play, create, track, notice }) {
     }
   }
   function off() {
-    if (!active()) return
+    if (voice.value === 'none') return
     voice.value = 'none'
     invalidate()
     refresh()
@@ -243,30 +274,52 @@ export function singerPanel({ pause, play, create, track, notice }) {
       ),
     )
   function paint(t) {
-    const line =
+    const clip =
       active() &&
-      cache?.clips.find((x) => x.t <= t && x.t + x.file.duration > t)?.line
-    const label = line || ''
+      track().generated &&
+      cache?.clips.find((x) => x.t <= t && x.t + x.file.duration > t)
+    const label = clip?.line || ''
+    const note = clip && clip.notes.find((x) => x.t <= t && x.t + x.d > t)
+    const noteName = note
+      ? [
+          'Dó',
+          'Dó♯',
+          'Ré',
+          'Ré♯',
+          'Mi',
+          'Fá',
+          'Fá♯',
+          'Sol',
+          'Sol♯',
+          'Lá',
+          'Lá♯',
+          'Si',
+        ][note.m % 12] +
+        (Math.floor(note.m / 12) - 1)
+      : ''
+    if ($('sungPitch').textContent !== noteName)
+      $('sungPitch').textContent = noteName
     if (label !== previous) $('karaoke').textContent = previous = label
-    $('karaoke').hidden = !active() || !cache || t < 0
+    $('karaokeRow').hidden = !active() || !track().generated || !cache || t < 0
   }
   function reset() {
     off()
     $('onlyVocal').checked = false
   }
-  function prepare(ctx, events, bpm, seconds) {
-    if (!active()) return
+  function prepare(ctx, events, bpm, seconds, form) {
+    if (!active() || !track().generated) return
     if (!valid(seconds)) throw Error($('lyricStatus').textContent)
     const score = singingScore(events)
     if (!score.length) throw Error('Escolha uma faixa com notas para cantar.')
     const params = {
       score,
+      form,
       bpm,
       seconds,
       text: editor.value.trim(),
       lang: lang.value,
       gender: voice.value,
-      repeat: !custom,
+      automatic: !custom,
     }
     const id = JSON.stringify(params)
     function mix(clips) {
@@ -282,7 +335,7 @@ export function singerPanel({ pause, play, create, track, notice }) {
     cancel()
     cache = null
     const ticket = ++serial
-    const engine = new Worker('./singer-worker.js?v=290', { type: 'module' })
+    const engine = new Worker('./singer-worker.js?v=291', { type: 'module' })
     const clips = []
     $('lyricStop').hidden = false
     $('lyricApply').hidden = true
@@ -319,7 +372,13 @@ export function singerPanel({ pause, play, create, track, notice }) {
         if (data.pcm) {
           const file = ctx.createBuffer(1, data.pcm.length, 24000)
           file.copyToChannel(data.pcm, 0)
-          clips.push({ t: data.t, line: data.line, file })
+          clips.push({
+            t: data.t,
+            line: data.line,
+            notes: data.notes,
+            until: data.until,
+            file,
+          })
         }
         if (data.done) finish()
       }

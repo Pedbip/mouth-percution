@@ -348,3 +348,21 @@ npm run test:browser
 ~~~
 
 O primeiro relatório de avaliação compara limiares na validação. O comando com --final mede o conjunto de teste com os parâmetros já escolhidos. O treino dos seis modelos sintéticos continua separado em tools/train.py. Os arquivos de pesos já fazem parte da distribuição.
+
+## Canto das criações
+
+A versão 2.9.1 usa a pauta vocal da [seleção de 149 canções](tools/repertoire.json) do [OpenScore Lieder](https://github.com/OpenScore/Lieder/tree/38c5db510224d9facdc4b08d741fc788cfb58ea8), já descrita acima. Cada ocorrência com indicação de sílaba fornece uma duração em relação à mediana das sílabas vizinhas. Notas ligadas sem sílaba nova prolongam a anterior. O início, o interior e o fim de uma frase têm distribuições diferentes, assim como as entradas em tempos inteiros e entre eles. Essa é uma aproximação do acento musical.
+
+| Etapa | Partituras | Sílabas |
+| --- | ---: | ---: |
+| Ajuste das probabilidades | 100 | 12.151 |
+| Escolha da suavização | 19 | 2.765 |
+| Teste reservado | 30 | 3.949 |
+
+No teste reservado, a perda logarítmica média para seis classes de duração caiu de 1,62281 com uma distribuição única para 1,55326 com o contexto. Uma perda menor indica que o modelo atribuiu em média mais probabilidade às durações observadas. Essa métrica não mede a naturalidade da voz.
+
+Uma gravação fornecida ao projeto serviu para medir a entrada e a saída de 173 trechos de canto estável. Para os 108 mais longos, a análise estimou oscilações de altura na faixa de 4 a 7 Hz. O perfil usa medianas agregadas. Não inclui áudio de referência, notas da gravação, palavras ou uma cópia do timbre do intérprete. Uma única interpretação é uma referência limitada para estilos e idiomas diferentes.
+
+O gerador calcula quantos versos cabem no tempo e BPM pedidos. O canto e o acompanhamento usam os mesmos compassos, acordes e ataques. O planejador distribui as sílabas na grade, preserva as entradas da melodia que couberem na frase e escolhe uma sequência de oitavas cantável. O sintetizador procura trechos periódicos nas vogais, interpola ciclos vizinhos e conserva as transições consonantais. O Kokoro continua sendo o modelo neural de fala original adaptado. O aprendizado novo está na duração musical, separado dos pesos de fala.
+
+Para reproduzir o ajuste, use o cache local das partituras em `.tmp/scores`, Python com NumPy, SciPy, SoundFile e Requests, e execute `python tools/train_vocal.py --voice caminho/voz-isolada.wav` com uma gravação autorizada. Outra gravação muda as medidas de expressão. Consulte [as métricas](tools/vocal-metrics.json). Os testes `node --test tests/lyrics.test.js` conferem o planejamento até 10 minutos e `npm run test:singing` verifica o canto no navegador e a exclusão de arquivos importados.

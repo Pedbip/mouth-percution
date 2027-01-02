@@ -1,0 +1,17 @@
+{
+  "scores": {
+    "test": 30,
+    "train": 100,
+    "validation": 19
+  },
+  "syllables": {
+    "train": 12151,
+    "validation": 2765,
+    "test": 3949
+  },
+  "held": 173,
+  "longHolds": 108,
+  "smoothing": 50,
+  "testLoss": 1.55326,
+  "baselineLoss": 1.62281
+}

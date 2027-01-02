@@ -3128,13 +3128,23 @@ kbd {
   font-size: 12px;
   line-height: 1.5;
 }
-#karaoke {
+#karaokeRow {
   color: #ffbcdb;
   min-height: 1.6em;
   font: 700 17px/1.5 Manrope;
   text-align: center;
   margin: 8px 0;
   overflow-wrap: anywhere;
+}
+#sungPitch:not(:empty) {
+  display: inline-block;
+  min-width: 3.6em;
+  padding: 2px 7px;
+  margin-left: 10px;
+  font: 700 13px Manrope;
+  background: #40324e;
+  color: #f1ddff;
+  border-radius: 8px;
 }
 footer {
   flex-wrap: wrap;

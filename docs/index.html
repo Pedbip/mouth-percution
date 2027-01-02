@@ -6,13 +6,13 @@
     <meta name="theme-color" content="#101013" />
     <title>Mouth Percution · Estúdio de voz</title>
     <link rel="icon" href="mark.svg" />
-    <link rel="stylesheet" href="style.css?v=290" />
+    <link rel="stylesheet" href="style.css?v=291" />
     <script type="importmap">
       {
         "imports": {
           "./generator.js": "./generator.js?v=260",
           "./composition.js": "./composition.js?v=260",
-          "./scoring.js": "./scoring.js?v=260",
+          "./scoring.js": "./scoring.js?v=291",
           "./style-player.js": "./style-player.js?v=260",
           "./part-features.js": "./part-features.js?v=240",
           "./source-panel.js": "./source-panel.js?v=270",
@@ -28,7 +28,7 @@
           "./sync.js": "./sync.js?v=240",
           "./art.js": "./art.js?v=280",
           "./audio.js": "./audio.js?v=290",
-          "./lyric-lines.js": "./lyric-lines.js?v=290",
+          "./lyric-lines.js": "./lyric-lines.js?v=291",
           "./inspect.js": "./inspect.js?v=280",
           "./orchestra.js": "./orchestra.js?v=280",
           "./segments.js": "./segments.js?v=273",
@@ -231,11 +231,11 @@
           </button>
         </div>
         <small id="genInfo"
-          >Cada clique em Gerar e ouvir cria uma música do zero com os
-          instrumentos selecionados.</small
+          >Cada criação parte do zero com os instrumentos selecionados. Escolha
+          uma voz abaixo para gerar uma canção.</small
         >
       </section>
-      <section id="singer" aria-label="Letra e voz">
+      <section id="singer" aria-label="Letra e voz" hidden>
         <div class="singHead">
           <label for="songSinger"><b data-icon="mic"></b> Letra e voz</label>
           <select id="songSinger">
@@ -275,7 +275,7 @@
           <textarea
             id="lyricText"
             dir="auto"
-            maxlength="4200"
+            maxlength="9600"
             rows="7"
             spellcheck="true"
             placeholder="Escreva um verso por linha, sem títulos ou indicações de cena."
@@ -324,7 +324,9 @@
             </button>
           </div>
           <span id="status" role="status"></span>
-          <p id="karaoke" dir="auto" hidden></p>
+          <div id="karaokeRow" hidden>
+            <span id="karaoke" dir="auto"></span><span id="sungPitch"></span>
+          </div>
           <div id="scope">
             <canvas id="wave"></canvas>
             <span id="hoverTime" hidden></span>
@@ -819,10 +821,13 @@
           digite de 40 a 240 batidas por minuto ou use o controle deslizante.
           Toque em <strong>Auto</strong> para voltar ao BPM do estilo. Você pode
           mudar o andamento durante a reprodução.
-          <strong>Gerar e ouvir</strong> cria uma composição instrumental.
-          <strong>Outra versão</strong> varia o arranjo do mesmo tema. Use
-          <strong>Baixar WAV</strong> para guardar a versão antes de voltar ao
-          áudio.
+          <strong>Gerar e ouvir</strong> cria uma composição instrumental. Para
+          uma canção, escolha uma voz em <strong>Letra e voz</strong> e use
+          <strong>Gerar e cantar</strong>. O Aprendiz ajusta as sílabas e a
+          melodia dos instrumentos ao mesmo pulso. Essa voz só está disponível
+          nas criações. <strong>Outra versão</strong> varia o arranjo do mesmo
+          tema. Use <strong>Baixar WAV</strong> para guardar a versão antes de
+          voltar ao áudio.
         </p>
         <p>
           Para criar uma trilha de videogame, escolha
@@ -969,6 +974,6 @@
       >
     </div>
     <div id="toast" role="alert" hidden></div>
-    <script type="module" src="app.js?v=290"></script>
+    <script type="module" src="app.js?v=291"></script>
   </body>
 </html>

@@ -257,6 +257,12 @@ export function score(plan, o, variation) {
     write,
     finish: () => ({
       events: events.sort((a, b) => a.t - b.t),
+      // The singer and the instrumental generator share the same harmonic clock.
+      form: map.map(({ triad, intro, id }) => ({
+        triad,
+        intro: !!intro,
+        full: id === 2,
+      })),
       duration: seconds,
       sections,
     }),

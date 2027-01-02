@@ -68,7 +68,16 @@ Veja [a partitura portátil](mouth-percution-composer/references/score.md) e [as
 
 ## Letra e voz experimental
 
-Em **Criar música**, defina a duração e o andamento. Em **Letra e voz**, selecione voz feminina ou masculina. Escolha um tema e idioma, use **Outra letra** ou edite um verso por linha. Depois de editar ou traduzir, revise o sentido e marque a confirmação. Clique em **Gerar e cantar**. Para uma faixa já carregada, use **Cantar nesta música**. A voz segue as notas identificadas. Use **Só voz** para ouvi-la ou baixá-la separadamente. Há controle de volume, som seco, sala, eco, voz dupla e rádio. A letra pode ser baixada em TXT.
+**O canto sintético fica apenas em Criar música.** Gravações de microfone e MP3 importados mantêm seus próprios controles. A voz do Aprendiz não faz parte da skill nem dos pacotes de instrumentos.
+
+1. Em **Criar música**, defina a duração, os instrumentos e o andamento. Em **Letra e voz**, escolha voz feminina ou masculina.
+2. Escolha um tema e um idioma. Use **Outra letra** ou escreva um verso por linha. Após editar ou traduzir, revise o sentido e confirme a leitura.
+3. Clique em **Gerar e cantar**. A voz e o acompanhamento compartilham o andamento e a harmonia da criação. A tela mostra o verso e a nota planejada enquanto toca. Uma mudança de BPM ou uma nova versão recalcula o canto.
+4. Para trocar a interpretação mantendo a criação, edite os versos ou a voz e escolha **Cantar nesta música**. Use **Só voz** para ouvi-la ou baixá-la separadamente. Há controle de volume, som seco, sala, eco, voz dupla e rádio. A letra pode ser baixada em TXT.
+
+O número de versos acompanha a duração e o andamento. A 100 BPM, por exemplo, são 4 versos para 15 segundos, 12 para um minuto e 120 para dez minutos. O editor mostra a contagem, o tempo e o BPM. Ao alterar a duração de uma criação, clique em **Gerar e cantar** para ouvir a nova música. As letras editadas ou traduzidas ficam como você as escreveu. O app pode pedir versos mais curtos se faltar tempo.
+
+Na versão 2.9.1, o Aprendiz distribui os ataques das sílabas entre as notas da melodia e as subdivisões do pulso. Reserva espaço para respirar, sustenta as vogais e reduz a atividade de acompanhamento durante o canto. Os instrumentos retomam as frases de resposta nas pausas. Veja [os exemplos usados na calibração e os limites dos testes](CALIBRACAO.md#canto-das-criações).
 
 O Aprendiz combina versos originais por cena, refrão e desfecho em português, inglês, espanhol, francês, italiano, alemão, japonês, coreano, mandarim, russo, hindi, árabe, turco e indonésio. São três temas com alternativas de escrita mais numerosas em português e inglês. Os 131 itens de pronúncia incluem variantes regionais. Em outros idiomas, use sua letra ou a [tradução local do navegador](https://developer.chrome.com/docs/ai/translator-api) quando disponível. Em japonês, escreva em kana. Há filtros de repetições, escrita e pronúncia, mas a verificação automática não garante o sentido de todo texto.
 

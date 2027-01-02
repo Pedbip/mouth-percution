@@ -7,48 +7,83 @@ export function lyricLanguage(lang) {
 }
 export const topics = ['Voltar pra casa', 'Dançar a dois', 'Recomeçar']
 const choose = (pool, rng) => pool[Math.floor(pool.length * rng())]
-const plans = {
-  short: [
-    [0, 2, 4, 5],
-    [1, 3, 4, 5],
-    [4, 5, 6, 7],
-    [0, 3, 4, 5],
-  ],
-  middle: [
-    [0, 1, 2, 3, 4, 5],
-    [0, 1, 4, 5, 6, 7],
-    [0, 2, 4, 5, 6, 7],
-  ],
-  full: [
-    [0, 1, 2, 3, 4, 5, 6, 7, 4, 5],
-    [0, 1, 4, 5, 2, 3, 4, 5, 6, 7],
-    [4, 5, 0, 1, 2, 3, 4, 5, 6, 7],
-  ],
+// One pair at a time. Leave space for breaths, replies and an ending.
+// Clamp the density at the extremes so fast tracks remain singable.
+export function lyricCount(seconds, bpm = 100) {
+  if (seconds < 10) return seconds < 4 ? 1 : 2
+  const pulse = 60 / Math.max(40, Math.min(240, bpm))
+  const line = Math.min(5.9, Math.max(3.55, 4.45 * (pulse / 0.6) ** 0.39))
+  const space = seconds - Math.min(seconds * 0.085, pulse * 8)
+  const pairs = Math.round(space / line / 2)
+  return Math.min(120, Math.max(4, pairs * 2))
 }
-export function writeLyrics({ lang, topic, seed, seconds }) {
+export function writeLyrics({ lang, topic, seed, seconds, bpm }) {
   const code = lyricLanguage(lang)
   if (!code) return ''
   let state = seed >>> 0
   const rng = () =>
     (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296
   const bank = texts[code][topic].split('|').map((s) => s.split('/'))
-  const lines = bank.map((alternatives) => choose(alternatives, rng))
-  if (seconds < 10) return lines.slice(4, seconds < 4 ? 5 : 6).join('\n')
-  const order = choose(
-    seconds < 22 ? plans.short : seconds < 36 ? plans.middle : plans.full,
-    rng,
-  ).slice()
-  if (seconds >= 55 && bank[0].length > 1) {
-    const another = [0, 1, 2, 3].map((i) =>
-      choose(
-        bank[i].filter((s) => s !== lines[i]),
-        rng,
-      ),
-    )
-    lines.push(...another)
-    order.splice(0, order.length, 0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 4, 5, 6, 7)
+  const count = lyricCount(seconds, bpm)
+  const first = bank.map((group) => choose(group, rng))
+  const linePair = (a, b) => [first[a], first[b]]
+  const chorus = linePair(4, 5)
+  if (count <= 2) return chorus.slice(0, count).join('\n')
+  if (count === 4)
+    return [
+      ...choose([linePair(0, 2), linePair(1, 3), linePair(0, 3)], rng),
+      ...chorus,
+    ].join('\n')
+  const result = [...linePair(0, 1), ...linePair(2, 3), ...chorus]
+  const previous = first.slice()
+  function variation(i) {
+    const other = bank[i].filter((x) => x !== previous[i])
+    return (previous[i] = choose(other.length ? other : bank[i], rng))
   }
-  return order.map((i) => lines[i]).join('\n')
+  // Introduce new images in the verses. Keep the hook recognizable.
+  let order = [],
+    turn = 0
+  while (result.length < count - 2) {
+    if (turn % 3 === 2) {
+      result.push(...chorus)
+      turn++
+      continue
+    }
+    if (!order.length) {
+      order = Array.from(
+        { length: Math.floor((bank.length - 8) / 2) },
+        (_, i) => 8 + i * 2,
+      )
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1))
+        ;[order[i], order[j]] = [order[j], order[i]]
+      }
+    }
+    const extra = order.pop()
+    const pair = extra ?? (turn % 3 === 0 ? 0 : 2)
+    if (pair >= 8 || bank[0].length > 1)
+      result.push(variation(pair), variation(pair + 1))
+    else {
+      const [a, b] = choose(
+        pair === 0
+          ? [
+              [0, 2],
+              [1, 3],
+              [0, 1],
+            ]
+          : [
+              [2, 3],
+              [1, 2],
+              [0, 3],
+            ],
+        rng,
+      )
+      result.push(...linePair(a, b))
+    }
+    turn++
+  }
+  if (result.length < count) result.push(...linePair(6, 7))
+  return result.join('\n')
 }
 const scripts = {
   ar: /\p{Script=Arabic}/u,
@@ -73,8 +108,8 @@ export function validateLyrics(text, lang, seconds) {
   const language = baseLanguage(lang)
   const script = scripts[language] || (lyricLanguage(lang) ? latin : null)
   if (!lines.length) throw Error('Escreva uma letra ou peça uma ao Aprendiz.')
-  if (lines.length > 80 || text.length > 4200)
-    throw Error('Use até 80 versos e 4.200 caracteres.')
+  if (lines.length > 120 || text.length > 9600)
+    throw Error('Use até 120 versos e 9.600 caracteres.')
   if (lines.length * 1.5 > seconds)
     throw Error('Há versos demais. Aumente a duração ou encurte a letra.')
   const unique = new Set()
@@ -135,87 +170,4 @@ export function singingScore(events) {
     .sort((a, b) => a.t - b.t)
 }
 
-export function placeLines(score, lines, seconds, bpm, gender, repeat) {
-  if (!score.length)
-    throw Error(
-      'Preciso de uma faixa com notas para cantar. Escolha uma música com melodia.',
-    )
-  const beat = 60 / bpm
-  const start = Math.min(
-    seconds * 0.095,
-    Math.max(0.15, score[0].t, seconds > 24 ? beat * 2 : beat * 0.5),
-  )
-  const available = seconds - start - 0.28
-  const natural = lines.reduce((s, x) => s + x.frames, 0) / 40
-  if (available < natural * 0.79)
-    throw Error(
-      'Falta espaço para cantar com clareza. Use menos palavras ou uma duração maior.',
-    )
-  const cycles = repeat
-    ? Math.min(
-        3,
-        Math.max(1, Math.floor(available / Math.max(18, natural * 1.8))),
-      )
-    : 1
-  const gap = available / cycles
-  const setDuration = Math.min(
-    gap,
-    Math.max(natural * 1.85, lines.length * 3.7),
-  )
-  const out = []
-  const center = gender === 'female' ? 63 : 52
-  const register =
-    12 *
-    Math.round(
-      (center - score.reduce((sum, e) => sum + e.m, 0) / score.length) / 12,
-    )
-  function pitch(m) {
-    m += register
-    while (m > center + 11) m -= 12
-    while (m < center - 10) m += 12
-    return m
-  }
-  for (let cycle = 0; cycle < cycles; cycle++) {
-    const origin = start + cycle * gap
-    const total = lines.reduce((s, x) => s + Math.max(32, x.frames) ** 0.72, 0)
-    let until = origin
-    for (const [index, line] of lines.entries()) {
-      const space = (setDuration * Math.max(32, line.frames) ** 0.72) / total
-      const end = until + space
-      const t = Math.max(
-        start,
-        Math.min(
-          until + 0.12,
-          Math.max(until - 0.12, Math.round(until / beat) * beat),
-        ),
-      )
-      until = end
-      const d = Math.min(
-        5.5,
-        Math.max(0.48, end - t - Math.min(0.18, space * 0.06)),
-        line.frames * 0.025,
-      )
-      if (d < line.frames * 0.016)
-        throw Error(
-          'O verso ' +
-            (index + 1) +
-            ' está longo demais para esta melodia. Divida a frase ou aumente a duração.',
-        )
-      let notes = score.filter((e) => e.t < t + d && e.t + e.d > t)
-      if (!notes.length)
-        notes = [
-          score.reduce((a, b) =>
-            Math.abs(a.t - t) < Math.abs(b.t - t) ? a : b,
-          ),
-        ]
-      notes = notes.map((e) => ({
-        ...e,
-        t: Math.max(0, e.t - t),
-        m: pitch(e.m),
-      }))
-      notes[0].t = 0
-      out.push({ t, index, frames: Math.round(d * 40), notes })
-    }
-  }
-  return out
-}
+export { placeLines } from './vocal-plan.js?v=291'
