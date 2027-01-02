@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#101013" />
     <title>Mouth Percution · Estúdio de voz</title>
     <link rel="icon" href="mark.svg" />
-    <link rel="stylesheet" href="style.css?v=250" />
+    <link rel="stylesheet" href="style.css?v=270" />
     <script type="importmap">
       {
         "imports": {
@@ -15,7 +15,7 @@
           "./scoring.js": "./scoring.js?v=260",
           "./style-player.js": "./style-player.js?v=260",
           "./part-features.js": "./part-features.js?v=240",
-          "./source-panel.js": "./source-panel.js?v=240",
+          "./source-panel.js": "./source-panel.js?v=270",
           "./sources.js": "./sources.js?v=240",
           "./conductor.js": "./conductor.js?v=250",
           "./dsp.js": "./dsp.js?v=240",
@@ -23,11 +23,12 @@
           "./review.js": "./review.js?v=240",
           "./arranger.js": "./arranger.js?v=240",
           "./sync.js": "./sync.js?v=240",
-          "./art.js": "./art.js?v=240",
+          "./art.js": "./art.js?v=270",
           "./audio.js": "./audio.js?v=260",
           "./inspect.js": "./inspect.js?v=250",
           "./orchestra.js": "./orchestra.js?v=240",
           "./panel.js": "./panel.js?v=250",
+          "./segment-panel.js": "./segment-panel.js?v=270",
           "./profiles.js": "./profiles.js?v=240",
           "./routes.js": "./routes.js?v=240"
         }
@@ -38,21 +39,46 @@
     <header>
       <div class="wrap top">
         <h1><img src="mark.svg" width="41" alt="" />mouth-percution</h1>
-        <span class="private"><i></i>Processamento local</span>
-        <button class="plain" id="help">
-          <b data-icon="help"></b>Como usar
+        <div class="switch" role="group" aria-label="Modo de edição">
+          <button id="auto" aria-pressed="true" aria-label="Automático">
+            Auto<span>mático</span></button
+          ><button id="manual" aria-pressed="false">Manual</button>
+        </div>
+        <button class="plain" id="help" aria-label="Como usar">
+          <b data-icon="help"></b><span>Como usar</span>
         </button>
       </div>
     </header>
     <main class="wrap">
+      <nav class="actions" aria-label="Começar uma música">
+        <button id="record" class="action">
+          <b data-art="mic"></b><span>Cantar e gerar</span
+          ><small>Grave com o microfone</small><i data-icon="arrow"></i>
+        </button>
+        <button id="import" class="action">
+          <b data-art="disc"></b><span>Importar áudio</span
+          ><small>MP3, WAV e outros · até 5 min</small><i data-icon="arrow"></i>
+        </button>
+        <button
+          id="create"
+          class="action"
+          aria-expanded="false"
+          aria-controls="generator"
+        >
+          <b data-art="keys"></b><span>Criar música</span
+          ><small>Componha do zero</small><i data-icon="arrow"></i>
+        </button>
+        <input
+          type="file"
+          id="file"
+          accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac"
+          hidden
+        />
+      </nav>
       <div class="modebar">
-        <div class="switch">
-          <button id="auto" aria-pressed="true">Automático</button
-          ><button id="manual" aria-pressed="false">Manual</button>
-        </div>
         <label
           >Entrada
-          <select id="mode">
+          <select id="mode" aria-label="Tipo de entrada">
             <option value="song">Canto → música</option>
             <option value="voice">Canto ou assobio</option>
             <option value="dynamic">Voz por volume</option>
@@ -62,127 +88,123 @@
             <option value="create" hidden>Criação instrumental</option>
           </select></label
         >
-        <button class="mini" id="calibrate" title="Medir o ruído do ambiente">
-          <b data-icon="mic"></b>Calibrar mic
+        <button id="monitor" class="mini">
+          <b data-icon="headset"></b><span>Testar ao vivo</span>
         </button>
+        <button
+          class="mini"
+          id="calibrate"
+          aria-label="Calibrar microfone"
+          title="Medir o ruído do ambiente"
+        >
+          <b data-icon="mic"></b>Calibrar
+        </button>
+        <span class="private"><i></i>Processamento local</span>
       </div>
-      <section id="studio" aria-label="Estúdio de voz">
-        <div class="toolbar">
-          <button id="record" class="primary">
-            <b data-icon="record"></b><span>Gravar</span>
-          </button>
-          <button id="monitor">
-            <b data-icon="headset"></b><span>Testar ao vivo</span>
-          </button>
-          <button id="import"><b data-icon="upload"></b>Importar áudio</button>
-          <button id="create" aria-expanded="false" aria-controls="generator">
-            <b data-icon="wave"></b>Criar música
-          </button>
-          <input
-            type="file"
-            id="file"
-            accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac"
-            hidden
-          />
-          <button id="save" class="light" disabled>
-            <b data-icon="download"></b>Baixar WAV
+
+      <section id="generator" hidden aria-label="Criar música aleatória">
+        <div class="genHead">
+          <strong>Criar do zero</strong
+          ><button class="mini" id="returnTrack">Fechar</button>
+        </div>
+        <div class="genSounds">
+          <p id="genSelection"></p>
+          <button class="plain" id="editSounds">
+            Trocar instrumentos <b data-icon="down"></b>
           </button>
         </div>
-        <section id="generator" hidden aria-label="Criar música aleatória">
-          <div class="genHead">
-            <strong>Criar do zero</strong
-            ><button class="mini" id="returnTrack">Fechar</button>
-          </div>
-          <p id="genSelection"></p>
-          <div class="genFields">
+        <div class="genFields">
+          <label
+            >Estilo<select id="genStyle">
+              <option value="auto">Livre</option>
+              <option value="pop">Pop</option>
+              <option value="brisa">Balanço</option>
+              <option value="space">Ambiente</option>
+              <option value="chip">8-bit</option>
+              <option value="handpan">Handpan</option>
+              <option value="dance">Eletrônica</option>
+            </select></label
+          >
+          <div id="chipControls" hidden>
             <label
-              >Estilo<select id="genStyle">
+              >Clima 8-bit
+              <select id="chipStyle" aria-describedby="chipHint">
                 <option value="auto">Livre</option>
-                <option value="pop">Pop</option>
-                <option value="brisa">Balanço</option>
-                <option value="space">Ambiente</option>
-                <option value="chip">8-bit</option>
-                <option value="handpan">Handpan</option>
-                <option value="dance">Eletrônica</option>
-              </select></label
-            >
-            <div id="chipControls" hidden>
-              <label
-                >Clima 8-bit
-                <select id="chipStyle" aria-describedby="chipHint">
-                  <option value="auto">Livre</option>
-                </select>
-              </label>
-              <span id="chipHint"></span>
+              </select>
+            </label>
+            <span id="chipHint"></span>
+          </div>
+          <div class="genTempo">
+            <div>
+              <label for="genBpm">Andamento</label>
+              <button
+                id="genAuto"
+                class="mini"
+                aria-pressed="true"
+                aria-label="BPM automático pelo estilo"
+              >
+                Auto
+              </button>
             </div>
-            <div class="genTempo">
-              <div>
-                <label for="genBpm">Andamento</label>
-                <button
-                  id="genAuto"
-                  class="mini"
-                  aria-pressed="true"
-                  aria-label="BPM automático pelo estilo"
-                >
-                  Auto
-                </button>
-              </div>
-              <div>
-                <label class="tempo">
-                  <input
-                    id="genBpm"
-                    type="number"
-                    inputmode="numeric"
-                    min="40"
-                    max="240"
-                    step="1"
-                    aria-label="Batidas por minuto"
-                  />
-                  BPM
-                </label>
+            <div>
+              <label class="tempo">
                 <input
-                  type="range"
-                  id="genSpeed"
-                  aria-label="Ajustar andamento"
+                  id="genBpm"
+                  type="number"
+                  inputmode="numeric"
                   min="40"
                   max="240"
                   step="1"
+                  aria-label="Batidas por minuto"
                 />
-              </div>
-            </div>
-            <div class="genLength">
-              <label for="genSeconds"
-                >Duração <output id="genClock">01:00</output></label
-              >
+                BPM
+              </label>
               <input
-                id="genSeconds"
                 type="range"
-                min="15"
-                max="600"
-                value="60"
+                id="genSpeed"
+                aria-label="Ajustar andamento"
+                min="40"
+                max="240"
                 step="1"
               />
-              <div id="durations">
-                <button data-seconds="30">30 s</button
-                ><button data-seconds="60">1 min</button>
-                <button data-seconds="180">3 min</button
-                ><button data-seconds="300">5 min</button>
-                <button data-seconds="600">10 min</button>
-              </div>
             </div>
-            <button class="primary" id="generate">Gerar e ouvir</button>
           </div>
-          <small id="genInfo"
-            >Cada clique em Gerar e ouvir cria uma música do zero com os
-            instrumentos selecionados.</small
-          >
-        </section>
+          <div class="genLength">
+            <label for="genSeconds"
+              >Duração <output id="genClock">01:00</output></label
+            >
+            <input
+              id="genSeconds"
+              type="range"
+              min="15"
+              max="600"
+              value="60"
+              step="1"
+            />
+            <div id="durations">
+              <button data-seconds="30">30 s</button
+              ><button data-seconds="60">1 min</button>
+              <button data-seconds="180">3 min</button
+              ><button data-seconds="300">5 min</button>
+              <button data-seconds="600">10 min</button>
+            </div>
+          </div>
+          <button class="primary" id="generate">
+            <b data-icon="spark"></b>Gerar e ouvir
+          </button>
+        </div>
+        <small id="genInfo"
+          >Cada clique em Gerar e ouvir cria uma música do zero com os
+          instrumentos selecionados.</small
+        >
+      </section>
+      <section id="studio" aria-label="Reprodutor">
         <div class="display">
           <div class="info">
             <b data-icon="wave"></b
             ><strong id="track">Carregando estúdio…</strong>
-            <span id="count"></span>
-            <span id="status" role="status"></span>
+            <span id="demo" hidden>Demo</span><span id="count"></span>
+
             <span id="note">–</span>
             <button
               id="editRange"
@@ -192,9 +214,20 @@
             >
               Trechos
             </button>
+            <button
+              id="save"
+              class="light"
+              aria-label="Baixar WAV"
+              title="Baixar WAV"
+              disabled
+            >
+              <b data-icon="download"></b><span>Baixar WAV</span>
+            </button>
           </div>
+          <span id="status" role="status"></span>
           <div id="scope">
             <canvas id="wave"></canvas>
+            <span id="hoverTime" hidden></span>
             <input
               id="seek"
               type="range"
@@ -224,107 +257,122 @@
             </button>
           </div>
           <div id="ruler" aria-hidden="true"></div>
-          <div id="rangePanel" hidden>
-            <div class="rangeLine">
-              <button id="repeatRange" class="mini" aria-pressed="false">
-                Repetir trecho
-              </button>
-              <span
-                ><button
-                  class="mini"
-                  id="setA"
-                  title="Marcar início na posição atual"
-                >
-                  A aqui
-                </button>
-                <input
-                  id="timeA"
-                  type="text"
-                  aria-label="Início do trecho"
-                  spellcheck="false"
-              /></span>
-              <span
-                ><button
-                  class="mini"
-                  id="setB"
-                  title="Marcar fim na posição atual"
-                >
-                  B aqui
-                </button>
-                <input
-                  id="timeB"
-                  type="text"
-                  aria-label="Fim do trecho"
-                  spellcheck="false"
-              /></span>
-              <button id="whole" class="mini">Tudo</button>
-              <button id="goRange" class="mini">Ouvir de A</button>
-            </div>
-            <small
-              >Arraste na onda para selecionar. Ajuste A e B pelos marcadores ou
-              digite os tempos.</small
-            >
-            <div class="rangeLine">
-              <button
-                id="editParts"
-                class="mini"
-                aria-expanded="false"
-                aria-controls="rangeEditor"
-              >
-                Instrumentos do trecho
-              </button>
-              <button id="nextRegion" class="mini" hidden>+ Novo trecho</button>
-              <select id="regionList" aria-label="Trechos salvos"></select>
-            </div>
-            <div id="rangeEditor" hidden>
-              <div id="rangeParts"></div>
-              <small id="rangeInfo"></small>
-              <div class="rangeLine">
-                <button class="mini" id="muteRest">Silenciar as demais</button>
-                <button class="mini" id="clearRegion">Restaurar padrão</button>
-                <button class="mini" id="undoRegion">Desfazer</button>
-                <button class="mini" id="saveRegion">Aplicar ao trecho</button>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="transport">
-          <button
-            class="icon"
-            title="Voltar ao início"
-            aria-label="Voltar ao início"
-            id="restart"
-            data-icon="back"
-          ></button>
-          <button
-            class="icon circle"
-            id="play"
-            aria-label="Reproduzir"
-            data-icon="play"
-            disabled
-          ></button>
-          <button
-            class="icon"
-            id="loop"
-            title="Repetir trecho A–B"
-            aria-label="Repetir trecho A–B"
-            aria-pressed="false"
-            data-icon="loop"
-          ></button>
-          <time
-            ><span id="time">00:00</span> <em>/</em>
-            <span id="total">00:00</span></time
-          >
-          <div class="switch" role="group" aria-label="Comparar áudio">
-            <button id="original" aria-pressed="false">Original</button
-            ><button id="mix" aria-pressed="true">Arranjo</button>
-          </div>
-          <label class="volume"
-            ><b data-icon="volume"></b
-            ><input id="volume" aria-label="Volume" type="range" value="70"
-          /></label>
         </div>
       </section>
+      <div
+        class="transport"
+        id="transport"
+        role="group"
+        aria-label="Reprodução"
+      >
+        <div id="progress" aria-hidden="true"></div>
+        <button
+          class="icon"
+          title="Voltar ao início"
+          aria-label="Voltar ao início"
+          id="restart"
+          data-icon="back"
+        ></button>
+        <button
+          class="icon circle"
+          id="play"
+          aria-label="Reproduzir"
+          aria-keyshortcuts="Space"
+          title="Reproduzir ou pausar (Espaço)"
+          data-icon="play"
+          disabled
+        ></button>
+        <button
+          class="icon"
+          id="loop"
+          title="Repetir trecho A–B"
+          aria-label="Repetir trecho A–B"
+          aria-pressed="false"
+          data-icon="loop"
+        ></button>
+        <time
+          ><span id="time">00:00</span> <em>/</em>
+          <span id="total">00:00</span></time
+        >
+        <button
+          class="plain"
+          id="toWave"
+          aria-label="Voltar à onda"
+          title="Voltar à onda"
+        >
+          <b data-icon="up"></b><span>Voltar à onda</span>
+        </button>
+        <div class="switch" role="group" aria-label="Comparar áudio">
+          <button id="original" aria-pressed="false">Original</button
+          ><button id="mix" aria-pressed="true">Arranjo</button>
+        </div>
+        <label class="volume"
+          ><b data-icon="volume"></b
+          ><input id="volume" aria-label="Volume" type="range" value="70"
+        /></label>
+      </div>
+      <div id="rangePanel" hidden>
+        <div class="rangeLine bounds">
+          <button id="repeatRange" class="mini" aria-pressed="false">
+            Repetir trecho
+          </button>
+          <span class="rangeLength"
+            >Duração <strong id="rangeDuration"></strong
+          ></span>
+          <span
+            ><button
+              class="mini"
+              id="setA"
+              title="Marcar início na posição atual"
+            >
+              Marcar início A
+            </button>
+            <input
+              id="timeA"
+              type="text"
+              aria-label="Início do trecho"
+              spellcheck="false"
+          /></span>
+          <span
+            ><button class="mini" id="setB" title="Marcar fim na posição atual">
+              Marcar fim B
+            </button>
+            <input
+              id="timeB"
+              type="text"
+              aria-label="Fim do trecho"
+              spellcheck="false"
+          /></span>
+          <button id="whole" class="mini">Selecionar tudo</button>
+          <button id="goRange" class="mini">Ouvir de A</button>
+        </div>
+        <small
+          >Arraste na onda ou digite os tempos. Para marcar enquanto ouve, toque
+          em Marcar início A e depois em Marcar fim B.</small
+        >
+        <div class="rangeLine">
+          <button
+            id="editParts"
+            class="mini"
+            aria-expanded="false"
+            aria-controls="rangeEditor"
+          >
+            Instrumentos do trecho
+          </button>
+          <button id="nextRegion" class="mini" hidden>+ Novo trecho</button>
+          <select id="regionList" aria-label="Trechos salvos"></select>
+        </div>
+        <div id="rangeEditor" hidden>
+          <div id="rangeParts"></div>
+          <small id="rangeInfo"></small>
+          <div class="rangeLine">
+            <button class="mini" id="muteRest">Silenciar as demais</button>
+            <button class="mini" id="clearRegion">Restaurar padrão</button>
+            <button class="mini" id="undoRegion">Desfazer</button>
+            <button class="mini" id="saveRegion">Aplicar ao trecho</button>
+          </div>
+        </div>
+      </div>
       <div class="resultline">
         <p id="guidance" aria-live="polite"></p>
         <div id="songTools" hidden>
@@ -332,7 +380,13 @@
             ><input type="checkbox" id="withVoice" /> Incluir voz
             original</label
           >
-          <button class="mini" id="vary">Outra versão</button>
+          <button
+            class="mini"
+            id="vary"
+            title="Manter o tema e variar o acompanhamento"
+          >
+            <b data-icon="shuffle"></b>Outra versão
+          </button>
         </div>
       </div>
       <div id="learner" hidden>
@@ -388,105 +442,132 @@
           som.</small
         >
       </section>
-      <div id="choose" class="heading">
-        <div class="switch" role="group" aria-label="Escolha do arranjo">
-          <button id="pickStyles">Conjuntos</button>
-          <button id="pickInstruments">Instrumentos</button>
-        </div>
-        <div
-          class="switch"
-          id="quantity"
-          role="group"
-          aria-label="Quantidade de instrumentos"
-        >
-          <button id="single">Só um</button>
-          <button id="combine">Combinar</button>
-        </div>
-      </div>
-      <p id="wholeHint"></p>
-      <div id="tracks" hidden></div>
-      <section id="styles">
-        <div id="presets"></div>
-      </section>
-      <div class="columns">
-        <section class="instruments">
-          <div class="heading">
-            <h2>Instrumentos</h2>
-            <span class="badge" id="active"></span>
-            <button id="all" class="mini">Todos</button>
-            <button id="solo" aria-pressed="false" class="mini">Solo</button>
-          </div>
-          <div id="cards"></div>
-          <div id="kalSettings" hidden>
-            <label
-              >Modelo de Kalimba
-              <select id="kalModel">
-                <option value="">Livre · todas as notas</option>
-              </select>
-            </label>
-            <label
-              >Toque
-              <select id="kalStroke">
-                <option value="">Automático</option>
-              </select>
-            </label>
-            <p>
-              Livre mantém a afinação da música. Cada modelo adapta as notas às
-              lâminas disponíveis.
-            </p>
-          </div>
-        </section>
-        <section class="controls">
-          <div class="heading">
-            <b data-icon="settings"></b>
-            <h2>Ajustes</h2>
-            <button
-              class="plain icon"
-              id="reset"
-              title="Restaurar ajustes"
-              aria-label="Restaurar ajustes"
-              data-icon="reset"
-            ></button>
-          </div>
-          <div class="settings">
-            <label
-              >Efeito<select id="fx">
-                <option value="clean">Natural</option>
-                <option value="chip">8-bit</option>
-                <option value="space">Ambiente</option>
-                <option value="echo">Eco</option>
-              </select></label
-            >
-            <label>Tom<select id="key"></select></label>
-            <label
-              >Escala<select id="scale">
-                <option value="major">Maior</option>
-                <option value="minor">Menor</option>
-                <option value="pent">Pentatônica</option>
-                <option value="chrom">Cromática</option>
-              </select></label
-            >
-            <label class="full"
-              >Correção de afinação <output for="tune"></output
-              ><input id="tune" type="range" value="100"
-            /></label>
-            <label class="full"
-              >Ajuste de ritmo <output for="grid"></output
-              ><input type="range" id="grid" value="25"
-            /></label>
-            <button class="mini" id="detect">Detectar tom</button>
-            <button class="mini" id="harmony" aria-pressed="false">
-              Harmonizar
+      <div class="workspace">
+        <section class="mixer" id="mixer" aria-label="Faixas do arranjo">
+          <div class="paneHead">
+            <h2><b data-icon="wave"></b>Faixas</h2>
+            <button class="plain" id="editTracks">
+              <b data-icon="settings"></b>Editar faixas
             </button>
-            <label class="tempo"
-              >BPM<input
-                id="bpm"
-                type="number"
-                value="100"
-                min="40"
-                max="240"
-                step="1"
-            /></label>
+            <span class="mixKey">M silencia · S toca sozinho</span>
+            <button class="plain" id="goSounds">
+              Instrumentos e ajustes <b data-icon="down"></b>
+            </button>
+          </div>
+          <div id="tracks" hidden></div>
+        </section>
+        <section id="sounds" aria-label="Escolher instrumentos">
+          <div class="paneHead" id="soundsHead">
+            <h2><b data-icon="keys"></b>Escolha os sons</h2>
+            <button class="plain" id="toGenerator">
+              Voltar à criação <b data-icon="up"></b>
+            </button>
+            <button class="plain" id="toTracks">
+              Ver faixas <b data-icon="down"></b>
+            </button>
+          </div>
+          <div id="choose" class="heading">
+            <div class="switch" role="group" aria-label="Escolha do arranjo">
+              <button id="pickStyles">Conjuntos</button>
+              <button id="pickInstruments">Instrumentos</button>
+            </div>
+            <div
+              class="switch"
+              id="quantity"
+              role="group"
+              aria-label="Quantidade de instrumentos"
+            >
+              <button id="single">Só um</button>
+              <button id="combine">Combinar</button>
+            </div>
+          </div>
+          <p id="wholeHint" aria-live="polite"></p>
+          <section id="styles">
+            <div id="presets"></div>
+          </section>
+          <div class="columns">
+            <section class="instruments">
+              <div class="heading">
+                <h2>Instrumentos</h2>
+                <span class="badge" id="active"></span>
+                <button id="all" class="mini">Todos</button>
+                <button id="solo" aria-pressed="false" class="mini">
+                  Solo
+                </button>
+              </div>
+              <div id="cards"></div>
+              <div id="kalSettings" hidden>
+                <label
+                  >Modelo de Kalimba
+                  <select id="kalModel">
+                    <option value="">Livre · todas as notas</option>
+                  </select>
+                </label>
+                <label
+                  >Toque
+                  <select id="kalStroke">
+                    <option value="">Automático</option>
+                  </select>
+                </label>
+                <p>
+                  Livre mantém a afinação da música. Cada modelo adapta as notas
+                  às lâminas disponíveis.
+                </p>
+              </div>
+            </section>
+            <section class="controls">
+              <div class="heading">
+                <b data-icon="settings"></b>
+                <h2>Ajustes</h2>
+                <button
+                  class="plain icon"
+                  id="reset"
+                  title="Restaurar ajustes"
+                  aria-label="Restaurar ajustes"
+                  data-icon="reset"
+                ></button>
+              </div>
+              <div class="settings">
+                <label
+                  >Efeito<select id="fx">
+                    <option value="clean">Natural</option>
+                    <option value="chip">8-bit</option>
+                    <option value="space">Ambiente</option>
+                    <option value="echo">Eco</option>
+                  </select></label
+                >
+                <label>Tom<select id="key"></select></label>
+                <label
+                  >Escala<select id="scale">
+                    <option value="major">Maior</option>
+                    <option value="minor">Menor</option>
+                    <option value="pent">Pentatônica</option>
+                    <option value="chrom">Cromática</option>
+                  </select></label
+                >
+                <label class="full"
+                  >Correção de afinação <output for="tune"></output
+                  ><input id="tune" type="range" value="100"
+                /></label>
+                <label class="full"
+                  >Ajuste de ritmo <output for="grid"></output
+                  ><input type="range" id="grid" value="25"
+                /></label>
+                <button class="mini" id="detect">Detectar tom</button>
+                <button class="mini" id="harmony" aria-pressed="false">
+                  Harmonizar
+                </button>
+                <label class="tempo"
+                  >BPM<input
+                    id="bpm"
+                    type="number"
+                    value="100"
+                    min="40"
+                    max="240"
+                    step="1"
+                /></label>
+              </div>
+            </section>
           </div>
         </section>
       </div>
@@ -544,154 +625,193 @@
       <form method="dialog">
         <button class="icon" aria-label="Fechar" data-icon="close"></button>
       </form>
-      <h2>Da voz ao arranjo</h2>
+      <h2>Como usar</h2>
       <p>
-        Em <strong>Criar música</strong>, escolha os instrumentos, o estilo e a
-        duração de 15 segundos a 10 minutos. Em <strong>Andamento</strong>,
-        digite de 40 a 240 batidas por minuto ou use o controle deslizante.
-        Toque em <strong>Auto</strong> para voltar ao BPM do estilo. Você pode
-        mudar o andamento durante a reprodução.
-        <strong>Gerar e ouvir</strong> cria uma composição instrumental.
-        <strong>Outra versão</strong> varia o arranjo do mesmo tema. Use
-        <strong>Baixar WAV</strong> para guardar a versão antes de voltar ao
-        áudio.
+        Comece cantando, importe um áudio ou crie uma música do zero. Para
+        experimentar, dê play na demonstração.
       </p>
-      <p>
-        No MP3, <strong>Separar faixas</strong> procura vozes de apoio e
-        instrumentos como violão, guitarra e cordas. Toque em
-        <strong>Ouvir</strong> para conferir cada estimativa. Escolha como tocar
-        a voz principal e o apoio nos dois seletores. Se os cantores fizerem a
-        mesma nota, podem continuar juntos. Sons sem identificação clara ficam
-        em <strong>Outros instrumentos</strong>.
-      </p>
-      <p>
-        Em <strong>Ver e ouvir</strong>, compare um trecho da gravação com o som
-        de cada instrumento antes dos ajustes de volume. Escolha de 1 a 12
-        segundos. Troque de parte e toque na onda para localizar uma nota. A
-        onda Original mostra a mistura inteira. As outras mostram o som recriado
-        ou a voz extraída.
-      </p>
-      <p>
-        Em <strong>Canto → música</strong>, toque em
-        <strong>Cantar e gerar</strong>. Cante uma frase no seu ritmo. Toque em
-        <strong>Gerar música</strong> para ouvir a melodia com baixo, acordes e
-        bateria. Para começar com uma gravação, importe o arquivo e escolha
-        Canto → música em Entrada.
-      </p>
-      <p>
-        O arranjo neural escolhe acordes e ritmos a partir das notas, dos
-        acentos e das pausas do canto. Use <strong>Outra versão</strong> para
-        variar o acompanhamento. Marque
-        <strong>Incluir voz original</strong> para misturar a gravação sem
-        correção com os instrumentos. Essa escolha vale também para o WAV do
-        arranjo. No Manual, ajuste a tonalidade ou o andamento. Para tocar só o
-        que você cantou, escolha Canto ou assobio.
-      </p>
-      <p>
-        Use fones com fio para reduzir o atraso e evitar que o microfone capte
-        os instrumentos. Clique em <strong>Calibrar mic</strong> e fique em
-        silêncio por dois segundos.
-      </p>
-      <p>
-        <strong>Testar ao vivo</strong> toca enquanto você canta, sem salvar. Em
-        <strong>Gravar</strong>, cante uma nota de cada vez, com pequenas
-        pausas. Diga “tum, tchá” em Percussão vocal para marcar batidas.
-      </p>
-      <p>
-        <strong>Importar áudio</strong> aceita MP3, WAV e formatos que seu
-        navegador decodifica. Arraste também um arquivo de até 5 minutos. Em
-        Música com banda, o app estima melodia, baixo, acordes e bateria. As
-        estimativas podem falhar quando os instrumentos se sobrepõem. O modo
-        Manual permite escolher até dois instrumentos por parte, ajustar o
-        volume, silenciar (M) e ouvir isoladamente (S).
-      </p>
-      <p>
-        Com o <strong>Otamatone</strong>, o Aprendiz escolhe quando abrir a
-        boca, deslizar entre notas ou aplicar vibrato. Os acordes viram uma
-        sequência de notas. Em <strong>Ver e ouvir</strong>, confira os gestos
-        usados no trecho. Em <strong>Aprendiz → Produção</strong>, o instrumento
-        segue a força de cada nota e a banda recua quando a melodia fica em
-        destaque. Quando encontra outra sequência de notas tocando ao mesmo
-        tempo, o Aprendiz mostra a <strong>2ª melodia</strong>. Ela pode vir de
-        outra voz ou de um instrumento. Use <strong>Ver e ouvir</strong> para
-        conferir e o Manual para mudar o timbre ou silenciar essa parte. Para
-        ouvir a conversão anterior, escolha Equilibrado. Compare a transcrição
-        sem revisão com versões que reduzem possíveis vazamentos, ataques
-        repetidos e saltos de oitava. O modo Mais fiel preserva mais detalhes e
-        o Mais limpo deixa mais espaço para a voz. Para conferir os acordes
-        estimados, o Aprendiz compara as notas da melodia e do baixo com as que
-        continuam soando ao fundo. Em Canto → música, ele usa o movimento da voz
-        para escolher a harmonia. Você pode fixar timbres no Manual. No MP3, a
-        orquestração aproxima os ataques dos instrumentos da pulsação local.
-        Ajuste o ritmo no Manual para mudar a intensidade da correção. Em
-        <strong>Separar voz</strong>, a análise separa o canto e recalcula a
-        banda sobre o acompanhamento. Pode sobrar som de instrumentos na voz e
-        vice-versa. Com notas vocais detectadas,
-        <strong>Recriar banda</strong> compõe outra base para a voz. Use
-        <strong>Voltar à banda</strong> para recuperar o acompanhamento estimado
-        do arquivo. Escolha <strong>Instrumentos</strong> para tocar as notas
-        cantadas ou <strong>Voz + instrumentos</strong> para manter o canto
-        junto. No Manual, use <strong>+ 2º aparelho</strong> na própria parte e
-        ajuste o equilíbrio da dupla. Use <strong>Detalhar bateria</strong> para
-        ajustar bumbo, caixa e chimbal separadamente. Desfazer restaura a
-        análise rápida.
-      </p>
-      <p>
-        No <strong>Automático</strong>, abra <strong>Instrumentos</strong> e
-        toque em uma família para ouvi-la sozinha. Use
-        <strong>Combinar</strong> para acrescentar outras. O app escolhe os
-        timbres de cada parte de acordo com as notas e o andamento. Em
-        <strong>Conjuntos</strong>, você escolhe os instrumentos e o efeito que
-        vão tocar a música.
-      </p>
-      <p>
-        A opção <strong>Automático · instrumento completo</strong> também está
-        disponível no Manual. Escolha um som específico apenas se quiser fixar o
-        timbre das partes melódicas. A bateria continua usando o kit da família.
-      </p>
-      <p>
-        O Manual permite combinar os timbres livremente. O modo Voz por volume
-        alterna os instrumentos pela intensidade. Grito → agudo converte sons
-        fortes em notas agudas mesmo sem altura definida. Não é preciso forçar a
-        voz.
-      </p>
-      <p>
-        Use Detectar tom para estimar a escala após gravar ou importar. Você
-        pode corrigir o resultado manualmente. Com dois ou mais timbres
-        melódicos, Harmonizar distribui a melodia, a terça e a quinta entre
-        eles. Para uma voz instável, teste a pentatônica com 100% de correção.
-        Para preservar semitons, escolha Cromática. O ajuste de ritmo aproxima
-        os ataques da grade de semicolcheias após gravar.
-      </p>
-      <p>
-        Selecione um ou mais instrumentos. <strong>Solo</strong> mantém só um de
-        cada vez. Para criar uma trilha de videogame, escolha
-        <strong>8-bit · Solo</strong> ou combine aparelhos e selecione
-        <strong>Criar música → 8-bit</strong>. Em <strong>Clima 8-bit</strong>,
-        use Livre ou escolha um clima. Para um som mais tranquilo, experimente
-        <strong>Suave</strong>. Ao cantar ou importar um MP3 em Produção, o
-        efeito 8-bit também distribui as notas dos acordes em arpejos para dar
-        espaço à melodia.
-      </p>
-      <p>
-        Para ouvir toques espaçados e notas que continuam vibrando, use
-        <strong>Handpan solo</strong> e <strong>Criar música</strong>. O estilo
-        Handpan também funciona com outros instrumentos selecionados.
-      </p>
-      <p>
-        Abra <strong>Trechos</strong> e arraste sobre a onda.
-        <strong>Repetir trecho</strong> liga ou desliga o loop. Em
-        <strong>Instrumentos do trecho</strong>, escolha os aparelhos para cada
-        faixa e toque em <strong>Aplicar ao trecho</strong>. As escolhas
-        continuam valendo quando a repetição está desligada.
-      </p>
-      <p>
-        Compare <strong>Original</strong> e <strong>Arranjo</strong>. Baixar WAV
-        salva a versão selecionada. Salve antes de trocar de áudio ou fechar a
-        página. Tudo é processado neste dispositivo.
+      <details>
+        <summary>Cantar, gravar ou testar o microfone</summary>
+        <p>
+          Em <strong>Canto → música</strong>, toque em
+          <strong>Cantar e gerar</strong>. Cante uma frase no seu ritmo. Toque
+          em <strong>Gerar música</strong> para ouvir a melodia com baixo,
+          acordes e bateria. Para começar com uma gravação, importe o arquivo e
+          escolha Canto → música em Entrada.
+        </p>
+        <p>
+          Use fones com fio para reduzir o atraso e evitar que o microfone capte
+          os instrumentos. Clique em <strong>Calibrar</strong> e fique em
+          silêncio por dois segundos.
+        </p>
+        <p>
+          <strong>Testar ao vivo</strong> toca enquanto você canta, sem salvar.
+          Em <strong>Gravar</strong>, cante uma nota de cada vez, com pequenas
+          pausas. Diga “tum, tchá” em Percussão vocal para marcar batidas.
+        </p>
+        <p>
+          O arranjo neural escolhe acordes e ritmos a partir das notas, dos
+          acentos e das pausas do canto. Use <strong>Outra versão</strong> para
+          variar o acompanhamento. Marque
+          <strong>Incluir voz original</strong> para misturar a gravação sem
+          correção com os instrumentos. Essa escolha vale também para o WAV do
+          arranjo. No Manual, ajuste a tonalidade ou o andamento. Para tocar só
+          o que você cantou, escolha Canto ou assobio.
+        </p>
+      </details>
+      <details>
+        <summary>Criar uma música do zero</summary>
+        <p>
+          Em <strong>Criar música</strong>, escolha os instrumentos, o estilo e
+          a duração de 15 segundos a 10 minutos. Em <strong>Andamento</strong>,
+          digite de 40 a 240 batidas por minuto ou use o controle deslizante.
+          Toque em <strong>Auto</strong> para voltar ao BPM do estilo. Você pode
+          mudar o andamento durante a reprodução.
+          <strong>Gerar e ouvir</strong> cria uma composição instrumental.
+          <strong>Outra versão</strong> varia o arranjo do mesmo tema. Use
+          <strong>Baixar WAV</strong> para guardar a versão antes de voltar ao
+          áudio.
+        </p>
+        <p>
+          Selecione um ou mais instrumentos. <strong>Solo</strong> mantém só um
+          de cada vez. Para criar uma trilha de videogame, escolha
+          <strong>8-bit · Solo</strong> ou combine aparelhos e selecione
+          <strong>Criar música → 8-bit</strong>. Em
+          <strong>Clima 8-bit</strong>, use Livre ou escolha um clima. Para um
+          som mais tranquilo, experimente <strong>Suave</strong>. Ao cantar ou
+          importar um MP3 em Produção, o efeito 8-bit também distribui as notas
+          dos acordes em arpejos para dar espaço à melodia.
+        </p>
+        <p>
+          Para ouvir toques espaçados e notas que continuam vibrando, use
+          <strong>Handpan solo</strong> e <strong>Criar música</strong>. O
+          estilo Handpan também funciona com outros instrumentos selecionados.
+        </p>
+      </details>
+      <details>
+        <summary>Importar e separar um áudio</summary>
+        <p>
+          <strong>Importar áudio</strong> aceita MP3, WAV e formatos que seu
+          navegador decodifica. Arraste também um arquivo de até 5 minutos. Em
+          Música com banda, o app estima melodia, baixo, acordes e bateria. As
+          estimativas podem falhar quando os instrumentos se sobrepõem. O modo
+          Manual permite escolher até dois instrumentos por parte, ajustar o
+          volume, silenciar (M) e ouvir isoladamente (S).
+        </p>
+        <p>
+          No MP3, <strong>Separar faixas</strong> procura vozes de apoio e
+          instrumentos como violão, guitarra e cordas. Toque em
+          <strong>Ouvir</strong> para conferir cada estimativa. Escolha como
+          tocar a voz principal e o apoio nos dois seletores. Se os cantores
+          fizerem a mesma nota, podem continuar juntos. Sons sem identificação
+          clara ficam em <strong>Outros instrumentos</strong>.
+        </p>
+      </details>
+      <details>
+        <summary>Escolher e combinar instrumentos</summary>
+        <p>
+          No <strong>Automático</strong>, abra <strong>Instrumentos</strong> e
+          toque em uma família para ouvi-la sozinha. Use
+          <strong>Combinar</strong> para acrescentar outras. O app escolhe os
+          timbres de cada parte de acordo com as notas e o andamento. Em
+          <strong>Conjuntos</strong>, você escolhe os instrumentos e o efeito
+          que vão tocar a música.
+        </p>
+        <p>
+          A opção <strong>Automático · instrumento completo</strong> também está
+          disponível no Manual. Escolha um som específico apenas se quiser fixar
+          o timbre das partes melódicas. A bateria continua usando o kit da
+          família.
+        </p>
+      </details>
+      <details>
+        <summary>Ouvir e editar um trecho em loop</summary>
+        <p>
+          Em <strong>Ver e ouvir</strong>, compare um trecho da gravação com o
+          som de cada instrumento antes dos ajustes de volume. Escolha de 1 a 12
+          segundos. Troque de parte e toque na onda para localizar uma nota. A
+          onda Original mostra a mistura inteira. As outras mostram o som
+          recriado ou a voz extraída.
+        </p>
+        <p>
+          Abra <strong>Trechos</strong> e arraste sobre a onda.
+          <strong>Repetir trecho</strong> liga ou desliga o loop. Em
+          <strong>Instrumentos do trecho</strong>, escolha os aparelhos para
+          cada faixa e toque em <strong>Aplicar ao trecho</strong>. As escolhas
+          continuam valendo quando a repetição está desligada.
+        </p>
+      </details>
+      <details>
+        <summary>Ajustar a afinação e o ritmo</summary>
+        <p>
+          O Manual permite combinar os timbres livremente. O modo Voz por volume
+          alterna os instrumentos pela intensidade. Grito → agudo converte sons
+          fortes em notas agudas mesmo sem altura definida. Não é preciso forçar
+          a voz.
+        </p>
+        <p>
+          Use Detectar tom para estimar a escala após gravar ou importar. Você
+          pode corrigir o resultado manualmente. Com dois ou mais timbres
+          melódicos, Harmonizar distribui a melodia, a terça e a quinta entre
+          eles. Para uma voz instável, teste a pentatônica com 100% de correção.
+          Para preservar semitons, escolha Cromática. O ajuste de ritmo aproxima
+          os ataques da grade de semicolcheias após gravar.
+        </p>
+      </details>
+      <details>
+        <summary>O que o Aprendiz faz?</summary>
+        <p>
+          Com o <strong>Otamatone</strong>, o Aprendiz escolhe quando abrir a
+          boca, deslizar entre notas ou aplicar vibrato. Os acordes viram uma
+          sequência de notas. Em <strong>Ver e ouvir</strong>, confira os gestos
+          usados no trecho. Em <strong>Aprendiz → Produção</strong>, o
+          instrumento segue a força de cada nota e a banda recua quando a
+          melodia fica em destaque. Quando encontra outra sequência de notas
+          tocando ao mesmo tempo, o Aprendiz mostra a
+          <strong>2ª melodia</strong>. Ela pode vir de outra voz ou de um
+          instrumento. Use <strong>Ver e ouvir</strong> para conferir e o Manual
+          para mudar o timbre ou silenciar essa parte. Para ouvir a conversão
+          anterior, escolha Equilibrado. Compare a transcrição sem revisão com
+          versões que reduzem possíveis vazamentos, ataques repetidos e saltos
+          de oitava. O modo Mais fiel preserva mais detalhes e o Mais limpo
+          deixa mais espaço para a voz. Para conferir os acordes estimados, o
+          Aprendiz compara as notas da melodia e do baixo com as que continuam
+          soando ao fundo. Em Canto → música, ele usa o movimento da voz para
+          escolher a harmonia. Você pode fixar timbres no Manual. No MP3, a
+          orquestração aproxima os ataques dos instrumentos da pulsação local.
+          Ajuste o ritmo no Manual para mudar a intensidade da correção. Em
+          <strong>Separar voz</strong>, a análise separa o canto e recalcula a
+          banda sobre o acompanhamento. Pode sobrar som de instrumentos na voz e
+          vice-versa. Com notas vocais detectadas,
+          <strong>Recriar banda</strong> compõe outra base para a voz. Use
+          <strong>Voltar à banda</strong> para recuperar o acompanhamento
+          estimado do arquivo. Escolha <strong>Instrumentos</strong> para tocar
+          as notas cantadas ou <strong>Voz + instrumentos</strong> para manter o
+          canto junto. No Manual, use <strong>+ 2º aparelho</strong> na própria
+          parte e ajuste o equilíbrio da dupla. Use
+          <strong>Detalhar bateria</strong> para ajustar bumbo, caixa e chimbal
+          separadamente. Desfazer restaura a análise rápida.
+        </p>
+      </details>
+      <details>
+        <summary>Comparar e baixar o resultado</summary>
+        <p>
+          Compare <strong>Original</strong> e <strong>Arranjo</strong>. Baixar
+          WAV salva a versão selecionada. Salve antes de trocar de áudio ou
+          fechar a página. Tudo é processado neste dispositivo.
+        </p>
+      </details>
+      <p class="shortcuts">
+        <kbd>Espaço</kbd> Tocar ou pausar <kbd>←</kbd><kbd>→</kbd> Voltar ou
+        avançar 5 s
       </p>
     </dialog>
+    <div id="dropHint" hidden>
+      <b data-icon="upload"></b>Solte o áudio para importar<small
+        >Até 5 minutos · 120 MB</small
+      >
+    </div>
     <div id="toast" role="alert" hidden></div>
-    <script type="module" src="app.js?v=260"></script>
+    <script type="module" src="app.js?v=270"></script>
   </body>
 </html>

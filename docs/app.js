@@ -45,7 +45,7 @@ import {
 import { newComposition } from './composition.js'
 import { idea, composeIdea, styles as moods } from './generator.js'
 import { scenes, chipBacking } from './scoring.js'
-import { icon, art } from './art.js'
+import { icon, art, actionArt } from './art.js'
 const $ = (id) => document.getElementById(id)
 const setIcon = (id, name) => ($(id).innerHTML = icon(name, 21))
 const press = (id, val) => $(id).setAttribute('aria-pressed', String(val))
@@ -81,6 +81,7 @@ let catalog,
   worklet,
   file,
   title,
+  demo = true,
   data,
   events = [],
   position = 0,
@@ -214,6 +215,9 @@ function generatorPanel(open) {
   $('generator').hidden = !open
   $('create').setAttribute('aria-expanded', String(open))
   $('returnTrack').textContent = creation ? 'Voltar ao áudio' : 'Fechar'
+  $('returnTrack').title = creation
+    ? 'Sair desta criação e recuperar o áudio anterior. Baixe o WAV antes de sair.'
+    : 'Fechar o criador'
   if (!open && creation) {
     pause()
     const old = creation.previous
@@ -266,6 +270,7 @@ function generate() {
   resetMix()
   arrangeNow()
   play()
+  if ($('play').getBoundingClientRect().bottom > innerHeight) jumpTo('studio')
 }
 const isSong = () => opts().mode === 'song'
 const composing = () => !!creation || isSong() || !!split?.remake
@@ -825,14 +830,15 @@ function drawSelection() {
   press('solo', solo)
   press('single', !combine && chosen.size === 1)
   press('combine', combine)
-  $('wholeHint').textContent =
+  const hint =
     preset !== null
       ? combine
-        ? 'Escolha o primeiro instrumento e depois os que quer combinar.'
+        ? 'Toque no primeiro instrumento para iniciar uma nova combinação.'
         : 'Toque em um instrumento para usá-lo sozinho ou escolha Combinar.'
       : combine
-        ? 'Toque para adicionar ou remover. Os timbres de cada parte são automáticos.'
-        : 'Escolha um instrumento completo. O app escolhe os timbres de cada parte.'
+        ? 'Toque para adicionar ou remover instrumentos.'
+        : 'O Aprendiz escolhe os timbres de cada parte.'
+  $('wholeHint').textContent = $('active').textContent + ' · ' + hint
 }
 function resetKalimba() {
   $('kalModel').value = ''
@@ -941,6 +947,10 @@ function enable() {
   voiceControls()
   const capturing = !!live
   const locked = busy || capturing
+  document.body.classList.toggle('capturing', capturing)
+  $('demo').hidden = !!creation || capturing || !demo
+  $('studio').setAttribute('aria-busy', String(busy || pending))
+  $('editTracks').disabled = busy
   ranges.lock(locked)
   const invalid =
     !file || (!pressed('original') && !events.some((e) => e.gain !== 0))
@@ -986,7 +996,9 @@ function enable() {
   $('play').disabled = locked || pending || invalid
   $('record').disabled = busy || (capturing && live.kind === 'calibrate')
   $('monitor').disabled = busy || (capturing && live.kind !== 'monitor')
-  $('record').lastElementChild.textContent =
+  const recording = live?.kind === 'record'
+  $('record').classList.toggle('recording', recording)
+  $('record').querySelector('span').textContent =
     live?.kind === 'record'
       ? isSong()
         ? 'Gerar música'
@@ -994,14 +1006,16 @@ function enable() {
       : isSong()
         ? 'Cantar e gerar'
         : 'Gravar'
-  $('record').firstElementChild.innerHTML = icon(
-    live?.kind === 'record' ? 'stop' : 'record',
-  )
+  $('record').querySelector('small').textContent = recording
+    ? 'Toque para terminar a gravação'
+    : 'Grave com o microfone'
+  $('record').querySelector('i').innerHTML = icon(recording ? 'stop' : 'arrow')
   $('monitor').lastElementChild.textContent =
     live?.kind === 'monitor' ? 'Encerrar teste' : 'Testar ao vivo'
   $('monitor').classList.toggle('on', live?.kind === 'monitor')
   setIcon('play', player ? 'pause' : 'play')
   $('play').setAttribute('aria-label', player ? 'Pausar' : 'Reproduzir')
+  $('play').classList.toggle('pending', pending)
 }
 const wave = $('wave'),
   pen = wave.getContext('2d')
@@ -1036,15 +1050,33 @@ function overview() {
       max = Math.max(max, a)
     }
   bars = bars.map((a) => (a / max) ** 0.76)
-  const steps = wave.clientWidth < 480 ? 4 : 8
+  drawRuler(duration(), wave.clientWidth)
+  $('total').textContent = fmt(duration())
+  $('seek').setAttribute(
+    'aria-valuetext',
+    fmt(position) + ' de ' + fmt(duration()),
+  )
+  paint()
+}
+function drawRuler(length, width) {
+  // Keep ticks on whole seconds and leave enough room for the final time.
+  const gap = Math.max(0.01, length / Math.max(2, Math.min(12, width / 62)))
+  const step =
+    [0.1, 0.2, 0.5, 1, 2, 3, 5, 10, 15, 20, 30, 60, 90, 120, 180, 300].find(
+      (s) => s >= gap,
+    ) || length
   $('ruler').replaceChildren()
-  for (let i = 0; i <= steps; i++) {
+  const mark = (seconds) => {
     const span = document.createElement('span')
-    span.textContent = fmt((duration() * i) / steps)
+    span.textContent =
+      step < 1 ? seconds.toFixed(1).replace('.', ',') + ' s' : fmt(seconds)
+    span.style.left = (100 * seconds) / length + '%'
     $('ruler').append(span)
   }
-  $('total').textContent = fmt(duration())
-  paint()
+  if (!length) return
+  mark(0)
+  for (let i = 1; i * step <= length - gap; i++) mark(i * step)
+  mark(length)
 }
 function paint() {
   if (!file) return
@@ -1081,6 +1113,12 @@ function paint() {
   pen.fillStyle = '#fef8ef'
   pen.fillRect(pct * (w - 1.5), 1, 1.5, h - 2)
   $('seek').value = pct * 1000
+  $('progress').style.transform = 'scaleX(' + (live ? 0 : pct) + ')'
+  if (!live && !$('tracks').hidden)
+    $('tracks').style.setProperty(
+      '--playhead',
+      ((100 * position) / (songDuration || file.duration)).toFixed(3) + '%',
+    )
   if (split?.stems && !split.remake && !live) {
     $('sourceRows').style.setProperty('--progress', pct * 100 + '%')
     $('sourceTime').textContent = fmt(position)
@@ -1088,7 +1126,14 @@ function paint() {
       if (!seek.matches(':active')) seek.value = pct * 10000
     }
   }
-  $('time').textContent = fmt(live ? live.samples / ctx.sampleRate : position)
+  const time = fmt(live ? live.samples / ctx.sampleRate : position)
+  if ($('time').textContent !== time) {
+    $('time').textContent = time
+    $('seek').setAttribute(
+      'aria-valuetext',
+      time + ' de ' + $('total').textContent,
+    )
+  }
 }
 function redraw() {
   if (!player) return
@@ -1378,8 +1423,9 @@ async function importFile(f) {
     const decoded = await ctx.decodeAudioData(await f.arrayBuffer())
     if (decoded.duration > 300)
       throw Error('Escolha um trecho de até 5 minutos.')
-    if (creation) generatorPanel(false)
+    if (!$('generator').hidden) generatorPanel(false)
     file = decoded
+    demo = false
     title = f.name
     $('mode').value = 'mix'
     if (pressed('auto')) {
@@ -1389,6 +1435,7 @@ async function importFile(f) {
     }
     $('scale').value = 'chrom'
     analyze()
+    if ($('studio').getBoundingClientRect().top < 0) jumpTo('studio')
   } catch (e) {
     busy = false
     enable()
@@ -1553,7 +1600,7 @@ function listen(mic, x) {
 }
 async function start(kind) {
   if (busy || live) return
-  if (creation) generatorPanel(false)
+  if (!$('generator').hidden) generatorPanel(false)
   pause()
   busy = true
   enable()
@@ -1648,6 +1695,7 @@ function finish() {
     }
     if (opts().mode === 'mix') $('mode').value = 'voice'
     title = 'Gravação de voz'
+    demo = false
     analyze(true)
   } else {
     $('track').textContent = title
@@ -1660,6 +1708,70 @@ function slider(el) {
   el.style.setProperty('--pc', el.value + '%')
   const out = document.querySelector('output[for="' + el.id + '"]')
   if (out) out.textContent = el.value + '%'
+}
+function jumpTo(id) {
+  const target = $(id)
+  if (!target.matches('button')) target.tabIndex = -1
+  target.focus({ preventScroll: true })
+  target.scrollIntoView({ block: 'start' })
+}
+function studioNavigation() {
+  for (const el of document.querySelectorAll('[data-art]'))
+    el.innerHTML = actionArt(el.dataset.art)
+  $('editSounds').onclick = $('goSounds').onclick = () => jumpTo('sounds')
+  $('toGenerator').onclick = () => jumpTo('generator')
+  $('toTracks').onclick = () => jumpTo('mixer')
+  $('editTracks').onclick = () => {
+    automatic(false)
+    jumpTo('mixer')
+  }
+  const transport = $('transport')
+  new IntersectionObserver(
+    ([entry]) => {
+      transport.classList.toggle('docked', entry.boundingClientRect.top <= 1)
+    },
+    { rootMargin: '-1px 0px 0px', threshold: 1 },
+  ).observe(transport)
+  $('toWave').onclick = () => jumpTo(live ? 'record' : 'studio')
+  $('loop').addEventListener('click', () => {
+    if (ranges.active && transport.classList.contains('docked'))
+      jumpTo('studio')
+  })
+  const hover = $('hoverTime')
+  $('scope').addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse' || $('seek').disabled) return
+    const rect = $('scope').getBoundingClientRect()
+    const fraction = clamp((e.clientX - rect.left) / rect.width, 0, 1)
+    hover.textContent = fmt(fraction * duration())
+    hover.style.left = clamp(e.clientX - rect.left, 26, rect.width - 26) + 'px'
+    hover.hidden = false
+  })
+  $('scope').onpointerleave = () => (hover.hidden = true)
+  document.addEventListener('keydown', (e) => {
+    if (
+      e.defaultPrevented ||
+      e.altKey ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.shiftKey ||
+      document.querySelector('dialog[open]') ||
+      e.target.closest('input, select, textarea, [contenteditable], summary, a')
+    )
+      return
+    if (e.key === ' ' && !e.target.closest('button')) {
+      e.preventDefault()
+      if (!e.repeat) $('play').click()
+    } else if (
+      ['ArrowLeft', 'ArrowRight'].includes(e.key) &&
+      !$('seek').disabled
+    ) {
+      e.preventDefault()
+      const [a, b] = ranges.active ? ranges.bounds() : [0, duration()]
+      position = clamp(position + (e.key === 'ArrowLeft' ? -5 : 5), a, b)
+      paint()
+      replay()
+    }
+  })
 }
 function bind() {
   ranges = rangePanel({
@@ -1678,10 +1790,19 @@ function bind() {
     score: () => events,
     notify: toast,
   })
+  studioNavigation()
   for (const [id, [label]] of Object.entries(scenes))
     $('chipStyle').add(new Option(label, id))
   $('chipStyle').onchange = previewTempo
-  $('create').onclick = () => generatorPanel($('generator').hidden)
+  $('create').onclick = () => {
+    // Opening the composer again should never discard a generated song.
+    if (!creation) generatorPanel($('generator').hidden)
+    if (
+      !$('generator').hidden &&
+      (creation || $('generate').getBoundingClientRect().bottom > innerHeight)
+    )
+      jumpTo('generator')
+  }
   $('returnTrack').onclick = () => generatorPanel(false)
   $('generate').onclick = generate
   $('genStyle').onchange = previewTempo
@@ -1743,10 +1864,24 @@ function bind() {
     importFile($('file').files[0])
     $('file').value = ''
   }
-  document.ondragover = (e) => e.preventDefault()
+  document.ondragover = (e) => {
+    e.preventDefault()
+    if (
+      e.dataTransfer.types.includes('Files') &&
+      !busy &&
+      !live &&
+      !document.querySelector('dialog[open]')
+    )
+      $('dropHint').hidden = false
+  }
+  document.ondragleave = (e) => {
+    if (!e.relatedTarget) $('dropHint').hidden = true
+  }
+  document.ondragend = () => ($('dropHint').hidden = true)
   document.ondrop = (e) => {
     e.preventDefault()
-    if ($('detail').open) return
+    $('dropHint').hidden = true
+    if (document.querySelector('dialog[open]')) return
     importFile(e.dataTransfer.files[0])
   }
   $('record').onclick = () => {

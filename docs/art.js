@@ -1,4 +1,11 @@
 const paths = {
+  arrow: 'M5 12h14m-6-6 6 6-6 6',
+  down: 'M12 4v16m-6-6 6 6 6-6',
+  up: 'M12 20V4m-6 6 6-6 6 6',
+  spark: 'M10 3q0 9 8 9-8 0-8 9 0-9-8-9 8 0 8-9zM19 2v6m-3-3h6',
+  keys: 'M2 5h20v14H2zM9 5v14m6-14v14M8 5v7h2V5m4 0v7h2V5',
+  shuffle:
+    'M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2q2 0 4-3m6-7q1.5-2 3-2h3m-3-3 3 3-3 3',
   help: 'M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20 M9 9a3 3 0 1 1 4.5 2.6Q12 12.3 12 14 M12 17v.2',
   headset:
     'M3 15v-3a9 9 0 1 1 18 0v3 M3 14a2 2 0 0 1 2-2h2v8H5q-2 0-2-2z M21 14a2 2 0 0 0-2-2h-2v8h2q2 0 2-2z',
@@ -27,6 +34,42 @@ const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('')
 const rect = (x, y, w, h, c, r = 2) =>
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" rx="${r}"/>`
 const dot = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`
+
+// Small illustrations for the three ways to start a track.
+export function actionArt(id) {
+  const shine = (x, y, k) =>
+    `<path transform="translate(${x} ${y}) scale(${k})" d="M0-9Q1-1 8 0Q1 1 0 9Q-1 1-8 0Q-1-1 0-9" fill="#fff3da"/>`
+  const draw = {
+    mic: () => `<g transform="rotate(28 42 37)">
+      <path d="M42 57c0 15 17 6 21 13" fill="none" stroke="#d27165" stroke-width="3"/>
+      ${rect(37, 47, 10, 13, '#703443', 3)}
+      <path d="M32 30h20l-3 25q-7 3-14 0Z" fill="#ff8969" stroke="#ffb88c"/>
+      <path d="m46 33-1 22 4-1 3-21" fill="#c14849"/>
+      ${rect(39, 39, 4, 9, '#723038', 2)}
+      ${dot(42, 23, 17, '#f76e58')}${dot(41, 21, 15, '#ffc59e')}
+      <path d="M27 28Q51 39 57 14A16 16 0 0 1 27 28" fill="#ff9673"/>
+      <path d="M27 22H57M29 16h26M34 11h16M30 28h24M33 26V14m6-4v20m6 0V10m6 4v12" stroke="#ac4953" stroke-width="1.6" stroke-linecap="round"/>
+      ${rect(25, 23, 34, 4, '#fff0d4')}
+    </g><path d="M23 10l6 7m-15 6 9 3m41 14 6 5m-11 3 2 7" stroke="#ff916b" stroke-width="3" stroke-linecap="round"/>${shine(16, 47, 0.64)}`,
+    disc: () => `<g transform="rotate(-10 39 36)">
+      ${rect(12, 12, 50, 50, '#338a90', 6)}${rect(12, 9, 50, 50, '#90eee0', 6)}
+      ${dot(37, 34, 21, '#19313f')}${dot(37, 34, 18, '#233e4c')}
+      <path d="M37 34 19 31a18 18 0 0 1 10-13Zm0 0 18 3A18 18 0 0 1 45 50Z" fill="#4c7984"/>
+      <circle cx="37" cy="34" r="13" stroke="#142e39" fill="none" stroke-width="2"/>
+      ${dot(37, 34, 8, '#ffac7a')}${dot(37, 34, 2.5, '#332a3b')}
+    </g>${dot(60, 48, 15, '#205156')}${dot(60, 46, 14, '#59cabc')}
+      <path d="M60 53V39m-6 6 6-6 6 6" fill="none" stroke="#10353b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${shine(70, 13, 0.72)}`,
+    keys: () => `<g transform="rotate(-12 41 37)">
+      ${rect(9, 20, 64, 40, '#68419d', 6)}${rect(9, 16, 64, 40, '#bb96ff', 6)}
+      ${rect(13, 30, 56, 22, '#302448')}
+      ${many(8, (i) => rect(14 + i * 6.9, 31, 6, 20, '#fff4ea', 1))}
+      ${[1, 2, 4, 5, 6].map((i) => rect(11 + i * 6.9, 30, 5, 13, '#302448', 1)).join('')}
+      ${rect(14, 20, 19, 6, '#352a50')}${rect(16, 22, 10, 2, '#77f6dd')}
+      ${many(4, (i) => dot(42 + 8 * i, 23, 2.7, i === 3 ? '#ff7049' : '#5c447e'))}
+    </g>${shine(18, 14, 0.88)}${shine(32, 10, 0.45)}${shine(74, 56, 0.57)}`,
+  }
+  return `<svg aria-hidden="true" viewBox="0 0 84 72">${draw[id]()}</svg>`
+}
 const keybed = (dark = false) =>
   many(15, (i) =>
     rect(12 + i * 5.2, 39, 4.8, 20, dark ? '#5a5c69' : '#fff3d7', 1),

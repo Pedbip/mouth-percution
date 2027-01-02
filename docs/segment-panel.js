@@ -65,6 +65,7 @@ export function rangePanel({
     const [start, end] = bounds()
     const unit = 100 / (duration() || 1)
     const show = !panel.hidden
+    $('rangeDuration').textContent = timeLabel(end - start)
     $('scope').classList.toggle('selecting', show)
     $('editRange').setAttribute('aria-expanded', String(show))
     for (const id of ['loop', 'repeatRange'])

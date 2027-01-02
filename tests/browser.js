@@ -72,6 +72,76 @@ try {
   assert.equal(await p.textContent('#lane-melody small'), '12 notas')
   assert.equal(await p.inputValue('#mode'), 'song')
   assert.equal(await p.textContent('#count'), '4 partes')
+  await p.hover('#scope')
+  assert.match(await p.textContent('#hoverTime'), /^00:0[45]$/)
+  await p.keyboard.press('ArrowRight')
+  assert.equal(await p.textContent('#time'), '00:05')
+  await p.keyboard.press('ArrowLeft')
+  assert.equal(await p.textContent('#time'), '00:00')
+  await p.keyboard.press('Space')
+  await p.waitForSelector('#play[aria-label="Pausar"]')
+  await p.keyboard.press('Space')
+  await p.waitForSelector('#play[aria-label="Reproduzir"]')
+  await click('restart')
+  await click('help')
+  await p.locator('#tips summary').first().click()
+  assert.ok(await p.isVisible('#tips details[open] p'))
+  await p.keyboard.press('Escape')
+
+  const touch = await browser.newPage({
+    viewport: { width: 390, height: 750 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  touch.setDefaultTimeout(10000)
+  touch.on('pageerror', (e) => errors.push(e.message))
+  await touch.goto(p.url())
+  await touch.waitForSelector('#play:enabled')
+  await touch.tap('#create')
+  await touch.tap('#editSounds')
+  await touch.tap('#pickInstruments')
+  await touch.tap('#omni')
+  await touch.tap('#combine')
+  await touch.tap('#kal')
+  assert.match(await touch.textContent('#genSelection'), /Omnichord.*Kalimba/)
+  await touch.tap('#toGenerator')
+  assert.ok(
+    await touch
+      .locator('#generate')
+      .evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight),
+  )
+  await touch.tap('#toTracks')
+  await touch.waitForSelector('.transport.docked')
+  assert.equal(
+    await touch
+      .locator('#transport')
+      .evaluate((el) => el.getBoundingClientRect().top),
+    0,
+  )
+  await touch.tap('#editTracks')
+  assert.equal(await touch.getAttribute('#manual', 'aria-pressed'), 'true')
+  await touch.tap('#goSounds')
+  await touch.tap('#toWave')
+  await touch.tap('#editRange')
+  await touch.tap('#editParts')
+  await touch.fill('#timeA', '1')
+  await touch.press('#timeA', 'Enter')
+  await touch.fill('#timeB', '3.50')
+  await touch.press('#timeB', 'Enter')
+  assert.equal(await touch.textContent('#rangeDuration'), '00:02.50')
+  for (const width of [320, 360, 390, 768, 1024, 1440]) {
+    await touch.setViewportSize({ width, height: 750 })
+    const fits = await touch.evaluate(
+      () =>
+        document.documentElement.scrollWidth <= innerWidth &&
+        [
+          ...document.querySelectorAll('.rangeLine,.transport,.actions,button'),
+        ].every((el) => el.scrollWidth <= el.clientWidth + 1),
+    )
+    assert.ok(fits, 'Studio controls fit at ' + width + ' px')
+  }
+  await touch.close()
+  console.log('Studio navigation, shortcuts and touch editing OK')
   const oldTempo = await p.inputValue('#bpm')
   await click('create')
   assert.equal(await p.getAttribute('#genAuto', 'aria-pressed'), 'true')
@@ -85,6 +155,8 @@ try {
   await p.waitForSelector('#play[aria-label="Pausar"]')
   await p.waitForFunction(() => window.audible())
   assert.equal(await p.textContent('#total'), '10:00')
+  await click('create')
+  assert.equal(await p.inputValue('#mode'), 'create')
   assert.equal(await p.inputValue('#bpm'), '137')
   await p.press('#genSpeed', 'ArrowRight')
   assert.equal(await p.inputValue('#bpm'), '138')
@@ -140,6 +212,8 @@ try {
   await p.setInputFiles('#file', 'tests/band.mp3')
   await p.waitForSelector('#lane-melody')
   await ready()
+  const marks = await p.locator('#ruler span').allTextContents()
+  assert.ok(marks.length >= 3 && marks.length === new Set(marks).size)
   console.log(await p.textContent('#tracks'))
   assert.equal(await p.textContent('#count'), '4 partes')
   assert.match(await p.textContent('#audit'), /acordes estimados/)
