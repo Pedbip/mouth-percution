@@ -23,7 +23,7 @@ As marcações são locais à sessão e usam segundos, inclusive se você mudar 
 
 Em **Criar música → Andamento**, digite um valor de **40 a 240 BPM** (batidas por minuto) ou arraste o controle. A mudança também funciona durante a reprodução. **Auto** recupera o andamento sugerido pelo estilo. O BPM manual continua nas próximas músicas e variações até você voltar ao automático. A duração permanece exata porque o último acorde se ajusta ao tempo restante.
 
-Escolha um instrumento, combine vários ou use um dos conjuntos. Abra **Criar música**, selecione uma duração entre **15 segundos e 10 minutos** e toque em **Gerar e ouvir**. Em [**Livre**](https://pedbip.github.io/mouth-percution/?v=270&estilo=livre), o gerador leva os instrumentos em conta e compõe do zero. Também é possível escolher Pop, Balanço, Ambiente, 8-bit, Handpan ou Eletrônica.
+Escolha um instrumento, combine vários ou use um dos conjuntos. Abra **Criar música**, selecione uma duração entre **15 segundos e 10 minutos** e toque em **Gerar e ouvir**. Em [**Livre**](https://pedbip.github.io/mouth-percution/?v=271&estilo=livre), o gerador leva os instrumentos em conta e compõe do zero. Também é possível escolher Pop, Balanço, Ambiente, 8-bit, Handpan ou Eletrônica.
 
 ### Aprendiz 2.6
 
@@ -35,17 +35,17 @@ Os links abaixo abrem o estúdio com o estilo selecionado. Cada criação é nov
 
 | Clima | O que ouvir |
 | --- | --- |
-| [Suave](https://pedbip.github.io/mouth-percution/?v=270&estilo=suave) | Melodia arredondada, pausas e baixo mais presente. |
-| [Plataforma](https://pedbip.github.io/mouth-percution/?v=270&estilo=plataforma) | Saltos curtos e respostas entre os tempos fortes. |
-| [Corrida](https://pedbip.github.io/mouth-percution/?v=270&estilo=corrida) | Baixo em movimento e viradas rápidas. |
-| [Aventura](https://pedbip.github.io/mouth-percution/?v=270&estilo=aventura) | Tema cantável e uma segunda voz que responde nas pausas. |
-| [Batalha](https://pedbip.github.io/mouth-percution/?v=270&estilo=batalha) | Graves insistentes e cortes na batida. |
-| [Funk arcade](https://pedbip.github.io/mouth-percution/?v=270&estilo=funk) | Acentos deslocados, notas curtas e baixo sincopado. |
-| [Espacial](https://pedbip.github.io/mouth-percution/?v=270&estilo=espacial) | Notas longas e mais espaço entre os arpejos. |
+| [Suave](https://pedbip.github.io/mouth-percution/?v=271&estilo=suave) | Melodia arredondada, pausas e baixo mais presente. |
+| [Plataforma](https://pedbip.github.io/mouth-percution/?v=271&estilo=plataforma) | Saltos curtos e respostas entre os tempos fortes. |
+| [Corrida](https://pedbip.github.io/mouth-percution/?v=271&estilo=corrida) | Baixo em movimento e viradas rápidas. |
+| [Aventura](https://pedbip.github.io/mouth-percution/?v=271&estilo=aventura) | Tema cantável e uma segunda voz que responde nas pausas. |
+| [Batalha](https://pedbip.github.io/mouth-percution/?v=271&estilo=batalha) | Graves insistentes e cortes na batida. |
+| [Funk arcade](https://pedbip.github.io/mouth-percution/?v=271&estilo=funk) | Acentos deslocados, notas curtas e baixo sincopado. |
+| [Espacial](https://pedbip.github.io/mouth-percution/?v=271&estilo=espacial) | Notas longas e mais espaço entre os arpejos. |
 
-Em [**Handpan solo**](https://pedbip.github.io/mouth-percution/?v=270&estilo=handpan), o som grave do centro alterna com toques no anel e as notas continuam vibrando entre as mãos. Use o estilo **Handpan** para tocar as mesmas ideias com outra seleção de instrumentos.
+Em [**Handpan solo**](https://pedbip.github.io/mouth-percution/?v=271&estilo=handpan), o som grave do centro alterna com toques no anel e as notas continuam vibrando entre as mãos. Use o estilo **Handpan** para tocar as mesmas ideias com outra seleção de instrumentos.
 
-Experimente também [Pop](https://pedbip.github.io/mouth-percution/?v=270&estilo=pop), [Balanço](https://pedbip.github.io/mouth-percution/?v=270&estilo=balanco), [Ambiente](https://pedbip.github.io/mouth-percution/?v=270&estilo=ambiente) e [Eletrônica](https://pedbip.github.io/mouth-percution/?v=270&estilo=eletronica).
+Experimente também [Pop](https://pedbip.github.io/mouth-percution/?v=271&estilo=pop), [Balanço](https://pedbip.github.io/mouth-percution/?v=271&estilo=balanco), [Ambiente](https://pedbip.github.io/mouth-percution/?v=271&estilo=ambiente) e [Eletrônica](https://pedbip.github.io/mouth-percution/?v=271&estilo=eletronica).
 
 As novas redes do Aprendiz escolhem notas, duração, força e ritmo. A cada frase, o gerador também pode ajustar a quantidade de toques e o espaço entre eles, sem mudar o BPM. Em conversões com a sonoridade 8-bit, o modo **Produção** toca as notas dos acordes em sequência, preservando a linha principal e o baixo reconhecidos. Veja [como foi feito o treino e o que os testes medem](CALIBRACAO.md).
 

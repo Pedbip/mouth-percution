@@ -1808,9 +1808,22 @@ function bind() {
   $('genStyle').onchange = previewTempo
   $('genAuto').onclick = () =>
     adjustTempo(pressed('genAuto') ? $('genBpm').value : '')
-  $('genBpm').onchange = () => adjustTempo($('genBpm').value)
-  $('genBpm').onkeydown = (e) => {
-    if (e.key === 'Enter') $('genBpm').blur()
+  // A user can deliberately pin the suggested tempo. When the number ends up
+  // unchanged there is no native change event, even after retyping it.
+  const tempo = $('genBpm')
+  let tempoEdited = false
+  tempo.oninput = () => {
+    tempoEdited = true
+  }
+  tempo.onblur = () => {
+    if (tempoEdited) adjustTempo(tempo.value)
+    tempoEdited = false
+  }
+  tempo.onkeydown = (e) => {
+    if (e.key === 'Enter') {
+      tempoEdited = true
+      tempo.blur()
+    }
   }
   $('genSpeed').oninput = () => {
     press('genAuto', false)
