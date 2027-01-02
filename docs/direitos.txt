@@ -1,0 +1,21 @@
+Mouth Percution © 2027 Pedbip
+
+Site e Aprendiz · todos os direitos reservados
+
+Você pode usar o estúdio e exportar suas criações. O código da aplicação, a interface, as letras-base e o Aprendiz são proprietários. Copiar, modificar, hospedar ou redistribuir esses componentes exige autorização do titular, ressalvados os direitos legais, os termos do GitHub e as licenças de terceiros.
+
+Instrumentos e skill · MIT
+
+O material próprio dos instrumentos, da skill, do renderizador portátil e das ferramentas especificadas nos termos completos é distribuído sob MIT. Mantenha os avisos de autoria, licenças e créditos de terceiros ao compartilhar. Os sons air0 a air3 usam material de Kirkoid sob CC BY 3.0.
+
+Termos completos
+https://github.com/Pedbip/mouth-percution/blob/main/LICENSE.md
+
+Licença MIT
+https://github.com/Pedbip/mouth-percution/blob/main/mouth-percution-composer/LICENSE
+
+Créditos e componentes de terceiros
+https://pedbip.github.io/mouth-percution/credits.html
+
+Downloads e instalação
+https://github.com/Pedbip/mouth-percution#instrumentos-e-skill

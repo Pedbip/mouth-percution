@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#101013" />
     <title>Mouth Percution · Estúdio de voz</title>
     <link rel="icon" href="mark.svg" />
-    <link rel="stylesheet" href="style.css?v=280" />
+    <link rel="stylesheet" href="style.css?v=290" />
     <script type="importmap">
       {
         "imports": {
@@ -27,11 +27,12 @@
           "./arranger.js": "./arranger.js?v=240",
           "./sync.js": "./sync.js?v=240",
           "./art.js": "./art.js?v=280",
-          "./audio.js": "./audio.js?v=280",
+          "./audio.js": "./audio.js?v=290",
+          "./lyric-lines.js": "./lyric-lines.js?v=290",
           "./inspect.js": "./inspect.js?v=280",
           "./orchestra.js": "./orchestra.js?v=280",
           "./segments.js": "./segments.js?v=273",
-          "./panel.js": "./panel.js?v=272",
+          "./panel.js": "./panel.js?v=290",
           "./voice-register.js": "./voice-register.js?v=273",
           "./segment-panel.js": "./segment-panel.js?v=273",
           "./profiles.js": "./profiles.js?v=240",
@@ -234,6 +235,68 @@
           instrumentos selecionados.</small
         >
       </section>
+      <section id="singer" aria-label="Letra e voz">
+        <div class="singHead">
+          <label for="songSinger"><b data-icon="mic"></b> Letra e voz</label>
+          <select id="songSinger">
+            <option value="none">Instrumental</option>
+            <option value="female">Voz feminina</option>
+            <option value="male">Voz masculina</option>
+          </select>
+          <span id="voiceNatural" hidden></span>
+        </div>
+        <fieldset id="lyricFields" hidden>
+          <div class="singOptions">
+            <label
+              >Idioma<select id="lyricLang">
+                <option value="pt-BR">Português (Brasil)</option>
+              </select></label
+            >
+            <label>Tema<select id="lyricTopic"></select></label>
+            <label
+              >Efeito vocal<select id="vocalFx">
+                <option value="dry">Sem efeito</option>
+                <option value="room">Sala suave</option>
+                <option value="echo">Eco no ritmo</option>
+                <option value="double">Voz dupla</option>
+                <option value="radio">Rádio antigo</option>
+              </select></label
+            >
+            <label
+              >Volume <output id="vocalVolume">90%</output
+              ><input type="range" id="vocalLevel" value="90" min="0" max="150"
+            /></label>
+          </div>
+          <div class="lyricHeader">
+            <label for="lyricText">Letra <small id="lyricSize"></small></label>
+            <button class="plain" id="lyricWrite">Outra letra</button>
+            <button class="plain" id="lyricDownload">Baixar TXT</button>
+          </div>
+          <textarea
+            id="lyricText"
+            dir="auto"
+            maxlength="4200"
+            rows="7"
+            spellcheck="true"
+            placeholder="Escreva um verso por linha, sem títulos ou indicações de cena."
+          ></textarea>
+          <label id="lyricConfirm" hidden
+            ><input type="checkbox" id="lyricRead" /> Revisei a letra e ela faz
+            sentido no idioma escolhido.</label
+          >
+          <div class="singActions">
+            <button class="primary" id="lyricApply">Cantar nesta música</button>
+            <button class="mini" id="lyricStop" hidden>Cancelar canto</button>
+            <label><input type="checkbox" id="onlyVocal" /> Só voz</label>
+            <span id="lyricStatus" role="status"></span>
+          </div>
+          <small
+            >Voz sintética experimental. Na primeira vez, o navegador baixa
+            cerca de 130 MB. Letras e áudio ficam no aparelho. A preparação pode
+            demorar alguns minutos.</small
+          >
+        </fieldset>
+      </section>
       <section id="studio" aria-label="Reprodutor">
         <div class="display">
           <div class="info">
@@ -261,6 +324,7 @@
             </button>
           </div>
           <span id="status" role="status"></span>
+          <p id="karaoke" dir="auto" hidden></p>
           <div id="scope">
             <canvas id="wave"></canvas>
             <span id="hoverTime" hidden></span>
@@ -652,6 +716,10 @@
         <span id="catalogInfo"></span
         ><a href="https://github.com/Pedbip/mouth-percution">GitHub ↗</a
         ><a href="credits.html">Créditos</a>
+        <a href="https://github.com/Pedbip/mouth-percution#instrumentos-e-skill"
+          >Baixar instrumentos</a
+        >
+        <a href="direitos.txt">© Pedbip · Direitos</a>
       </footer>
     </main>
     <dialog id="detail" aria-label="Ver e ouvir os instrumentos">
@@ -901,6 +969,6 @@
       >
     </div>
     <div id="toast" role="alert" hidden></div>
-    <script type="module" src="app.js?v=280"></script>
+    <script type="module" src="app.js?v=290"></script>
   </body>
 </html>

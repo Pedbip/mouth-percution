@@ -1,0 +1,4 @@
+interface:
+  display_name: "Mouth Percution Composer"
+  short_description: "Crie músicas com um ou mais instrumentos locais"
+  default_prompt: "Use $mouth-percution-composer para criar uma peça original com os instrumentos instalados e entregar o WAV e a partitura."

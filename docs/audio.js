@@ -231,11 +231,18 @@ export function trigger(bus, layers, e, time, duration) {
                   ? 2
                   : 0
       ] ?? 1
+    const sung =
+      (e.part === 'melody' || e.part === 'voice') &&
+      layers.singing?.gain &&
+      layers.singing.clips.some((clip) => {
+        const t = e.t + (layers.singing.offset || 0) - clip.t
+        return t >= -e.d * 0.5 && t < clip.file.duration
+      })
     const volume =
       color *
       {
-        voice: layers.vocal ? 0.53 : 1,
-        melody: 1,
+        voice: sung ? 0.26 : layers.vocal ? 0.53 : 1,
+        melody: sung ? 0.42 : 1,
         support: layers.choir?.file ? 0.26 : 0.48,
         bass: 0.88,
         chords: 0.38,
@@ -547,6 +554,46 @@ export function trigger(bus, layers, e, time, duration) {
 }
 function vocalTrack(bus, layers, when, offset = 0) {
   const tracks = []
+  const singing = layers.singing
+  if (singing?.gain) {
+    const { ctx } = bus
+    const input = ctx.createGain()
+    input.gain.value = singing.gain * 1.22
+    const fx = singing.fx
+    if (fx === 'radio') {
+      const band = ctx.createBiquadFilter()
+      band.type = 'bandpass'
+      band.frequency.value = 1500
+      band.Q.value = 0.66
+      input.connect(band).connect(gain(ctx, 1.35, bus.dry))
+    } else input.connect(bus.dry)
+    if (fx === 'room') room(ctx, input, bus.dry)
+    if (fx === 'echo' || fx === 'double') {
+      const echo = fx === 'echo'
+      const d = ctx.createDelay(2)
+      d.delayTime.value = echo ? 45 / singing.bpm : 0.023
+      const pan = ctx.createStereoPanner()
+      pan.pan.value = echo ? 0.24 : 0.53
+      input
+        .connect(d)
+        .connect(pan)
+        .connect(gain(ctx, echo ? 0.31 : 0.5, bus.dry))
+      if (echo) d.connect(gain(ctx, 0.26, d))
+    }
+    for (const clip of singing.clips) {
+      const t = clip.t - (singing.offset || 0) - offset
+      if (
+        t + clip.file.duration <= 0 ||
+        t >= (ctx.length ? ctx.length / ctx.sampleRate : Infinity)
+      )
+        continue
+      const src = ctx.createBufferSource()
+      src.buffer = clip.file
+      src.connect(input)
+      src.start(when + Math.max(0, t), Math.max(0, -t))
+      tracks.push(src)
+    }
+  }
   for (const layer of [layers.vocal, layers.choir]) {
     if (!layer || offset >= layer.file.duration) continue
     const src = bus.ctx.createBufferSource()
@@ -800,7 +847,10 @@ export async function renderIdea(events, layers, fx, duration, progress) {
     const score = events
       .filter((e) => e.t >= from && e.t < end)
       .map((e) => ({ ...e, t: e.t - from }))
-    const buf = await render(score, layers, fx, end - from)
+    const local = layers.singing
+      ? { ...layers, singing: { ...layers.singing, offset: from } }
+      : layers
+    const buf = await render(score, local, fx, end - from)
     const skip = first - Math.round(from * sr)
     const keep = first + count < frames ? overlap : 0
     const lead = first ? overlap : 0

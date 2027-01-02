@@ -10,6 +10,7 @@ export const presets = [
   ['8-bit · Trio', 'chip', { sty: 1, omni: 5, chip: 454 }, 'chip'],
   ['8-bit · Arcade', 'sty', { sty: 0, chip: 474 }, 'chip'],
   ['8-bit · Cristal', 'omni', { omni: 9, chip: 471 }, 'chip'],
+  ['8-bit · NES', 'nes', { nes: 0, omni: 5 }, 'chip'],
   ['Atmosfera', 'live', { live: 0, air: 5, sea: 0 }, 'space'],
   ['Pulso eletrônico', 'xy', { xy: 6, sty: 3, sea: 12, body: 8 }, 'echo'],
   ['Voz de bolso', 'ota', { ota: 0, omni: 4, body: 8 }, 'clean'],

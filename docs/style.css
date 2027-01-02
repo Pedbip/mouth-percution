@@ -3015,6 +3015,169 @@ kbd {
     align-self: start;
   }
 }
+#singer {
+  margin-bottom: 14px;
+  padding: 10px 16px;
+  border: 1px solid #40384c;
+  border-radius: 15px;
+  background: linear-gradient(105deg, #211d2b, #17171e);
+}
+.singHead,
+.singHead label,
+.singActions,
+.lyricHeader {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 15px;
+}
+.singHead label {
+  gap: 8px;
+  font: 700 17px Space;
+}
+.singHead b {
+  color: #ff9fc8;
+  display: flex;
+}
+.singHead select {
+  min-height: 38px;
+  width: auto;
+  min-width: 152px;
+}
+#lyricFields {
+  border: 0;
+  padding: 15px 0 6px;
+  min-width: 0;
+  margin: 0;
+}
+.singOptions {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr 1fr;
+  gap: 14px;
+}
+.singOptions label {
+  display: block;
+  font-size: 13px;
+}
+.singOptions select,
+.singOptions input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-top: 7px;
+}
+.singOptions input {
+  margin-top: 22px;
+}
+.singOptions label {
+  min-width: 0;
+}
+#vocalVolume {
+  color: var(--purple);
+  float: right;
+}
+.lyricHeader {
+  margin: 10px 0 5px;
+}
+.lyricHeader label {
+  margin-right: auto;
+}
+#lyricText {
+  display: block;
+  resize: vertical;
+  width: 100%;
+  padding: 12px 16px;
+  min-height: 106px;
+  max-height: 60vh;
+  border-radius: 12px;
+  border: 1px solid #40394e;
+  background: #111117;
+  color: var(--text);
+  font:
+    600 15px/1.6 Manrope,
+    Arial,
+    sans-serif;
+}
+#lyricText:focus {
+  outline: 2px solid var(--purple);
+}
+#lyricConfirm:not([hidden]) {
+  display: block;
+  margin-top: 12px;
+}
+#singer input[type='checkbox'] {
+  accent-color: var(--purple);
+}
+.singActions {
+  margin: 14px 0 10px;
+}
+.singActions label,
+#lyricConfirm {
+  font-size: 13px;
+}
+#lyricStatus {
+  flex: 1 1 240px;
+}
+#lyricStatus.error {
+  color: #ff9b85;
+}
+#voiceNatural,
+#singer small,
+#lyricStatus {
+  color: var(--sub);
+  font-size: 12px;
+  line-height: 1.5;
+}
+#karaoke {
+  color: #ffbcdb;
+  min-height: 1.6em;
+  font: 700 17px/1.5 Manrope;
+  text-align: center;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+footer {
+  flex-wrap: wrap;
+}
+@media (max-width: 720px) {
+  .singOptions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .singOptions select {
+    font-size: 12px;
+    padding-left: 8px;
+  }
+  #singer {
+    padding: 10px;
+  }
+  .singHead {
+    gap: 7px;
+    justify-content: space-between;
+  }
+  .singHead label {
+    font-size: 15px;
+  }
+  .singHead select {
+    max-width: 52%;
+    font-size: 13px;
+  }
+  .lyricHeader {
+    gap: 4px 10px;
+  }
+  .lyricHeader label {
+    width: 100%;
+  }
+  #lyricText {
+    font-size: 16px;
+  }
+  .singActions {
+    gap: 10px;
+  }
+  #singer .primary {
+    padding: 0 13px;
+  }
+}
 #nesSettings {
   container-type: inline-size;
   margin-top: 16px;

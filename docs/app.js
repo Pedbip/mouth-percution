@@ -4,6 +4,7 @@ import models from './kalimba-maps.js'
 import { prepareKalimba, strokes } from './kalimba.js'
 import { nesBank } from './nes.js'
 import { buildNesPanel } from './nes-panel.js'
+import { singerPanel } from './singer-panel.js?v=290'
 import { inspect } from './inspect.js'
 import { revise } from './review.js'
 import { sourceRows } from './source-panel.js'
@@ -87,6 +88,7 @@ const instruments = [
   ['nes', 'NES', 0, 0],
 ].map(([id, name, index, pan]) => ({ id, name, index, pan }))
 let catalog,
+  singer,
   ranges,
   ctx,
   output,
@@ -271,6 +273,7 @@ function adjustTempo(value) {
 }
 function lengthChanged() {
   const seconds = +$('genSeconds').value
+  if (!creation && !$('generator').hidden) singer?.resize(seconds)
   $('genClock').textContent = fmt(seconds)
   $('genSeconds').setAttribute('aria-valuetext', fmt(seconds))
   $('genSeconds').style.setProperty('--pc', ((seconds - 15) / 585) * 100 + '%')
@@ -289,6 +292,7 @@ function generatorPanel(open) {
     ? 'Sair desta criação e recuperar o áudio anterior. Baixe o WAV antes de sair.'
     : 'Fechar o criador'
   if (!open && creation) {
+    singer.reset()
     pause()
     const old = creation.previous
     creation = null
@@ -307,9 +311,13 @@ function generatorPanel(open) {
     arrangeNow()
     overview()
   }
+  if (!creation) singer.resize()
+  singer.refresh()
 }
 function generate() {
   if (busy || live || !data) return
+  singer.resize(+$('genSeconds').value)
+  if (!singer.valid(+$('genSeconds').value)) return
   pause()
   const previous = creation?.previous || {
     split,
@@ -345,7 +353,9 @@ function generate() {
   resetMix()
   arrangeNow()
   play()
-  if ($('play').getBoundingClientRect().bottom > innerHeight) jumpTo('studio')
+  if (singer.active()) jumpTo('singer')
+  else if ($('play').getBoundingClientRect().bottom > innerHeight)
+    jumpTo('studio')
 }
 const isSong = () => opts().mode === 'song'
 const composing = () => !!creation || isSong() || !!split?.remake
@@ -386,7 +396,7 @@ function selection(all = false) {
       featured:
         preset !== null &&
         presets[preset][1] === l.id &&
-        ['kal', 'pan', 'ota', 'chip'].includes(l.id),
+        ['kal', 'pan', 'ota', 'chip', 'nes'].includes(l.id),
       fx: opts().fx,
       bpm: opts().bpm,
     }))
@@ -867,6 +877,13 @@ async function performanceParts() {
     ? ranges.rows
     : selectedRegions(ranges.rows, chosen)
   const { score, groups } = compileRegions(events, regions)
+  const singing = await singer.prepare(
+    ctx,
+    events,
+    opts().bpm,
+    songDuration || file.duration,
+  )
+  if (singing?.solo) return { score: [], layers: { singing } }
   const global = bandLayers()
   const local = {}
   const localIds = new Set()
@@ -887,6 +904,10 @@ async function performanceParts() {
     prepareGroups(local, score, localIds),
   ])
   Object.assign(layers, patches)
+  if (singing) {
+    layers.singing = singing
+    delete layers.vocal
+  }
   for (const [field, key] of [
     ['vocal', isSong() ? 'melody' : 'voice'],
     ['choir', 'support'],
@@ -1133,6 +1154,7 @@ function enable() {
   voiceControls()
   const capturing = !!live
   const locked = busy || capturing
+  singer.lock(locked)
   $('profileToggle').disabled = locked
   $('measureVoice').disabled = busy || (capturing && live.kind !== 'measure')
   $('measureVoice').lastElementChild.textContent =
@@ -1278,6 +1300,7 @@ function drawRuler(length, width) {
   mark(length)
 }
 function paint() {
+  singer.paint(live || pressed('original') || listening ? -1 : position)
   if (!file) return
   if (creation)
     $('track').textContent =
@@ -1349,6 +1372,7 @@ function redraw() {
   drawId = requestAnimationFrame(redraw)
 }
 function pause() {
+  singer?.cancel()
   stopPreview()
   revision++
   listening = null
@@ -1395,7 +1419,7 @@ async function play(source = null) {
       : sequence(ctx, output, score, parts, opts().fx, position, original)
     redraw()
   } catch (e) {
-    fail(e)
+    if (code === revision && !e.canceled) fail(e)
   } finally {
     if (code === revision) {
       pending = false
@@ -1632,6 +1656,7 @@ async function importFile(f) {
     if (decoded.duration > 300)
       throw Error('Escolha um trecho de até 5 minutos.')
     if (!$('generator').hidden) generatorPanel(false)
+    singer.reset()
     file = decoded
     demo = false
     micRecording = false
@@ -1846,6 +1871,7 @@ function listen(mic, x) {
 }
 async function start(kind) {
   if (busy || live) return
+  if (kind === 'record' || kind === 'monitor') singer.reset()
   if (!$('generator').hidden && ['record', 'monitor'].includes(kind))
     generatorPanel(false)
   pause()
@@ -2032,6 +2058,24 @@ function studioNavigation() {
   })
 }
 function bind() {
+  singer = singerPanel({
+    pause,
+    create: generate,
+    notice: toast,
+    track: () => ({
+      planned: !creation && !$('generator').hidden,
+      seconds:
+        !creation && !$('generator').hidden
+          ? +$('genSeconds').value
+          : songDuration || file?.duration || 60,
+      playing: !!player,
+    }),
+    play: (keep) => {
+      if (!keep) position = 0
+      compare(false, false)
+      play()
+    },
+  })
   ranges = rangePanel({
     duration,
     read: () => position,

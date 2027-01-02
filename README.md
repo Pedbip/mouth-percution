@@ -4,6 +4,76 @@
 
 Transforme canto, assobio, percussão vocal ou um MP3 em notas tocadas pelos instrumentos da coleção Composer. O navegador faz a análise, toca o retorno e exporta WAV. Não envia o áudio para um servidor. Ao trocar de arquivo ou fechar a aba, a sessão é descartada.
 
+## Instrumentos e skill
+
+[**Baixar a skill e o renderizador**](https://pedbip.github.io/mouth-percution/downloads/mouth-percution-composer.zip) · [**Baixar só os 12 instrumentos**](https://pedbip.github.io/mouth-percution/downloads/instrumentos.zip) (13,5 MB)
+
+Para usar apenas um instrumento, baixe a skill e um ZIP da tabela. Os pacotes funcionam localmente. Nenhum deles contém o site, HTML, o Aprendiz ou modelos de voz e separação. O ZIP da skill inclui o guia, os exemplos de partitura e um renderizador de WAV. O de instrumentos contém os mesmos arquivos dos 12 pacotes individuais.
+
+| Instrumento | Conteúdo | Download individual |
+|---|---|---|
+| Handpan | 13 timbres e 3 ataques | [pan.zip](https://pedbip.github.io/mouth-percution/downloads/pan.zip) |
+| Omnichord | 40 sons com harpas, teclas, baixos e dois kits | [omni.zip](https://pedbip.github.io/mouth-percution/downloads/omni.zip) |
+| Seaboard | 20 timbres | [sea.zip](https://pedbip.github.io/mouth-percution/downloads/sea.zip) |
+| Stylophone | 10 timbres | [sty.zip](https://pedbip.github.io/mouth-percution/downloads/sty.zip) |
+| Theremin | 32 timbres, 4 com atribuição CC BY | [air.zip](https://pedbip.github.io/mouth-percution/downloads/air.zip) |
+| Chiptune | 500 sons | [chip.zip](https://pedbip.github.io/mouth-percution/downloads/chip.zip) |
+| LIVEN Ø | 128 sons ambientes | [live.zip](https://pedbip.github.io/mouth-percution/downloads/live.zip) |
+| Kaossilator | 100 programas amostrados | [xy.zip](https://pedbip.github.io/mouth-percution/downloads/xy.zip) |
+| Otamatone | 19 timbres e registros | [ota.zip](https://pedbip.github.io/mouth-percution/downloads/ota.zip) |
+| HandMusic | 402 sons corporais, de objetos e sintetizados | [body.zip](https://pedbip.github.io/mouth-percution/downloads/body.zip) |
+| Kalimba | 57 mapas, 11 timbres, 6 articulações e 264 amostras | [kal.zip](https://pedbip.github.io/mouth-percution/downloads/kal.zip) |
+| NES | Síntese de cinco canais com dois pulsos, triângulo, ruído e DPCM | [nes.zip](https://pedbip.github.io/mouth-percution/downloads/nes.zip) |
+
+### Instalar a skill no agente
+
+1. Instale o Node.js 18 ou mais recente. Para os bancos MP3, tenha o FFmpeg no PATH. O NES funciona só com Node. Não é necessário instalar dependências npm para tocar.
+2. Extraia a skill e os instrumentos **na mesma pasta de skills do agente**, permitindo mesclar diretórios. Cada ZIP já começa com `mouth-percution-composer/`. No Codex, use a pasta de skills pessoais, como `~/.agents/skills/` ou `~/.codex/skills/` se já mantiver os Composer ali. Outros agentes com suporte a SKILL.md podem usar seu próprio diretório de skills.
+3. Confira se `SKILL.md`, `scripts/`, `references/` e `instruments/` ficaram lado a lado dentro de `mouth-percution-composer/`. Para guardar os sons à parte, a variável `MOUTH_INSTRUMENTS` deve apontar para a pasta que contém `kal/`, `nes/` ou as outras famílias.
+4. Abra uma nova sessão do agente. Experimente pedir “Use $mouth-percution-composer para criar uma peça original de 30 segundos só na Kalimba, com dinâmica suave. Entregue o WAV e o JSON editável.” Troque a Kalimba pelo instrumento instalado.
+
+Exemplo no PowerShell do Windows, com os dois ZIPs na pasta Downloads. Para ter a coleção inteira, troque `kal.zip` por `instrumentos.zip`.
+
+```powershell
+$destino = Join-Path $HOME ".agents/skills"
+New-Item -ItemType Directory -Path $destino -Force | Out-Null
+Expand-Archive -LiteralPath "$HOME/Downloads/mouth-percution-composer.zip" -DestinationPath $destino -Force
+Expand-Archive -LiteralPath "$HOME/Downloads/kal.zip" -DestinationPath $destino -Force
+Set-Location "$destino/mouth-percution-composer"
+```
+
+No macOS ou Linux, com os mesmos downloads, use o terminal.
+
+```sh
+mkdir -p "$HOME/.agents/skills"
+unzip -o "$HOME/Downloads/mouth-percution-composer.zip" -d "$HOME/.agents/skills"
+unzip -o "$HOME/Downloads/kal.zip" -d "$HOME/.agents/skills"
+cd "$HOME/.agents/skills/mouth-percution-composer"
+```
+
+Teste a instalação na pasta da skill. O comando `list` mostra apenas os pacotes presentes. Escolha arquivos novos para o resultado.
+
+```sh
+node scripts/play.mjs list
+node scripts/play.mjs example kal teste.json
+node scripts/play.mjs check teste.json
+node scripts/play.mjs render teste.json teste.wav
+```
+
+Veja [a partitura portátil](mouth-percution-composer/references/score.md) e [as técnicas de cada instrumento](mouth-percution-composer/references/instruments.md). Os 1.531 MP3 são amostras de notas e ataques. O NES é sintetizado pelo programa. Os pacotes portáteis não incluem os editores e sintetizadores completos das bibliotecas Composer individuais. Para reconstruir os arquivos a partir do repositório execute `python tools/pack_instruments.py`. Para testar os ZIPs isoladamente execute `npm run test:packs`.
+
+### Licenças
+
+**O site e o Aprendiz são proprietários, com todos os direitos reservados a Pedbip.** É permitido usar o estúdio para criar e exportar. Consulte os [termos completos](LICENSE.md) para o escopo e as exceções. O material original da skill, dos instrumentos e das ferramentas portáteis é distribuído sob [MIT](mouth-percution-composer/LICENSE). Preserve os avisos de terceiros em cada pacote. Os timbres air0 a air3 do Theremin exigem o [crédito de Kirkoid](https://pedbip.github.io/mouth-percution/credits.html).
+
+## Letra e voz experimental
+
+Em **Criar música**, defina a duração e o andamento. Em **Letra e voz**, selecione voz feminina ou masculina. Escolha um tema e idioma, use **Outra letra** ou edite um verso por linha. Depois de editar ou traduzir, revise o sentido e marque a confirmação. Clique em **Gerar e cantar**. Para uma faixa já carregada, use **Cantar nesta música**. A voz segue as notas identificadas. Use **Só voz** para ouvi-la ou baixá-la separadamente. Há controle de volume, som seco, sala, eco, voz dupla e rádio. A letra pode ser baixada em TXT.
+
+O Aprendiz combina versos originais por cena, refrão e desfecho em português, inglês, espanhol, francês, italiano, alemão, japonês, coreano, mandarim, russo, hindi, árabe, turco e indonésio. São três temas com alternativas de escrita mais numerosas em português e inglês. Os 131 itens de pronúncia incluem variantes regionais. Em outros idiomas, use sua letra ou a [tradução local do navegador](https://developer.chrome.com/docs/ai/translator-api) quando disponível. Em japonês, escreva em kana. Há filtros de repetições, escrita e pronúncia, mas a verificação automática não garante o sentido de todo texto.
+
+O canto adapta o [modelo de fala Kokoro](docs/singing/NOTICE.md) para controlar duração de vogais, afinação e vibrato. A voz pode ter sotaque ou artefatos, sobretudo nos idiomas sem um timbre nativo. O primeiro uso baixa cerca de 130 MB, incluindo dicionários do eSpeak NG via jsDelivr ou unpkg. O navegador sintetiza localmente sem enviar a letra ou o áudio. A geração pode levar minutos. É possível cancelá-la, e a voz pronta é reutilizada ao mudar o efeito ou o volume. O modo instrumental dispensa esses modelos. O teste `npm run test:singing` requer acesso aos dicionários.
+
 ## Usar o estúdio
 
 Escolha **Cantar e gerar**, **Importar áudio** ou **Criar música**. Para experimentar primeiro, dê play na demonstração. Em **Escolha os sons**, alterne entre conjuntos e instrumentos individuais. Durante a criação, use **Trocar instrumentos** e **Voltar à criação** para ajustar a seleção sem perder os valores de duração e BPM.
@@ -174,7 +244,7 @@ O motor modela a parte sonora da [APU do NES](https://www.nesdev.org/wiki/NES_AP
 
 ## Automático e Manual
 
-O modo **Automático** abre com oito conjuntos de dois ou mais instrumentos. Para usar um só, abra **Instrumentos** e escolha o aparelho. Selecione um estilo e importe um MP3, teste a voz ao vivo ou grave uma ideia. No celular, use fones com fio. Clique em **Calibrar → Medir ruído** e fique em silêncio por dois segundos.
+O modo **Automático** abre com nove conjuntos de dois ou mais instrumentos. Para usar um só, abra **Instrumentos** e escolha o aparelho. Selecione um estilo e importe um MP3, teste a voz ao vivo ou grave uma ideia. No celular, use fones com fio. Clique em **Calibrar → Medir ruído** e fique em silêncio por dois segundos.
 
 | Estilo | Instrumentos |
 |---|---|
@@ -182,6 +252,7 @@ O modo **Automático** abre com oito conjuntos de dois ou mais instrumentos. Par
 | 8-bit · Trio | Stylophone, Omnichord e Chiptune |
 | 8-bit · Arcade | Stylophone e Chiptune |
 | 8-bit · Cristal | Omnichord e Chiptune |
+| 8-bit · NES | NES em destaque e Omnichord |
 | Atmosfera | LIVEN Ø, Theremin e Seaboard |
 | Voz de bolso | Otamatone, Omnichord e HandMusic |
 | Pulso eletrônico | Kaossilator, Stylophone, Seaboard e HandMusic |

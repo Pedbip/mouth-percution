@@ -84,7 +84,14 @@ async function everySelection(label) {
   for (const [i, allowed] of ensembles.entries()) {
     await click('preset' + i)
     assert.deepEqual(new Set(await selected()), new Set(allowed))
-    await check(label + ' preset' + i)
+    const used = await check(label + ' preset' + i)
+    if (allowed.includes('nes')) {
+      assert.ok(used.includes('nes'), label + ' missing NES')
+      assert.ok(
+        used.some((k) => k.startsWith('omni')),
+        label + ' missing Omnichord',
+      )
+    }
   }
   console.log(
     label,

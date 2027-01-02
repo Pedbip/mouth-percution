@@ -11,6 +11,8 @@ const types = {
   '.css': 'text/css',
   '.json': 'application/json',
   '.mp3': 'audio/mpeg',
+  '.zip': 'application/zip',
+  '.bin': 'application/octet-stream',
   '.woff2': 'font/woff2',
   '.svg': 'image/svg+xml',
 }

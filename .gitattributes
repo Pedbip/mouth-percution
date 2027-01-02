@@ -1,0 +1,5 @@
+*.onnx binary
+*.bin binary
+*.zip binary
+*.wasm binary
+*.mp3 binary
