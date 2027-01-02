@@ -84,6 +84,7 @@ function playedSounds(layer, notes) {
       if (e.ota) used.add(gestures[e.ota.gesture])
       if (e.notes?.length > 1) used.add('arpejo')
     }
+    if (layer.id === 'nes' && e.notes?.length > 1) used.add('arpejo')
     if (layer.sweep && e.notes?.length > 1 && e.d > 0.28)
       used.add(layer.sweep.label)
   }

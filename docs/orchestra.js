@@ -1,4 +1,5 @@
 import profiles from './profiles.js'
+import { nesPlan } from './nes.js'
 import { percussion } from './routes.js'
 // A family is a palette. A fixed sound is only used on explicit manual selection.
 // Numeric references address the existing catalogue. Named ones are additional
@@ -258,6 +259,9 @@ function contrast(layer, role, plan, f) {
 export function orchestrate(groups, events, bpm) {
   const result = {}
   const backing = features(events, bpm)
+  const vocal = events.some(
+    (e) => e.part === 'voice' && !e.raw && !e.off && !e.audioOnly,
+  )
   for (const [role, list] of Object.entries(groups)) {
     const f =
       role === 'voice' || role === 'support'
@@ -269,6 +273,7 @@ export function orchestrate(groups, events, bpm) {
       passage.some((e) => e.full) &&
       passage.some((e) => e.full === false)
     result[role] = list.map((layer) => {
+      if (layer.id === 'nes') return nesPlan(layer, role, vocal)
       const p = palette(layer, f)
       const pick = (ref) => sound(layer, ref)
       const plan = { ...layer }

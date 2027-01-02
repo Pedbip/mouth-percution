@@ -1,6 +1,7 @@
 import weights from './part-weights.js'
 import tones from './part-tones.js'
 import fundamentals from './fundamentals.js'
+import { nesFeatures } from './nes.js'
 import { families, roles, styles, passages } from './part-features.js'
 import { strikeSpec, strokeFor, mapTine } from './kalimba.js'
 import { orchestrate, sound, bodyTake, naturalBody } from './orchestra.js'
@@ -52,6 +53,10 @@ export function grade(role, id, fx, context, key) {
 }
 
 function assess(l, key, role, c) {
+  if (l.id === 'nes') {
+    key = nesFeatures(key, l.nes)
+    l = { ...l, id: 'chip' }
+  }
   if (l.id === 'kal' && !percussion(role)) {
     const m = mapTine(l.model, 24 + 72 * c[0])
     key = strikeSpec(
@@ -143,7 +148,7 @@ function pitched(l, role, context, preferred) {
       score: result.fit + bias,
     })
   }
-  if (pinned || l.id === 'body') add(preferred)
+  if (pinned || l.id === 'body' || l.id === 'nes') add(preferred)
   else {
     for (let i = 0; i < l.bank.length; i++) {
       const [, , hit] = l.bank[i]
@@ -231,6 +236,10 @@ function rhythm(l, key, contexts) {
 function options(l, role, contexts) {
   if (percussion(role)) return [rhythm(l, role, contexts)]
   const ctx = contexts[role]
+  if (l.id === 'nes') {
+    const [voice] = pitched(l, role, ctx, l.voice)
+    return [{ ...l, ...voice }]
+  }
   const varying =
     !l.scene &&
     contexts[role + 'Short'] &&
@@ -322,7 +331,9 @@ export function conduct(layers, events, overrides = {}, detailed = false) {
     const poly =
       key === 'chords' && active.length > 1
         ? tonal.filter((l) =>
-            ['omni', 'sea', 'kal', 'pan', 'chip', 'live', 'xy'].includes(l.id),
+            ['omni', 'sea', 'kal', 'pan', 'chip', 'live', 'xy', 'nes'].includes(
+              l.id,
+            ),
           )
         : []
     pool[key] =

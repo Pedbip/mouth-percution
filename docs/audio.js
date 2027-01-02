@@ -1,4 +1,5 @@
 import { express } from './otamatone.js'
+import { prepareNes, nesNote } from './nes-audio.js'
 import { mapTine, mappedNotes, strikeSpec, strokeFor } from './kalimba.js'
 import { weight } from './routes.js'
 import { clamp, harmonyInterval } from './dsp.js'
@@ -13,6 +14,7 @@ function mixFor(layers) {
 }
 const cache = new Map()
 export async function loadSample(ctx, key, [name, root, hit]) {
+  if (key.startsWith('nes')) return prepareNes(ctx, key, hit)
   if (!cache.has(key))
     cache.set(
       key,
@@ -177,6 +179,7 @@ export function rack(ctx, out, fx, production = false, balance) {
     balance,
     dry: limiter,
     stop() {
+      this.nes?.stop()
       master.gain.setTargetAtTime(0, ctx.currentTime, 0.006)
       setTimeout(() => master.disconnect(), 80)
     },
@@ -292,7 +295,9 @@ export function trigger(bus, layers, e, time, duration) {
       ? group.filter((l) => l.id !== 'ota' && l.id !== 'kal')
       : group
     // A recorded clap is one gesture even when a chord contains four notes.
-    const pitched = roll ? together.filter((l) => !l.sample.hit) : together
+    const pitched = together.filter(
+      (l) => l.id !== 'nes' && (!roll || !l.sample.hit),
+    )
     for (const [index, m] of notes.entries()) {
       const players = index ? pitched : together
       if (!players.length) break
@@ -301,6 +306,7 @@ export function trigger(bus, layers, e, time, duration) {
         players,
         {
           m,
+          nesNotes: notes,
           ota: e.ota,
           chipLead: e.chipLead,
           bloom: e.bloom,
@@ -353,8 +359,26 @@ export function trigger(bus, layers, e, time, duration) {
       patch =
         (e.full && (!e.kind || e.kind === 'hat') && l.color) ||
         l.kit?.[e.kind] ||
-        (l.alternate && e.held >= l.boundary ? l.alternate : l.sample),
-      src = ctx.createBufferSource()
+        (l.alternate && e.held >= l.boundary ? l.alternate : l.sample)
+    if (id === 'nes') {
+      const position = layers.indexOf(l)
+      const harmony = ensemble && l.harmony && melodic.indexOf(l) > 0
+      const adjust = (m) =>
+        harmony ? m + harmonyInterval(m, l.harmony, melodic.indexOf(l) % 3) : m
+      const voice = nesNote(
+        bus,
+        l,
+        patch,
+        { ...e, m: adjust(e.m) },
+        time,
+        duration,
+        norm * e.v,
+        (value) => (dynamic ? weight(value, position, layers.length) : 1),
+      )
+      if (voice) voices.push({ ...voice, bend: (m) => voice.bend(adjust(m)) })
+      continue
+    }
+    const src = ctx.createBufferSource()
     const s =
       id === 'kal' && !e.kind
         ? l.strikes?.get(
@@ -713,6 +737,7 @@ export async function render(
       const e = events[i++]
       trigger(bus, layers, e, e.t, e.d)
     }
+    bus.nes?.flush(until)
   }
   schedule(staged ? window : Infinity)
   if (!staged) return ctx.startRendering()
@@ -760,6 +785,14 @@ export async function renderIdea(events, layers, fx, duration, progress) {
     frames = Math.round(duration * sr)
   const parts = [pcmHeader(2, sr, frames * 4)]
   const size = sr * 24
+  // The APU's triangle phase and noise register free-run. A fresh pre-roll
+  // won't have their old phase. Blend 10 ms at each join before mastering.
+  const overlap = Object.values(layers).some(
+    (group) => Array.isArray(group) && group.some((l) => l.id === 'nes'),
+  )
+    ? 441
+    : 0
+  const tails = [null, null]
   for (let first = 0; first < frames; first += size) {
     const from = Math.max(0, first / sr - 8)
     const count = Math.min(size, frames - first)
@@ -769,17 +802,29 @@ export async function renderIdea(events, layers, fx, duration, progress) {
       .map((e) => ({ ...e, t: e.t - from }))
     const buf = await render(score, layers, fx, end - from)
     const skip = first - Math.round(from * sr)
-    const bytes = new DataView(new ArrayBuffer(count * 4))
+    const keep = first + count < frames ? overlap : 0
+    const lead = first ? overlap : 0
+    const bytes = new DataView(new ArrayBuffer((count + lead - keep) * 4))
     for (let c = 0; c < 2; c++) {
       const signal = buf.getChannelData(c)
-      for (let i = 0; i < count; i++) {
+      for (let j = 0; j < lead; j++) {
+        const w = 0.5 - 0.5 * Math.cos((Math.PI * j) / (lead - 1))
+        const pos = skip - lead + j
+        signal[pos] = tails[c][j] * (1 - w) + signal[pos] * w
+      }
+      if (keep) tails[c] = signal.slice(skip + count - keep, skip + count)
+      for (let i = -lead; i < count - keep; i++) {
         const x = signal[skip + i] * 1.46
         const y =
           Math.abs(x) < 0.78
             ? x
             : Math.sign(x) * (0.78 + 0.2 * Math.tanh((Math.abs(x) - 0.78) * 5))
         const fade = Math.min(1, (frames - first - i - 1) / (sr * 0.13))
-        bytes.setInt16(i * 4 + c * 2, Math.round(y * fade * 32767), true)
+        bytes.setInt16(
+          (i + lead) * 4 + c * 2,
+          Math.round(y * fade * 32767),
+          true,
+        )
       }
     }
     parts.push(new Blob([bytes]))

@@ -154,6 +154,24 @@ Para usar um áudio que você já gravou, importe o arquivo e troque a entrada p
 
 O arranjo é criado localmente. O app avalia intervalos entre ataques e alinhamento das notas para estimar a pulsação. Escolhe uma sequência de tríades pela duração, força e posição das notas e procura inversões que suavizem as trocas. O baixo e a bateria seguem essa sequência, com acentos da voz, pausas e uma resolução final. O ritmo usa uma grade regular. Em frases muito curtas, com mudanças de andamento ou pouca definição de altura, a estimativa pode precisar de ajustes no Manual.
 
+## Tocar com o NES
+
+Em **Instrumentos → NES**, cante, importe um áudio ou crie uma faixa. O console funciona sozinho e com **Combinar**. Para ouvir o som direto, use o efeito limpo. Escolha o estilo **8-bit** na criação para obter um arranjo com ritmos e frases desse estilo.
+
+| Canal | O que ouvir |
+|---|---|
+| Pulso 1 | Voz ou melodia principal |
+| Pulso 2 | Respostas, melodia secundária e notas dos acordes alternadas em arpejo |
+| Triângulo | Baixo em 32 passos por ciclo |
+| Ruído | Caixa e chimbal dividindo um gerador de ruído |
+| DPCM | Bumbo sintetizado para o app ou uma amostra local em formato `.dmc` |
+
+Toque no desenho de uma onda para ouvir um exemplo isolado. Use a caixa de seleção para silenciar esse canal na música. Em **Ajustar som do console**, mude entre NTSC e PAL, altere a largura dos pulsos, sua duração e as varreduras de altura. Também há ajustes de duração para o baixo, velocidade dos arpejos, modo e períodos do ruído, sequenciador de quatro ou cinco etapas e velocidade da amostra. **Restaurar** desfaz os ajustes do painel. Amostras de até 4.081 bytes ficam só na memória da aba.
+
+As faixas do arranjo compartilham cinco canais de hardware simulados. Um canal toca uma linha por vez. A voz tem prioridade nas disputas entre notas e a caixa tem prioridade quando coincide com o chimbal. Um trecho de acorde interrompido pode voltar quando a nota de maior prioridade terminar. O Aprendiz usa características de ondas semelhantes do Chiptune para avaliar a combinação. Todo o áudio do NES é sintetizado localmente, inclusive no retorno pelo microfone e no WAV.
+
+O motor modela a parte sonora da [APU do NES](https://www.nesdev.org/wiki/NES_APU), com temporizadores, contadores, envelopes, varreduras, [reprodução DPCM](https://www.nesdev.org/wiki/DMC), [mistura não linear e filtros de saída](https://www.nesdev.org/wiki/APU_Mixer). O controle musical de intensidade, o mixer e os efeitos do estúdio também influenciam o áudio. O escopo exclui a CPU do console, interrupções, acesso à memória de cartuchos e chips de expansão. A simulação trabalha em tempo de áudio, sem precisão de ciclo de CPU.
+
 ## Automático e Manual
 
 O modo **Automático** abre com oito conjuntos de dois ou mais instrumentos. Para usar um só, abra **Instrumentos** e escolha o aparelho. Selecione um estilo e importe um MP3, teste a voz ao vivo ou grave uma ideia. No celular, use fones com fio. Clique em **Calibrar → Medir ruído** e fique em silêncio por dois segundos.
@@ -185,10 +203,10 @@ No Manual, use o seletor de cada parte para trocar o instrumento, o controle des
 
 - O microfone entrega blocos de 10 ms via AudioWorklet. O detector combina YIN, janelas de 44 e 84 ms, análise espectral dos agudos, mediana temporal e histerese. A faixa de teste cobre tons puros de Ré1 a Dó8. A resposta depende do microfone, navegador e saída de áudio. A correção rítmica se aplica após a gravação.
 - Para uma banda, um Worker usa janelas longas para o baixo, médias para a melodia e curtas para transientes, com estimativa de andamento. A harmonia procura tríades maiores e menores a partir das classes de altura e do baixo. As partes são estimativas para ressíntese. Não são os canais de áudio originais. Instrumentos sobrepostos, acordes complexos, ruído e síncopes podem produzir erros. Partes sem evidência suficiente ficam vazias.
-- Para bateria, HandMusic, Chiptune, Handpan, Omnichord e Kaossilator usam kits dos próprios motores. Nas demais famílias, cortes, filtros e mudanças de velocidade transformam sons do próprio instrumento em percussão.
+- Para bateria, HandMusic, Chiptune, Handpan, Omnichord, NES e Kaossilator usam kits dos próprios motores. Nas demais famílias, cortes, filtros e mudanças de velocidade transformam sons do próprio instrumento em percussão.
 - O HandMusic automático usa as 56 gravações corporais como banco de sons. O ritmo de cada linha ganha batidas, e um acorde recebe um único ataque. Em **Manual → HandMusic → Batidas afinadas**, você pode habilitar ressonâncias melódicas de palmas, estalos, dedos e peito. Os sons sintéticos de objetos ficam disponíveis na seleção manual de timbres.
 - A Kalimba usa quatro registros de referência por toque e deixa cada nota decair sem repetição. Nos outros timbres o sampler transpõe uma referência por som. Há mudanças de duração e cor nas extremidades da faixa. Efeitos e percussões podem ter altura fixa. Os sons são modelos e amostras dos motores Composer. O arranjo automático não reproduz todas as funções de cada aparelho físico. O WAV do arranjo é estéreo PCM de 16 bits a 44,1 kHz com normalização de pico. O efeito 8-bit quantiza a amplitude antes da mixagem final.
-- Há 1.260 sons selecionáveis em 11 bibliotecas. Os 1.531 MP3 incluem 253 variações adicionais da Kalimba e 18 articulações auxiliares de outros instrumentos. Veja os [créditos](https://pedbip.github.io/mouth-percution/credits.html).
+- Há 12 instrumentos. Além do NES com síntese em tempo real, há 1.260 sons selecionáveis em 11 bibliotecas. Os 1.531 MP3 incluem 253 variações adicionais da Kalimba e 18 articulações auxiliares de outros instrumentos. Veja os [créditos](https://pedbip.github.io/mouth-percution/credits.html).
 
 | Biblioteca | Sons |
 | --- | ---: |

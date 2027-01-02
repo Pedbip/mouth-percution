@@ -75,7 +75,7 @@ try {
   const ensembles = await p.locator('#presets button small').allTextContents()
   assert.equal(ensembles.length, 8)
   assert.ok(ensembles.every((names) => names.split(' · ').length >= 2))
-  assert.equal(await p.locator('#cards button').count(), 11)
+  assert.equal(await p.locator('#cards button').count(), 12)
   await p.hover('#scope')
   assert.match(await p.textContent('#hoverTime'), /^00:0[45]$/)
   await p.keyboard.press('ArrowRight')
@@ -321,6 +321,7 @@ try {
     'live',
     'sty',
     'body',
+    'nes',
     'kal',
   ]) {
     requests.length = 0
@@ -591,7 +592,7 @@ try {
   await click('detect')
   await click('harmony')
   await p.selectOption('#fx', 'chip')
-  assert.equal(await p.textContent('#active'), '11 ativos')
+  assert.equal(await p.textContent('#active'), '12 ativos')
   async function save(name) {
     const download = p.waitForEvent('download')
     await click('save')

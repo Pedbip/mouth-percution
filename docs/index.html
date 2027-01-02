@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#101013" />
     <title>Mouth Percution · Estúdio de voz</title>
     <link rel="icon" href="mark.svg" />
-    <link rel="stylesheet" href="style.css?v=273" />
+    <link rel="stylesheet" href="style.css?v=280" />
     <script type="importmap">
       {
         "imports": {
@@ -17,22 +17,25 @@
           "./part-features.js": "./part-features.js?v=240",
           "./source-panel.js": "./source-panel.js?v=270",
           "./sources.js": "./sources.js?v=240",
-          "./conductor.js": "./conductor.js?v=273",
+          "./conductor.js": "./conductor.js?v=280",
+          "./nes.js": "./nes.js?v=280",
+          "./nes-audio.js": "./nes-audio.js?v=280",
+          "./nes-panel.js": "./nes-panel.js?v=280",
           "./dsp.js": "./dsp.js?v=240",
           "./band.js": "./band.js?v=240",
           "./review.js": "./review.js?v=240",
           "./arranger.js": "./arranger.js?v=240",
           "./sync.js": "./sync.js?v=240",
-          "./art.js": "./art.js?v=270",
-          "./audio.js": "./audio.js?v=273",
-          "./inspect.js": "./inspect.js?v=273",
-          "./orchestra.js": "./orchestra.js?v=273",
+          "./art.js": "./art.js?v=280",
+          "./audio.js": "./audio.js?v=280",
+          "./inspect.js": "./inspect.js?v=280",
+          "./orchestra.js": "./orchestra.js?v=280",
           "./segments.js": "./segments.js?v=273",
           "./panel.js": "./panel.js?v=272",
           "./voice-register.js": "./voice-register.js?v=273",
           "./segment-panel.js": "./segment-panel.js?v=273",
           "./profiles.js": "./profiles.js?v=240",
-          "./routes.js": "./routes.js?v=240"
+          "./routes.js": "./routes.js?v=280"
         }
       }
     </script>
@@ -533,6 +536,43 @@
                 </button>
               </div>
               <div id="cards"></div>
+              <section
+                id="nesSettings"
+                aria-label="Canais de áudio do NES"
+                hidden
+              >
+                <div class="nesHeader">
+                  <h3>NES <span>5 canais</span></h3>
+                  <button class="plain" id="nesReset">Restaurar</button>
+                </div>
+                <p>
+                  Toque na onda para ouvir o canal sozinho. Desmarque para tirar
+                  do arranjo.
+                </p>
+                <div id="nesChannels"></div>
+                <details>
+                  <summary>Ajustar som do console</summary>
+                  <div id="nesControls"></div>
+                  <p>
+                    O arpejo toca as notas do acorde em sequência. A varredura
+                    faz a nota subir ou descer enquanto toca.
+                  </p>
+                  <div class="nesFile">
+                    <label class="mini"
+                      >Carregar .dmc<input
+                        type="file"
+                        id="nesFile"
+                        accept=".dmc"
+                    /></label>
+                    <span id="nesSampleName" aria-live="polite"></span>
+                    <button class="plain" id="nesClear" hidden>Remover</button>
+                  </div>
+                  <p>
+                    Uma amostra DPCM de até 4.081 bytes substitui o bumbo só
+                    nesta sessão.
+                  </p>
+                </details>
+              </section>
               <div id="kalSettings" hidden>
                 <label
                   >Modelo de Kalimba
@@ -861,6 +901,6 @@
       >
     </div>
     <div id="toast" role="alert" hidden></div>
-    <script type="module" src="app.js?v=273"></script>
+    <script type="module" src="app.js?v=280"></script>
   </body>
 </html>

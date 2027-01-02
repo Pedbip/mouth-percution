@@ -3015,6 +3015,186 @@ kbd {
     align-self: start;
   }
 }
+#nesSettings {
+  container-type: inline-size;
+  margin-top: 16px;
+  padding: 16px;
+  background: #14141b;
+  border: 1px solid #393841;
+  border-radius: 16px;
+}
+.nesHeader,
+.nesHeader h3,
+.nesFile,
+.nesVoice label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.nesHeader {
+  justify-content: space-between;
+}
+.nesHeader h3 {
+  font: 700 19px Space;
+  margin: 0;
+}
+.nesHeader span {
+  color: var(--sub);
+  font-size: 13px;
+}
+#nesSettings p {
+  margin: 4px 0 12px;
+  color: var(--sub);
+  font-size: 13px;
+  line-height: 1.6;
+}
+#nesChannels,
+#nesControls {
+  display: grid;
+  gap: 8px;
+}
+#nesChannels {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.nesVoice {
+  background: #22222b;
+  border-radius: 10px;
+  min-width: 0;
+  padding: 5px;
+}
+.nesVoice.off {
+  opacity: 0.59;
+}
+.nesVoice button {
+  display: flex;
+  align-items: center;
+  padding: 0 9px;
+  color: var(--ink);
+  background: #111118;
+  border: 1px solid transparent;
+  height: 40px;
+  width: 100%;
+  gap: 6px;
+  border-radius: 7px;
+}
+.nesVoice button:hover,
+.nesVoice button:focus-visible {
+  border-color: var(--ink);
+}
+.nesVoice button:active {
+  background: #353442;
+}
+.nesVoice button svg:last-child {
+  width: min(65%, 80px);
+  stroke: currentColor;
+  stroke-width: 1.4;
+  fill: none;
+}
+.nesVoice label {
+  cursor: pointer;
+  align-items: flex-start;
+  padding: 8px 4px 4px;
+  gap: 6px;
+  font: 700 14px Space;
+}
+.nesVoice input[type='checkbox'] {
+  accent-color: var(--ink);
+  margin: 2px 0 0;
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.nesVoice small {
+  display: block;
+  color: var(--sub);
+  font: 600 11px Manrope;
+  margin-top: 3px;
+}
+#nesSettings details {
+  margin-top: 12px;
+  border-top: 1px solid var(--border);
+}
+#nesSettings summary {
+  cursor: pointer;
+  padding: 12px 0 0;
+  font-size: 14px;
+  color: var(--purple);
+}
+#nesControls {
+  grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr));
+  margin: 14px 0;
+}
+#nesControls label {
+  display: grid;
+  font-size: 12px;
+  gap: 5px;
+  min-width: 0;
+}
+#nesControls select {
+  min-width: 0;
+  width: 100%;
+  font-size: 13px;
+  text-overflow: ellipsis;
+}
+.nesFile {
+  flex-wrap: wrap;
+}
+.nesFile label {
+  position: relative;
+  cursor: pointer;
+  overflow: hidden;
+  border: 1px solid #46444e;
+  border-radius: 8px;
+  padding: 9px 12px;
+  background: #282831;
+}
+.nesFile label:focus-within {
+  outline: 2px solid var(--purple);
+}
+.nesFile input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  cursor: pointer;
+  width: 100%;
+}
+.nesFile span {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+#nesSettings details p:last-child {
+  margin-bottom: 0;
+}
+@container (max-width:665px) {
+  #nesChannels {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+  }
+  .nesVoice {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .nesVoice button {
+    width: 90px;
+  }
+  .nesVoice label {
+    padding: 2px 0;
+    flex: 1;
+  }
+  .nesVoice small {
+    margin-top: 0;
+  }
+}
+@container (min-width:282px) and (max-width:490px) {
+  #nesControls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #nesControls select {
+    padding-left: 8px;
+    font-size: 12px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *:before,

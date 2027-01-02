@@ -26,8 +26,14 @@ await p.addInitScript(() => {
     return buffer
   }
   window.keys = []
+  window.nesFrames = new WeakSet()
   AudioBufferSourceNode.prototype.start = function (...args) {
-    window.keys.push(names.get(this.buffer) || 'EXTRA')
+    window.keys.push(
+      names.get(this.buffer) ||
+        (window.nesFrames.has(this.buffer.getChannelData(0).buffer)
+          ? 'nes'
+          : 'EXTRA'),
+    )
     return start.apply(this, args)
   }
 })
@@ -90,6 +96,14 @@ async function everySelection(label) {
 }
 try {
   await p.goto(process.env.TEST_URL || 'http://127.0.0.1:4291')
+  await p.evaluate(async () => {
+    const { NesPlayer } = await import('./nes-stream.js?v=280')
+    const fill = NesPlayer.prototype.fill
+    NesPlayer.prototype.fill = function (out, first) {
+      window.nesFrames.add(out.buffer)
+      fill.call(this, out, first)
+    }
+  })
   await ready()
   await p.setInputFiles('#file', 'tests/band.mp3')
   await p.waitForFunction(

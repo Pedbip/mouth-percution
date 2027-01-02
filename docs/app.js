@@ -2,6 +2,8 @@ import { articulate } from './otamatone.js'
 import { responses } from './part-features.js'
 import models from './kalimba-maps.js'
 import { prepareKalimba, strokes } from './kalimba.js'
+import { nesBank } from './nes.js'
+import { buildNesPanel } from './nes-panel.js'
 import { inspect } from './inspect.js'
 import { revise } from './review.js'
 import { sourceRows } from './source-panel.js'
@@ -82,6 +84,7 @@ const instruments = [
   ['ota', 'Otamatone', 0, -0.08],
   ['body', 'HandMusic', 0, 0.1],
   ['kal', 'Kalimba', 0, 0.14],
+  ['nes', 'NES', 0, 0],
 ].map(([id, name, index, pan]) => ({ id, name, index, pan }))
 let catalog,
   ranges,
@@ -374,6 +377,7 @@ function selection(all = false) {
           : (models[$('kalModel').value]?.voice ?? l.index),
       }),
       hit: catalog[l.id][l.index][2],
+      beat: opts().mode === 'beat',
       bank: catalog[l.id],
       learn: composing() || opts().review !== 'off',
       scene: creation?.plan.scene,
@@ -923,6 +927,7 @@ function drawSelection() {
     .map((l) => l.name)
     .join(' · ')
   $('kalSettings').hidden = !chosen.has('kal') || pressed('auto')
+  $('nesSettings').hidden = !chosen.has('nes')
   for (const { id } of instruments) {
     const on = chosen.has(id)
     press(id, on)
@@ -951,7 +956,47 @@ function resetKalimba() {
   $('kalModel').value = ''
   $('kalStroke').value = ''
 }
+async function previewNes(index) {
+  if (busy || live) return
+  pause()
+  const token = previewRevision
+  try {
+    await init()
+    const sample = await loadSample(ctx, 'nes' + index, nesBank[index])
+    if (token !== previewRevision || live || busy || player) return
+    const nes = instruments.find((l) => l.id === 'nes').nes
+    const bus = (previewBus = rack(ctx, output, 'clean'))
+    const layer = { id: 'nes', sample, nes: { ...nes, muted: [] } }
+    const start = ctx.currentTime + 0.025
+    trigger(
+      bus,
+      [layer],
+      {
+        m: index === 2 ? 45 : 64,
+        v: 0.67,
+        kind: index === 3 ? 'snare' : index === 4 ? 'kick' : null,
+      },
+      start,
+      0.55,
+    )
+    if (index === 3)
+      trigger(bus, [layer], { m: 60, v: 0.48, kind: 'hat' }, start + 0.27, 0.09)
+    setTimeout(
+      () => {
+        if (previewBus === bus) stopPreview()
+      },
+      index === 4 ? 8800 : 960,
+    )
+  } catch (e) {
+    fail(e)
+  }
+}
 function buildCards() {
+  instruments.find((l) => l.id === 'nes').nes = buildNesPanel(
+    () => changeSound(null, true),
+    previewNes,
+    toast,
+  )
   for (const [id, m] of Object.entries(models)) {
     const suffix = m.source === 'Virtual' ? ' · virtual' : ''
     $('kalModel').add(new Option(m.name + suffix, id))
@@ -980,7 +1025,11 @@ function buildCards() {
     )
     if (id === 'body')
       select.add(new Option('Batidas afinadas · melodia e baixo', 'tuned'))
-    catalog[id].forEach(([n], i) => select.add(new Option(n, i)))
+    if (id === 'nes') select.ariaLabel = 'Canal principal do NES'
+    catalog[id].forEach(([n, , hit], i) => {
+      if (id !== 'nes' || !hit)
+        select.add(new Option(id === 'nes' ? 'Principal · ' + n : n, i))
+    })
     select.value = 'auto'
     select.onchange = () => {
       l.tunedBody = id === 'body' && select.value === 'tuned'
@@ -1050,8 +1099,11 @@ function selectArrangement() {
   if (!live && events.length && (pressed('original') || listening))
     compare(false, false)
 }
-async function changeSound(preview) {
-  selectArrangement()
+async function changeSound(preview, parametersOnly = false) {
+  if (parametersOnly) {
+    stopPreview()
+    if (!live && (pressed('original') || listening)) compare(false, false)
+  } else selectArrangement()
   drawSelection()
   if (!live && data && chipArrangement !== useBrokenChords()) {
     arrangeNow()
@@ -1093,6 +1145,11 @@ function enable() {
   $('editTracks').disabled = busy
   ranges.lock(locked)
   $('useRegionSounds').disabled = locked
+  for (const el of document.querySelectorAll(
+    '#nesSettings button,#nesSettings input,#nesSettings select',
+  )) {
+    el.disabled = busy || (capturing && !!el.closest('#nesChannels button'))
+  }
   const invalid =
     !file || (!pressed('original') && !events.some((e) => e.gain !== 0))
   for (const id of [
@@ -2310,15 +2367,18 @@ async function boot() {
   bind()
   enable()
   catalog = await (await fetch('./catalog.json?v=210')).json()
+  catalog.nes = nesBank
   buildCards()
   showChoices(false)
   buildPresets(instruments, choosePreset)
   choosePreset(0)
   $('catalogInfo').textContent =
     instruments.length +
-    ' bibliotecas · ' +
-    Object.values(catalog).flat().length.toLocaleString('pt-BR') +
-    ' sons'
+    ' instrumentos · ' +
+    (Object.values(catalog).flat().length - nesBank.length).toLocaleString(
+      'pt-BR',
+    ) +
+    ' sons + NES'
   file = exercise()
   title = 'Exercício de afinação'
   openStyle()

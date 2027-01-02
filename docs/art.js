@@ -94,6 +94,24 @@ export function art(id) {
   let a = '',
     rot = -12
   switch (id) {
+    case 'nes':
+      rot = -9
+      a =
+        rect(8, 17, 89, 47, '#60606e', 5) +
+        rect(6, 13, 89, 47, '#dddde1', 5) +
+        rect(9, 16, 83, 40, '#292833', 3) +
+        rect(36, 16, 24, 40, '#898793', 1) +
+        many(4, (i) => rect(36, 20 + i * 6, 24, 3, '#44424f', 1)) +
+        rect(36, 43, 24, 9, '#dddde1', 1) +
+        rect(39, 46, 7, 3, '#292833') +
+        rect(50, 46, 7, 3, '#292833') +
+        '<path d="M22 25h6v7h7v6h-7v7h-6v-7h-7v-6h7z" fill="#0d0e15" stroke="#dfdce2"/>' +
+        rect(65, 37, 11, 12, '#cbc6c5', 2) +
+        rect(78, 37, 11, 12, '#cbc6c5', 2) +
+        dot(70.5, 42.5, 4.6, '#f64444') +
+        dot(83.5, 42.5, 4.6, '#f64444') +
+        '<path d="M65 27h4v-5h5v5h5v-5h5v5h5" stroke="#ff7254" fill="none" stroke-width="1.6"/>'
+      break
     case 'kal':
       rot = -9
       a =
