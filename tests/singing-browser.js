@@ -97,12 +97,14 @@ try {
     assert.equal(buf.toString('ascii', 0, 4), 'RIFF')
     let peak = 0,
       sq = 0
-    for (let i = 44; i < buf.length; i += 2) {
+    assert.equal(buf.readUInt32LE(4) + 8, buf.length)
+    const bytes = buf.readUInt32LE(40)
+    for (let i = 44; i < 44 + bytes; i += 2) {
       const y = buf.readInt16LE(i) / 32768
       peak = Math.max(peak, Math.abs(y))
       sq += y * y
     }
-    const rms = Math.sqrt(sq / ((buf.length - 44) / 2))
+    const rms = Math.sqrt(sq / (bytes / 2))
     console.log('WAV', buf.length, peak, rms)
     assert.ok(peak > 0.05 && peak < 1 && rms > 0.003)
     return buf
@@ -124,8 +126,13 @@ try {
   await p.fill('#genSeconds', '15')
   await p.selectOption('#songSinger', 'female')
   assert.match(await p.textContent('#generate'), /Gerar e cantar/)
-  assert.equal(await p.inputValue('#vocalTune'), 'hyperpop')
+  assert.equal(await p.inputValue('#vocalTune'), 'natural')
+  assert.ok(await p.isVisible('#singCredit'))
+  assert.match(await p.textContent('#voiceNatural'), /DiffSinger/)
+  assert.equal(await p.textContent('#singSize'), '320')
+  await p.selectOption('#vocalTune', 'hyperpop')
   assert.match(await p.textContent('#tuneHint'), /trocas rápidas/)
+  await p.selectOption('#vocalTune', 'natural')
   assert.ok(
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   )
@@ -204,9 +211,17 @@ try {
     requests.filter((x) => x.endsWith('/chiaki_vocoder_2026.12.2.onnx')).length
   const count = workers()
   assert.equal(vocoders(), 1)
+  assert.ok(requests.some((x) => x.endsWith('/voice-183/vowels1.bin')))
+  assert.ok(!requests.some((x) => x.endsWith('/sing.onnx')))
   const mix = await wav()
   await tap('onlyVocal')
   const dry = await wav()
+  for (const file of [mix, dry]) {
+    assert.equal(file.readUInt32LE(40), 15 * 44100 * 4)
+    const info = file.subarray(44 + file.readUInt32LE(40))
+    assert.equal(info.toString('ascii', 0, 4), 'LIST')
+    assert.match(info.toString('ascii', 20), /Vocal: CHiAKi/)
+  }
   assert.ok(!mix.equals(dry))
   checkTuning(dry, phrases)
   await p.selectOption('#vocalFx', 'echo')
@@ -220,9 +235,10 @@ try {
   await p.selectOption('#vocalTune', 'off')
   assert.match(await p.textContent('#tuneHint'), /livres/)
   await p.selectOption('#vocalTune', 'soft')
-  assert.match(await p.textContent('#tuneHint'), /mais vibrato/)
+  assert.match(await p.textContent('#tuneHint'), /transições suaves/)
   assert.ok(await p.isChecked('#lyricRead'))
   await tap('quickVocal')
+  assert.ok(await p.isHidden('#singCredit'))
   assert.equal(await draft(), song)
   await tap('lyricApply')
   await p.waitForFunction(
@@ -239,10 +255,12 @@ try {
   await tap('play')
   assert.equal(vocoders(), 1)
   assert.equal(workers(), count + 1)
-  assert.ok(!(await wav()).equals(dry))
+  const preview = await wav()
+  assert.ok(!preview.equals(dry))
+  assert.ok(!preview.includes('CHiAKi'))
   const beforeImport = workers()
   await tap('returnTrack')
-  assert.equal(await p.inputValue('#vocalTune'), 'hyperpop')
+  assert.equal(await p.inputValue('#vocalTune'), 'natural')
   assert.ok(!(await p.isChecked('#quickVocal')))
   assert.ok(await p.isHidden('#singer'))
   assert.equal(await p.inputValue('#songSinger'), 'none')

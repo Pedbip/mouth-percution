@@ -102,12 +102,13 @@ export function describeLine(symbols, lengths, energy) {
 // The two stages share the score as the tuning reference. A small residual
 // preserves vocal gestures, while "snap" controls how fast the note locks in.
 const tuning = {
+  natural: { residual: 0.8, snap: 0.13 },
   hyperpop: { residual: 0.11, snap: 0.025, bright: true },
   soft: { residual: 0.47, snap: 0.094 },
   off: { residual: 1, snap: 0.155 },
 }
 export const tuningFor = (mode) =>
-  Object.hasOwn(tuning, mode) ? tuning[mode] : tuning.hyperpop
+  Object.hasOwn(tuning, mode) ? tuning[mode] : tuning.natural
 
 export function conductVoice(line, slot, gender, mode) {
   const { residual } = tuningFor(mode)

@@ -419,7 +419,7 @@ npm run test:voices
 
 As execuções por tempo podem explorar quantidades diferentes de modelos em máquinas diferentes. A avaliação dos pesos publicados usa os valores arredondados enviados ao navegador.
 
-## Afinação e interpretação da voz gerada
+## Afinação e interpretação da voz gerada na versão 2.11
 
 O [guia do Eleven Music](https://elevenlabs.io/docs/overview/capabilities/music/best-practices) descreve como letra e duração orientam a posição dos vocais. O [Voice Changer v2](https://elevenlabs.io/docs/eleven-creative/playground/voice-changer) recebe uma interpretação já cantada e pode preservar seus contornos. Esses documentos explicam o comportamento público dos produtos. A implementação abaixo é local e independente.
 
@@ -436,3 +436,11 @@ A afinação usa a nota prevista para cada sílaba. Antes da síntese final, o c
 A porcentagem se refere à curva de expressão enviada ao sintetizador, incluindo o vibrato. A versão Hyperpop também realça a presença das vogais. Na prévia rápida, o controle reduz as oscilações do sintetizador leve. O vocoder e o tratamento espectral completo entram apenas na versão final.
 
 Para comparar, mantenha a criação, a letra, a voz e os efeitos, escolha outro modo e cante na mesma música. Ouça a articulação, o balanço das sílabas e a passagem entre notas com **Só voz**. Em seguida confira o encaixe com a banda. O teste `npm run test:singing` estima a frequência a partir do WAV exportado. O desvio em cents mede a afinação em relação à partitura. A naturalidade do timbre exige escuta e pode variar entre idiomas e registros.
+
+## Canto direto na versão 2.12
+
+No modo completo, a cantora em português, inglês, espanhol e italiano usa o banco [CHiAKi 1.8.3 (DiffSinger)](https://chiaki.ch/en/character/chiaki) com os [termos da versão instalada](docs/singing/voice-183/terms.txt). O modelo de pronúncia ajuda a estimar a duração das sílabas. Um planejador distribui consoantes, vogais e pausas a 44.100 Hz, com 512 amostras por quadro. A altura, a tensão vocal e a soprosidade são previstas por frase. O modelo acústico produz o espectrograma diretamente a partir desses controles e dos fonemas.
+
+**Natural** é o novo padrão. Ele preserva 82% do movimento de altura previsto dentro dos limites da partitura, com transições mais graduais. **Suave** preserva 46% e **Hyperpop** preserva 11%. Na voz masculina e nas outras línguas, o modo Natural preserva 80% do gesto de altura, acompanha pequenas variações da pronúncia e suaviza os picos de energia das vogais sustentadas. Os números descrevem parâmetros de controle. A percepção do timbre exige escuta.
+
+No navegador, compare o mesmo verso com **Só voz** e com a banda, mantendo estilo, BPM, letra e instrumentos. A prévia rápida usa outro sintetizador. Para verificar o modelo completo, deixe a prévia desmarcada. Os testes conferem a soma das durações, o alinhamento dos fonemas e das notas, os arquivos locais, a afinação do áudio renderizado e o crédito no WAV. A síntese por difusão pode variar entre execuções.

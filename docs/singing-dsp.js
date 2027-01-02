@@ -4,7 +4,7 @@ import {
   conductVoice,
   syllableMap,
   masterVocal,
-} from './vocal-score.js?v=2110'
+} from './vocal-score.js?v=2120'
 import expression from './vocal-expression.js?v=2100'
 import profile from './vocal-profile.js?v=291'
 
@@ -238,9 +238,10 @@ function contour(notes, i, age, duration, seconds, drift, tuning) {
 
 // No waveform looping. Traverse the guide's vowel slowly, passing through
 // stops, sibilants and consonant transitions close to their original speed.
-export function singingInputs(guide, line, slot, mode) {
+export function singingInputs(guide, line, slot, mode = 'natural') {
   const tuning = tuningFor(mode)
   const bright = tuning.bright
+  const expressive = mode === 'natural'
   const notes = slot.notes
   const { info, positions, first, tail, head, length } = syllableMap(
     guide,
@@ -287,10 +288,29 @@ export function singingInputs(guide, line, slot, mode) {
     const dynamic = clamp(shape(life, 1) * 0.68, -0.45, 0.35) * weight
     const shade = clamp(shape(life, 2) * 1.7, -0.49, 0.4) * weight
     const sec = slot.t + (time - head) / guideRate
-    const v = contour(notes, index, age, duration, sec, drift, tuning)
-    const voiced =
-      (elapsed >= 0 && elapsed < held) ||
-      line.pitch[clamp(Math.round(source / 300), 0, line.pitch.length - 1)] > 58
+    // Follow the direction of the original articulatory pitch, bounded
+    // relative to this vowel. Never borrow pitch from a sibilant.
+    const clock = clamp(Math.round(source / 300), 0, line.pitch.length - 1)
+    const origin = line.pitch[Math.round(mark.at / 300)]
+    let detail = 0
+    if (expressive && origin > 65 && line.pitch[clock] > 65) {
+      detail =
+        clamp(12 * Math.log2(line.pitch[clock] / origin) * 0.26, -0.48, 0.48) *
+        weight
+    }
+    // The start of the sung gesture anticipates its vowel. Keep the
+    // transition through a voiced consonant short and continuous.
+    const advance = expressive ? 0.026 : 0
+    const v = contour(
+      notes,
+      index,
+      age + advance,
+      duration,
+      sec,
+      drift + detail,
+      tuning,
+    )
+    const voiced = (elapsed >= 0 && elapsed < held) || line.pitch[clock] > 58
     f0[k] = voiced ? v : 0
     const observed =
       mark.confidence > 0.84 ? guideRate / mark.period : hz(note.m)
@@ -315,7 +335,11 @@ export function singingInputs(guide, line, slot, mode) {
       0.87 +
       0.19 * Math.sin(tilt * Math.PI) -
       0.18 * smooth((tilt - 0.79) / 0.21)
-    const level = Math.log(gain * release * emphasis * phrase) + dynamic * 1.18
+    const fade = expressive
+      ? 0.51 * smooth((age - 0.14) / 0.52) + 0.27 * smooth((life - 0.65) / 0.35)
+      : 0
+    const level =
+      Math.log(gain * release * emphasis * phrase) + dynamic * 1.18 - fade
     const open = smooth(age / 0.05) * smooth((duration - age) / 0.06)
     const air = voiced ? 0.17 + 0.24 * (1 - open) + 0.1 * Math.sin(7 * sec) : 0
     for (let m = 0; m < bands; m++) {
@@ -324,6 +348,27 @@ export function singingInputs(guide, line, slot, mode) {
       let band = color[m]
       if (air && m > 22 && m + 1 < bands)
         band += air * clamp((color[m - 1] + color[m + 1]) * 0.5 - band, 0, 2.5)
+      if (expressive && voiced) {
+        const noise = smooth((m - 20) / 50)
+        const width = Math.min(4, m, bands - m - 1)
+        let mean = 0
+        for (let h = -width; h <= width; h++) mean += color[m + h]
+        mean /= width * 2 + 1
+        const blend = weight * (0.4 + 0.25 * noise + 0.18 * fade)
+        band += blend * clamp(mean - band, -1.5, 3.5)
+        band += noise * (0.46 + 0.46 * fade)
+        if (m > 6 && m < 85) {
+          // Loosen the formants during a held vowel, without moving the
+          // harmonics. The motion follows energy and brightness together.
+          const shift =
+            (0.29 * shade + 0.42 * dynamic + 0.25 * (swell - 0.4)) * weight
+          band += clamp(
+            (color[m - 4] - color[m + 4]) * 0.5 * shift,
+            -0.48,
+            0.48,
+          )
+        }
+      }
       if (bright && voiced) {
         const presence = smooth((m - 29) / 44)
         band += 0.35 * presence - 0.13 * (1 - presence)
@@ -344,5 +389,12 @@ export function singingInputs(guide, line, slot, mode) {
 export function singingOutput(waveform, plan) {
   if (waveform.length !== plan.frames * hop)
     throw Error('Duração inesperada da voz neural.')
-  return { pcm: masterVocal(down(waveform, plan.length)), t: plan.t }
+  const pcm = down(waveform, plan.length)
+  // Model breaths can be as loud as voiced phonemes. Fade back to full
+  // level before the first consonant, without gating the vowel.
+  if (plan.breathEnd) {
+    for (let i = 0; i < plan.breathEnd; i++)
+      pcm[i] *= 0.36 + 0.64 * smooth(1 - (plan.breathEnd - i) / 600)
+  }
+  return { pcm: masterVocal(pcm), t: plan.t }
 }

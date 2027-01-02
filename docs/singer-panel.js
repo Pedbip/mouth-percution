@@ -5,7 +5,8 @@ import {
   validateLyrics,
   singingScore,
   baseLanguage,
-} from './lyrics.js?v=2110'
+} from './lyrics.js?v=2120'
+import { acousticLanguage } from './singing-phones.js?v=2120'
 const $ = (id) => document.getElementById(id)
 const seed = () => crypto.getRandomValues(new Uint32Array(1))[0]
 export function singerPanel({ pause, play, create, track, notice }) {
@@ -55,25 +56,30 @@ export function singerPanel({ pause, play, create, track, notice }) {
     $('lyricApply').textContent = track().planned
       ? 'Gerar e cantar'
       : 'Cantar nesta música'
+    const acoustic = acousticLanguage(
+      lang.value,
+      voice.value,
+      $('quickVocal').checked,
+    )
+    $('singCredit').hidden = !acoustic
+    $('singSize').textContent = acoustic ? '320' : '190'
     $('tuneHint').textContent = {
+      natural:
+        'A voz acompanha a melodia e preserva as variações de cada frase.',
       hyperpop:
         'A voz já nasce afinada, com trocas rápidas de nota e pouco vibrato.',
-      soft: 'Afinação leve, com transições suaves e mais vibrato.',
+      soft: 'Um pouco mais de correção, com transições suaves entre as notas.',
       off: 'A voz segue a melodia com variações livres de afinação.',
     }[tune.value]
-    $('voiceNatural').textContent = [
-      'pt',
-      'en',
-      'es',
-      'it',
-      'hi',
-      'ja',
-      'cmn',
-    ].includes(baseLanguage(lang.value))
-      ? $('quickVocal').checked
-        ? 'Prévia · processamento local'
-        : 'Canto neural · processamento local'
-      : 'Pronúncia experimental · a voz pode ter sotaque'
+    $('voiceNatural').textContent = acoustic
+      ? 'CHiAKi · DiffSinger local'
+      : ['pt', 'en', 'es', 'it', 'hi', 'ja', 'cmn'].includes(
+            baseLanguage(lang.value),
+          )
+        ? $('quickVocal').checked
+          ? 'Prévia · processamento local'
+          : 'Canto neural · processamento local'
+        : 'Pronúncia experimental · a voz pode ter sotaque'
     const count = editor.value.split('\n').filter((t) => t.trim()).length
     const { seconds, bpm } = track()
     const time =
@@ -333,7 +339,7 @@ export function singerPanel({ pause, play, create, track, notice }) {
     off()
     $('onlyVocal').checked = false
     $('quickVocal').checked = false
-    tune.value = 'hyperpop'
+    tune.value = 'natural'
     refresh()
   }
   function prepare(ctx, events, bpm, seconds, form) {
@@ -357,6 +363,9 @@ export function singerPanel({ pause, play, create, track, notice }) {
     function mix(clips) {
       return {
         clips,
+        credit: acousticLanguage(params.lang, params.gender, params.preview)
+          ? 'Vocal: CHiAKi (DiffSinger) 1.8.3'
+          : null,
         bpm,
         gain: +$('vocalLevel').value / 100,
         fx: $('vocalFx').value,
@@ -367,7 +376,7 @@ export function singerPanel({ pause, play, create, track, notice }) {
     cancel()
     cache = null
     const ticket = ++serial
-    const engine = new Worker('./singer-worker.js?v=2110', { type: 'module' })
+    const engine = new Worker('./singer-worker.js?v=2120', { type: 'module' })
     const clips = []
     $('lyricStop').hidden = false
     $('lyricApply').hidden = true

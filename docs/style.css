@@ -3072,6 +3072,14 @@ kbd {
 .singOptions label {
   min-width: 0;
 }
+#singCredit:not([hidden]) {
+  display:block;
+  margin:8px 0;
+}
+#singCredit a {
+  color:var(--purple);
+  text-decoration:underline;
+}
 #tuneHint {
   display: block;
   margin-top: 9px;

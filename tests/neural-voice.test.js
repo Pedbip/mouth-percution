@@ -156,7 +156,9 @@ test('Hyperpop locks to the score before synthesis, preserving time and voiceles
   const [pop, soft, off] = ['hyperpop', 'soft', 'off'].map((mode) =>
     singingInputs(guide, line, slot, mode),
   )
-  assert.deepEqual(pop.f0, singingInputs(guide, line, slot).f0)
+  const natural = singingInputs(guide, line, slot, 'natural')
+  assert.deepEqual(natural.f0, singingInputs(guide, line, slot).f0)
+  assert.notDeepEqual(natural.f0, pop.f0)
   const err = (plan) =>
     plan.f0.reduce((sum, x, i) => {
       const age = plan.t + ((i + 0.5) * 512) / 44100 - 1

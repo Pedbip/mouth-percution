@@ -802,14 +802,28 @@ export async function render(
   }
   return render
 }
-function pcmHeader(n, sr, bytes) {
+// Append the voice credit outside the PCM data. Keeping LIST after data
+// also preserves the first sample at byte 44 for simple WAV readers.
+function voiceInfo(credit) {
+  const text = new TextEncoder().encode(credit)
+  const length = text.length + 1
+  const chunk = new Uint8Array(20 + length + (length % 2))
+  const view = new DataView(chunk.buffer)
+  chunk.set([76, 73, 83, 84]) // LIST
+  view.setUint32(4, chunk.length - 8, true)
+  chunk.set(new TextEncoder().encode('INFOIART'), 8)
+  view.setUint32(16, length, true)
+  chunk.set(text, 20)
+  return chunk
+}
+function pcmHeader(n, sr, bytes, extra = 0) {
   const view = new DataView(new ArrayBuffer(44))
   const str = (p, s) =>
     [...s].forEach((c, i) => view.setUint8(p + i, c.charCodeAt(0)))
   const u32 = (p, v) => view.setUint32(p, v, true),
     u16 = (p, v) => view.setUint16(p, v, true)
   str(0, 'RIFF')
-  u32(4, bytes + 36)
+  u32(4, bytes + 36 + extra)
   str(8, 'WAVEfmt ')
   u32(16, 16)
   u16(20, 1)
@@ -830,7 +844,9 @@ function pcmHeader(n, sr, bytes) {
 export async function renderIdea(events, layers, fx, duration, progress) {
   const sr = 44100,
     frames = Math.round(duration * sr)
-  const parts = [pcmHeader(2, sr, frames * 4)]
+  const credit = layers.singing?.gain && layers.singing.credit
+  const info = credit ? voiceInfo(credit) : null
+  const parts = [pcmHeader(2, sr, frames * 4, info?.length)]
   const size = sr * 24
   // The APU's triangle phase and noise register free-run. A fresh pre-roll
   // won't have their old phase. Blend 10 ms at each join before mastering.
@@ -881,6 +897,7 @@ export async function renderIdea(events, layers, fx, duration, progress) {
     progress(Math.round(((first + count) / frames) * 100))
     await new Promise((resolve) => setTimeout(resolve, 0))
   }
+  if (info) parts.push(info)
   return new Blob(parts, { type: 'audio/wav' })
 }
 export function wav(buffer, normalize = false, gain = 1) {

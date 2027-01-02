@@ -5,13 +5,14 @@ import {
   conductVoice,
   sustain,
   tempoCurve,
-} from './vocal-score.js?v=2110'
+} from './vocal-score.js?v=2120'
 import {
   performanceGuide,
   singingInputs,
   singingOutput,
-} from './singing-dsp.js?v=2110'
-import { placeLines, baseLanguage, validateLyrics } from './lyrics.js?v=2110'
+} from './singing-dsp.js?v=2120'
+import { acousticLanguage } from './singing-phones.js?v=2120'
+import { placeLines, baseLanguage, validateLyrics } from './lyrics.js?v=2120'
 
 const models = new URL('./singing/', import.meta.url)
 const voices = {
@@ -105,8 +106,9 @@ async function perform({
   automatic,
   form,
   preview = false,
-  tuning = 'hyperpop',
+  tuning = 'natural',
 }) {
+  const acoustic = acousticLanguage(lang, gender, preview)
   const lines = validateLyrics(text, lang, seconds)
   ort.env.wasm.numThreads = 1
   ort.env.wasm.wasmPaths = new URL('./separation/', import.meta.url).href
@@ -149,10 +151,7 @@ async function perform({
         articulation = result.articulation.data
       phrases.set(s, {
         ...describeLine(s, result.lengths.data, energy),
-        pitch,
-        energy,
-        articulation,
-        style,
+        ...(acoustic ? {} : { pitch, energy, articulation, style }),
       })
     }
   } finally {
@@ -174,39 +173,45 @@ async function perform({
       [pcm.buffer],
     )
   }
-  // Keep only one model resident at a time. A 10-minute performance
-  // needs at most 27 MB of mel and pitch features between stages.
-  const plans = []
-  status('Preparando o timbre…')
-  const decoder = await session('sing')
-  try {
-    for (const [i, slot] of slots.entries()) {
-      status(
-        (preview ? 'Prévia rápida' : 'Articulando a letra') +
-          ' · verso ' +
-          (i + 1) +
-          ' de ' +
-          slots.length,
-      )
-      const line = material[slot.index]
-      const guide = preview
-        ? conductVoice(line, slot, gender, tuning)
-        : performanceGuide(line, slot, gender, tuning)
-      const n = guide.line?.frames ?? line.frames
-      const result = await decoder.run({
-        style: line.style,
-        articulation: tensor(guide.articulation, [1, 512, n]),
-        energy: tensor(guide.energy, [1, n * 2]),
-        pitch: tensor(guide.pitch, [1, n * 2]),
-      })
-      if (preview) emit(slot, sustain(result.waveform.data, line, slot, tuning))
-      else
-        plans.push(
-          singingInputs(result.waveform.data, guide.line, slot, tuning),
+  // Release each stage before loading the next. A ten-minute voice
+  // track needs about 27 MB of mel features before final synthesis.
+  let plans = []
+  if (acoustic) {
+    const { acousticPlans } = await import('./singing-acoustic.js?v=2120')
+    plans = await acousticPlans(material, slots, acoustic, tuning, status)
+  } else {
+    status('Preparando o timbre…')
+    const decoder = await session('sing')
+    try {
+      for (const [i, slot] of slots.entries()) {
+        status(
+          (preview ? 'Prévia rápida' : 'Articulando a letra') +
+            ' · verso ' +
+            (i + 1) +
+            ' de ' +
+            slots.length,
         )
+        const line = material[slot.index]
+        const guide = preview
+          ? conductVoice(line, slot, gender, tuning)
+          : performanceGuide(line, slot, gender, tuning)
+        const n = guide.line?.frames ?? line.frames
+        const result = await decoder.run({
+          style: line.style,
+          articulation: tensor(guide.articulation, [1, 512, n]),
+          energy: tensor(guide.energy, [1, n * 2]),
+          pitch: tensor(guide.pitch, [1, n * 2]),
+        })
+        if (preview)
+          emit(slot, sustain(result.waveform.data, line, slot, tuning))
+        else
+          plans.push(
+            singingInputs(result.waveform.data, guide.line, slot, tuning),
+          )
+      }
+    } finally {
+      await decoder.release()
     }
-  } finally {
-    await decoder.release()
   }
   phrases.clear()
   material.length = 0
