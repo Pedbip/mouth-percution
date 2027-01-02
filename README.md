@@ -10,6 +10,14 @@ Escolha **Cantar e gerar**, **Importar áudio** ou **Criar música**. Para exper
 
 A barra de reprodução acompanha a rolagem. No celular, toque em **Ver faixas** para chegar à lista. Use **Ver e ouvir** para conferir uma parte ou **Editar faixas** para abrir o modo manual. No computador, passe o ponteiro pela onda para consultar o tempo. Fora dos campos de edição, as setas esquerda e direita movem a reprodução em cinco segundos. Quando nenhum controle está selecionado, a barra de espaço toca ou pausa.
 
+## Ajustar o estúdio à sua voz
+
+Por padrão, **Canto → música**, **Canto ou assobio** e **Voz por volume** usam o começo da voz no microfone como referência para esta sessão. Cante em uma altura confortável para começar. O estúdio leva esse centro para perto de Dó4. Desça ou suba em relação ao seu próprio tom para tocar notas graves ou agudas.
+
+Para começar uma música já em uma nota extrema, abra **Calibrar → Medir minha voz** e fale naturalmente durante quatro segundos. A medição descarta silêncios e saltos isolados. A indicação grave, média ou aguda descreve a altura central observada. A medição não classifica a extensão vocal. O navegador salva apenas o valor da referência. Use **Esquecer** para outra pessoa começar do zero ou desmarque **Ajustar à minha voz** para seguir a altura real.
+
+A referência vale para o retorno e o arranjo da gravação. Ao incluir a voz original, o ajuste usa oitavas inteiras para preservar a tonalidade. Assovios muito agudos, gritos no modo expressivo, percussão vocal, a demonstração e os arquivos importados mantêm o tratamento próprio.
+
 ## Repetir e instrumentar um trecho
 
 1. Abra **Trechos** no canto da onda. Arraste sobre a onda, em qualquer direção, ou marque **Marcar início A** e **Marcar fim B** durante a reprodução. Para ajustar com precisão, digite os tempos em minutos e segundos ou use as setas sobre um marcador. Cada passo vale um centésimo de segundo. Segure Shift para avançar ou recuar um segundo.
@@ -17,13 +25,15 @@ A barra de reprodução acompanha a rolagem. No celular, toque em **Ver faixas**
 3. Em **Instrumentos do trecho**, escolha um ou dois aparelhos por faixa. **Padrão da faixa** segue o arranjo geral. **Silêncio** retira aquela parte. Para ouvir só os aparelhos escolhidos, toque em **Silenciar as demais**. A bateria tem controles separados de bumbo, caixa e chimbal. Se houver vozes ou famílias de instrumentos detectadas, elas também aparecem.
 4. Toque em **Aplicar ao trecho**. Para dividir a música, use **+ Novo trecho** ou arraste em outra parte. A lista de trechos salvos permite voltar a uma edição. Uma nova aplicação substitui só a área selecionada e conserva o que estava antes e depois. Há **Desfazer** e **Restaurar padrão**.
 
+Ao mudar de instrumento ou conjunto, os aparelhos externos à nova seleção ficam suspensos nos trechos já salvos. Para usá-los novamente, marque a opção com os nomes deles abaixo do player. As escolhas e os silêncios continuam salvos.
+
 As marcações são locais à sessão e usam segundos, inclusive se você mudar o BPM. **Baixar WAV** em **Arranjo** salva a música inteira com as mudanças, sem multiplicar o trecho em loop. O WAV do original continua intacto. As divisões mudam a orquestração das partes detectadas. Uma voz sem notas estáveis pode ser mantida ou silenciada. A reverberação de uma nota pode continuar depois da troca de instrumento.
 
 ## Criar música sem gravar
 
 Em **Criar música → Andamento**, digite um valor de **40 a 240 BPM** (batidas por minuto) ou arraste o controle. A mudança também funciona durante a reprodução. **Auto** recupera o andamento sugerido pelo estilo. O BPM manual continua nas próximas músicas e variações até você voltar ao automático. A duração permanece exata porque o último acorde se ajusta ao tempo restante.
 
-Escolha um instrumento, combine vários ou use um dos conjuntos. Abra **Criar música**, selecione uma duração entre **15 segundos e 10 minutos** e toque em **Gerar e ouvir**. Em [**Livre**](https://pedbip.github.io/mouth-percution/?v=272&estilo=livre), o gerador leva os instrumentos em conta e compõe do zero. Também é possível escolher Pop, Balanço, Ambiente, 8-bit, Handpan ou Eletrônica.
+Escolha um instrumento, combine vários ou use um dos conjuntos. Abra **Criar música**, selecione uma duração entre **15 segundos e 10 minutos** e toque em **Gerar e ouvir**. Em [**Livre**](https://pedbip.github.io/mouth-percution/?v=273&estilo=livre), o gerador leva os instrumentos em conta e compõe do zero. Também é possível escolher Pop, Balanço, Ambiente, 8-bit, Handpan ou Eletrônica.
 
 ### Aprendiz 2.6
 
@@ -35,17 +45,17 @@ Os links abaixo abrem o estúdio com o estilo selecionado. Cada criação é nov
 
 | Clima | O que ouvir |
 | --- | --- |
-| [Suave](https://pedbip.github.io/mouth-percution/?v=272&estilo=suave) | Melodia arredondada, pausas e baixo mais presente. |
-| [Plataforma](https://pedbip.github.io/mouth-percution/?v=272&estilo=plataforma) | Saltos curtos e respostas entre os tempos fortes. |
-| [Corrida](https://pedbip.github.io/mouth-percution/?v=272&estilo=corrida) | Baixo em movimento e viradas rápidas. |
-| [Aventura](https://pedbip.github.io/mouth-percution/?v=272&estilo=aventura) | Tema cantável e uma segunda voz que responde nas pausas. |
-| [Batalha](https://pedbip.github.io/mouth-percution/?v=272&estilo=batalha) | Graves insistentes e cortes na batida. |
-| [Funk arcade](https://pedbip.github.io/mouth-percution/?v=272&estilo=funk) | Acentos deslocados, notas curtas e baixo sincopado. |
-| [Espacial](https://pedbip.github.io/mouth-percution/?v=272&estilo=espacial) | Notas longas e mais espaço entre os arpejos. |
+| [Suave](https://pedbip.github.io/mouth-percution/?v=273&estilo=suave) | Melodia arredondada, pausas e baixo mais presente. |
+| [Plataforma](https://pedbip.github.io/mouth-percution/?v=273&estilo=plataforma) | Saltos curtos e respostas entre os tempos fortes. |
+| [Corrida](https://pedbip.github.io/mouth-percution/?v=273&estilo=corrida) | Baixo em movimento e viradas rápidas. |
+| [Aventura](https://pedbip.github.io/mouth-percution/?v=273&estilo=aventura) | Tema cantável e uma segunda voz que responde nas pausas. |
+| [Batalha](https://pedbip.github.io/mouth-percution/?v=273&estilo=batalha) | Graves insistentes e cortes na batida. |
+| [Funk arcade](https://pedbip.github.io/mouth-percution/?v=273&estilo=funk) | Acentos deslocados, notas curtas e baixo sincopado. |
+| [Espacial](https://pedbip.github.io/mouth-percution/?v=273&estilo=espacial) | Notas longas e mais espaço entre os arpejos. |
 
-Em [**Instrumentos → Handpan**](https://pedbip.github.io/mouth-percution/?v=272&estilo=handpan), o som grave do centro alterna com toques no anel e as notas continuam vibrando entre as mãos. Use o estilo **Handpan** para tocar as mesmas ideias com outra seleção de instrumentos.
+Em [**Instrumentos → Handpan**](https://pedbip.github.io/mouth-percution/?v=273&estilo=handpan), o som grave do centro alterna com toques no anel e as notas continuam vibrando entre as mãos. Use o estilo **Handpan** para tocar as mesmas ideias com outra seleção de instrumentos.
 
-Experimente também [Pop](https://pedbip.github.io/mouth-percution/?v=272&estilo=pop), [Balanço](https://pedbip.github.io/mouth-percution/?v=272&estilo=balanco), [Ambiente](https://pedbip.github.io/mouth-percution/?v=272&estilo=ambiente) e [Eletrônica](https://pedbip.github.io/mouth-percution/?v=272&estilo=eletronica).
+Experimente também [Pop](https://pedbip.github.io/mouth-percution/?v=273&estilo=pop), [Balanço](https://pedbip.github.io/mouth-percution/?v=273&estilo=balanco), [Ambiente](https://pedbip.github.io/mouth-percution/?v=273&estilo=ambiente) e [Eletrônica](https://pedbip.github.io/mouth-percution/?v=273&estilo=eletronica).
 
 As novas redes do Aprendiz escolhem notas, duração, força e ritmo. A cada frase, o gerador também pode ajustar a quantidade de toques e o espaço entre eles, sem mudar o BPM. Em conversões com a sonoridade 8-bit, o modo **Produção** toca as notas dos acordes em sequência, preservando a linha principal e o baixo reconhecidos. Veja [como foi feito o treino e o que os testes medem](CALIBRACAO.md).
 
@@ -146,7 +156,7 @@ O arranjo é criado localmente. O app avalia intervalos entre ataques e alinhame
 
 ## Automático e Manual
 
-O modo **Automático** abre com oito conjuntos de dois ou mais instrumentos. Para usar um só, abra **Instrumentos** e escolha o aparelho. Selecione um estilo e importe um MP3, teste a voz ao vivo ou grave uma ideia. No celular, use fones com fio. Clique em **Calibrar** e fique em silêncio por dois segundos.
+O modo **Automático** abre com oito conjuntos de dois ou mais instrumentos. Para usar um só, abra **Instrumentos** e escolha o aparelho. Selecione um estilo e importe um MP3, teste a voz ao vivo ou grave uma ideia. No celular, use fones com fio. Clique em **Calibrar → Medir ruído** e fique em silêncio por dois segundos.
 
 | Estilo | Instrumentos |
 |---|---|
@@ -175,7 +185,8 @@ No Manual, use o seletor de cada parte para trocar o instrumento, o controle des
 
 - O microfone entrega blocos de 10 ms via AudioWorklet. O detector combina YIN, janelas de 44 e 84 ms, análise espectral dos agudos, mediana temporal e histerese. A faixa de teste cobre tons puros de Ré1 a Dó8. A resposta depende do microfone, navegador e saída de áudio. A correção rítmica se aplica após a gravação.
 - Para uma banda, um Worker usa janelas longas para o baixo, médias para a melodia e curtas para transientes, com estimativa de andamento. A harmonia procura tríades maiores e menores a partir das classes de altura e do baixo. As partes são estimativas para ressíntese. Não são os canais de áudio originais. Instrumentos sobrepostos, acordes complexos, ruído e síncopes podem produzir erros. Partes sem evidência suficiente ficam vazias.
-- Para bateria, HandMusic, Chiptune, Handpan, Omnichord e Kaossilator usam kits dos próprios motores. Nas demais famílias, envelopes curtos, filtragem e ruído transformam três sons da família em percussão. Se HandMusic for o único instrumento, as notas usam ressonâncias afinadas excitadas por estalos, batidas no peito e palmas do próprio banco.
+- Para bateria, HandMusic, Chiptune, Handpan, Omnichord e Kaossilator usam kits dos próprios motores. Nas demais famílias, cortes, filtros e mudanças de velocidade transformam sons do próprio instrumento em percussão.
+- O HandMusic automático usa as 56 gravações corporais como banco de sons. O ritmo de cada linha ganha batidas, e um acorde recebe um único ataque. Em **Manual → HandMusic → Batidas afinadas**, você pode habilitar ressonâncias melódicas de palmas, estalos, dedos e peito. Os sons sintéticos de objetos ficam disponíveis na seleção manual de timbres.
 - A Kalimba usa quatro registros de referência por toque e deixa cada nota decair sem repetição. Nos outros timbres o sampler transpõe uma referência por som. Há mudanças de duração e cor nas extremidades da faixa. Efeitos e percussões podem ter altura fixa. Os sons são modelos e amostras dos motores Composer. O arranjo automático não reproduz todas as funções de cada aparelho físico. O WAV do arranjo é estéreo PCM de 16 bits a 44,1 kHz com normalização de pico. O efeito 8-bit quantiza a amplitude antes da mixagem final.
 - Há 1.260 sons selecionáveis em 11 bibliotecas. Os 1.531 MP3 incluem 253 variações adicionais da Kalimba e 18 articulações auxiliares de outros instrumentos. Veja os [créditos](https://pedbip.github.io/mouth-percution/credits.html).
 

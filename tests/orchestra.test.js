@@ -32,7 +32,16 @@ test('each complete family can cover melody, chords, bass and three percussion v
         assert.ok(existsSync('docs/bank/' + s.key + '.mp3'), s.key)
       }
       assert.equal(new Set(samples.map((x) => x.key)).size, samples.length, id)
-      assert.ok(samples.slice(0, 4).every((s) => !s.info[2]))
+      if (id === 'body') {
+        assert.ok(
+          samples.every(
+            (s) =>
+              s.info[2] &&
+              /^body\d+$/.test(s.key) &&
+              !s.info[0].startsWith('synth'),
+          ),
+        )
+      } else assert.ok(samples.slice(0, 4).every((s) => !s.info[2]))
     }
 })
 test('all 2047 possible non-empty family sets stay within the selection and include every chosen instrument', () => {

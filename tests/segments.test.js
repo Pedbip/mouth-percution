@@ -6,7 +6,21 @@ import {
   parseTime,
   timeLabel,
   replaceRegion,
+  selectedRegions,
 } from '../docs/segments.js'
+
+test('switching the ensemble preserves mutes and never adds an unselected player from a saved section', () => {
+  const routes = { melody: ['kal', 'omni'], bass: ['sea'], chords: [] }
+  const rows = [{ a: 0, b: 1, routes }]
+  assert.deepEqual(selectedRegions(rows, new Set(['kal']))[0].routes, {
+    melody: ['kal'],
+    chords: [],
+  })
+  assert.deepEqual(selectedRegions(rows, new Set(['body']))[0].routes, {
+    chords: [],
+  })
+  assert.deepEqual(rows[0].routes.melody, ['kal', 'omni'])
+})
 
 test('A–B accepts comma or dot, carries hundredths and clamps to the song', () => {
   assert.equal(parseTime('01:05,15'), 65.15)

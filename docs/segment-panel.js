@@ -299,7 +299,7 @@ export function rangePanel({
     if (history.length > 40) history.shift()
     rows = replaceRegion(rows, { a, b, routes })
     update()
-    refresh(true)
+    refresh(true, routes)
     notify(
       (Object.keys(routes).length
         ? 'Instrumentos salvos'

@@ -204,24 +204,6 @@ function drum(ctx, src, pan, t, kind, level, kit) {
       t + length * 0.45,
     )
     src.connect(filter).connect(env)
-    if (!kick) {
-      // Add a short noise transient for timbres without bright partials.
-      const burst = ctx.createBufferSource(),
-        b = ctx.createBuffer(
-          1,
-          Math.ceil(length * ctx.sampleRate),
-          ctx.sampleRate,
-        )
-      const x = b.getChannelData(0)
-      let seed = 109
-      for (let i = 0; i < x.length; i++) {
-        seed = Math.imul(48271, seed) | 0
-        x[i] = (seed / 2147483648) * 0.32
-      }
-      burst.buffer = b
-      burst.connect(filter)
-      burst.start(t)
-    }
   }
   src.start(t, kit ? 0 : Math.min(0.04, src.buffer.duration * 0.12))
   src.stop(t + length)
@@ -309,17 +291,21 @@ export function trigger(bus, layers, e, time, duration) {
     const together = roll
       ? group.filter((l) => l.id !== 'ota' && l.id !== 'kal')
       : group
-    for (const m of notes)
+    // A recorded clap is one gesture even when a chord contains four notes.
+    const pitched = roll ? together.filter((l) => !l.sample.hit) : together
+    for (const [index, m] of notes.entries()) {
+      const players = index ? pitched : together
+      if (!players.length) break
       trigger(
         bus,
-        together,
+        players,
         {
           m,
           ota: e.ota,
           chipLead: e.chipLead,
           bloom: e.bloom,
           shape: e.shape,
-          v: e.v * volume * Math.sqrt(together.length / group.length),
+          v: e.v * volume * Math.sqrt(players.length / group.length),
           touch: e.v,
           kind: e.kind,
           section: e.part,
@@ -329,6 +315,7 @@ export function trigger(bus, layers, e, time, duration) {
         time,
         duration,
       )
+    }
     if (e.part === 'chords' && notes.length > 1 && duration > 0.28) {
       // Omnichord's plate and held buttons are independent layers.
       const spread = Math.min(0.048, duration / (notes.length * 3))

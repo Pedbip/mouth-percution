@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#101013" />
     <title>Mouth Percution · Estúdio de voz</title>
     <link rel="icon" href="mark.svg" />
-    <link rel="stylesheet" href="style.css?v=270" />
+    <link rel="stylesheet" href="style.css?v=273" />
     <script type="importmap">
       {
         "imports": {
@@ -17,18 +17,20 @@
           "./part-features.js": "./part-features.js?v=240",
           "./source-panel.js": "./source-panel.js?v=270",
           "./sources.js": "./sources.js?v=240",
-          "./conductor.js": "./conductor.js?v=250",
+          "./conductor.js": "./conductor.js?v=273",
           "./dsp.js": "./dsp.js?v=240",
           "./band.js": "./band.js?v=240",
           "./review.js": "./review.js?v=240",
           "./arranger.js": "./arranger.js?v=240",
           "./sync.js": "./sync.js?v=240",
           "./art.js": "./art.js?v=270",
-          "./audio.js": "./audio.js?v=260",
-          "./inspect.js": "./inspect.js?v=250",
-          "./orchestra.js": "./orchestra.js?v=240",
+          "./audio.js": "./audio.js?v=273",
+          "./inspect.js": "./inspect.js?v=273",
+          "./orchestra.js": "./orchestra.js?v=273",
+          "./segments.js": "./segments.js?v=273",
           "./panel.js": "./panel.js?v=272",
-          "./segment-panel.js": "./segment-panel.js?v=270",
+          "./voice-register.js": "./voice-register.js?v=273",
+          "./segment-panel.js": "./segment-panel.js?v=273",
           "./profiles.js": "./profiles.js?v=240",
           "./routes.js": "./routes.js?v=240"
         }
@@ -93,14 +95,44 @@
         </button>
         <button
           class="mini"
-          id="calibrate"
+          id="profileToggle"
+          aria-expanded="false"
+          aria-controls="voiceSetup"
           aria-label="Calibrar microfone"
-          title="Medir o ruído do ambiente"
+          title="Ajustar sua voz e o ruído do ambiente"
         >
           <b data-icon="mic"></b>Calibrar
         </button>
         <span class="private"><i></i>Processamento local</span>
       </div>
+      <section id="voiceSetup" aria-label="Calibração do microfone" hidden>
+        <div class="voiceHeading">
+          <h2>Minha voz</h2>
+          <label
+            ><input id="relativePitch" type="checkbox" checked /> Ajustar à
+            minha voz</label
+          >
+        </div>
+        <p id="voiceCenter" role="status"></p>
+        <p>
+          Para personalizar, toque em <strong>Medir minha voz</strong> e fale
+          normalmente por 4 segundos. Depois, engrosse a voz para descer as
+          notas ou afine para subir. O navegador guarda apenas a altura medida.
+        </p>
+        <div class="voiceActions">
+          <button id="measureVoice" class="mini">
+            <b data-icon="mic"></b><span>Medir minha voz</span>
+          </button>
+          <button id="forgetVoice" class="mini">Esquecer</button>
+          <button
+            class="mini"
+            id="calibrate"
+            title="Fique em silêncio por dois segundos"
+          >
+            Medir ruído · 2 s
+          </button>
+        </div>
+      </section>
 
       <section id="generator" hidden aria-label="Criar música aleatória">
         <div class="genHead">
@@ -312,6 +344,10 @@
           ><input id="volume" aria-label="Volume" type="range" value="70"
         /></label>
       </div>
+      <label id="regionNotice" hidden>
+        <input type="checkbox" id="useRegionSounds" />
+        <span id="regionNames"></span>
+      </label>
       <div id="rangePanel" hidden>
         <div class="rangeLine bounds">
           <button id="repeatRange" class="mini" aria-pressed="false">
@@ -642,8 +678,15 @@
         </p>
         <p>
           Use fones com fio para reduzir o atraso e evitar que o microfone capte
-          os instrumentos. Clique em <strong>Calibrar</strong> e fique em
+          os instrumentos. Em <strong>Calibrar → Medir ruído</strong>, fique em
           silêncio por dois segundos.
+        </p>
+        <p>
+          Em <strong>Calibrar → Medir minha voz</strong>, fale normalmente por
+          quatro segundos. O app coloca seu tom habitual perto do Dó central.
+          Engrosse a voz para descer e afine para subir. Se preferir preservar a
+          altura real, desmarque <strong>Ajustar à minha voz</strong>. Ao
+          incluir a voz original, o ajuste usa oitavas para manter a harmonia.
         </p>
         <p>
           <strong>Testar ao vivo</strong> toca enquanto você canta, sem salvar.
@@ -717,6 +760,11 @@
           timbres de cada parte de acordo com as notas e o andamento. Em
           <strong>Conjuntos</strong>, cada opção reúne dois ou mais
           instrumentos.
+        </p>
+        <p>
+          O HandMusic toca o ritmo das partes com gravações de percussão
+          corporal. Para criar notas com ressonâncias dessas batidas, escolha
+          <strong>Manual → HandMusic → Batidas afinadas</strong>.
         </p>
         <p>
           A opção <strong>Automático · instrumento completo</strong> também está
@@ -813,6 +861,6 @@
       >
     </div>
     <div id="toast" role="alert" hidden></div>
-    <script type="module" src="app.js?v=272"></script>
+    <script type="module" src="app.js?v=273"></script>
   </body>
 </html>

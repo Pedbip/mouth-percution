@@ -1,6 +1,18 @@
 // Coordinates are absolute seconds on the song timeline. A saved region
 // overrides only the specified lanes. An empty array means silence.
 export const laneOf = (e) => e.kind || e.source || e.part || 'melody'
+// Keep explicit silences. A lane with no selected player left should inherit
+// the current arrangement until the user opts back into the saved players.
+export function selectedRegions(regions, selected) {
+  return regions.map((region) => {
+    const routes = {}
+    for (const [lane, ids] of Object.entries(region.routes)) {
+      const allowed = ids.filter((id) => selected.has(id))
+      if (!ids.length || allowed.length) routes[lane] = allowed
+    }
+    return { ...region, routes }
+  })
+}
 export function timeLabel(t) {
   const cs = Math.round(t * 100)
   const pad = (n) => String(n).padStart(2, '0')

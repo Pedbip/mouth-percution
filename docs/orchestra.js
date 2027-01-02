@@ -32,6 +32,11 @@ const portuguese = {
   violin: 'Violino',
   sub: 'Subgrave',
 }
+// HandMusic's first bank is recorded body percussion. Its other voices model
+// surfaces and objects, and are available by explicit selection in Manual.
+export const bodyTake = (name) =>
+  /^(estalo|forte|palma|resposta|peito|dedos|passo|salto|coxa)-\d+$/.test(name)
+export const naturalBody = (l) => l.id === 'body' && !l.tunedBody && !l.fixed
 export function sound(layer, ref) {
   const { id, bank } = layer
   if (typeof ref === 'number') {
@@ -182,10 +187,11 @@ function palette(layer, f) {
       }
     case 'body':
       return {
-        short: 'snap',
-        held: 'tap',
-        bass: 'chest',
-        pad: 'clap',
+        // Use the rhythm of each line without synthesizing sustained pitches.
+        short: layer.tunedBody ? 'snap' : 2,
+        held: layer.tunedBody ? 'tap' : 31,
+        bass: layer.tunedBody ? 'chest' : 29,
+        pad: layer.tunedBody ? 'clap' : 13,
         drums: brisk ? [35, 8, 0] : [23, 16, 30],
         kitName: brisk ? 'Passo, palma e estalo' : 'Peito, palma e dedos',
       }
@@ -214,6 +220,7 @@ function contrast(layer, role, plan, f) {
   ].map((s) => s?.key)
   profiles[layer.id].forEach(([attack, sustain, bright, tuned, length], i) => {
     const [name, root, hit] = layer.bank[i]
+    if (layer.id === 'body' && !bodyTake(name)) return
     if (hit !== drum || used.includes(layer.id + i)) return
     // Very short, noisy plucks work as accents but bury the tune in dense bars.
     if (layer.id === 'kal' && role !== 'support' && sustain < 0.12) return
@@ -266,10 +273,12 @@ export function orchestrate(groups, events, bpm) {
       const pick = (ref) => sound(layer, ref)
       const plan = { ...layer }
       if (percussion(role)) {
-        const kit = p.drums.map(pick)
+        const kit = p.drums.map((ref) =>
+          pick(layer.fixed && layer.hit ? layer.index : ref),
+        )
         plan.hits = { kick: kit[0], snare: kit[1], hat: kit[2] }
         plan.derived = !!p.derived
-        plan.description = p.kitName
+        plan.description = layer.fixed && layer.hit ? kit[0].label : p.kitName
         if (
           contrastAvailable &&
           !layer.fixed &&

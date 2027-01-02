@@ -105,6 +105,33 @@ test('each of the eleven families can render the full set of jobs by itself', ()
     }
   }
 })
+test('HandMusic defaults to recorded gestures in every role and never auto-selects surface synths', () => {
+  const body = layers.find((l) => l.id === 'body')
+  for (const detailed of [true, false]) {
+    const jobs = Object.values(conduct([body], song, {}, detailed)).flat()
+    for (const part of jobs) {
+      const samples = [
+        part.voice,
+        part.sustain,
+        part.sweep,
+        part.contrast,
+        ...Object.values(part.hits || {}),
+      ].filter(Boolean)
+      assert.ok(samples.length)
+      assert.ok(
+        samples.every(
+          (s) =>
+            /^body\d+$/.test(s.key) && Number(s.key.slice(4)) < 56 && s.info[2],
+        ),
+      )
+    }
+  }
+  const tuned = conduct([{ ...body, tunedBody: true }], song)
+  assert.equal(tuned.bass[0].voice.key, 'body-chest')
+  assert.equal(tuned.chords[0].voice.key, 'body-clap')
+  const fixed = conduct([{ ...body, fixed: true, index: 76 }], song)
+  assert.ok(Object.values(fixed.drums[0].hits).every((s) => s.key === 'body76'))
+})
 test('the band covers every selected instrument, protecting the low end and respecting fixed pairs', () => {
   const plan = conduct(layers, song, {}, true)
   assert.deepEqual(

@@ -3,7 +3,7 @@ import tones from './part-tones.js'
 import fundamentals from './fundamentals.js'
 import { families, roles, styles, passages } from './part-features.js'
 import { strikeSpec, strokeFor, mapTine } from './kalimba.js'
-import { orchestrate, sound } from './orchestra.js'
+import { orchestrate, sound, bodyTake, naturalBody } from './orchestra.js'
 import { percussion, kitParts } from './routes.js'
 import { families as types, familyIds } from './families.js'
 
@@ -195,6 +195,7 @@ function rhythm(l, key, contexts) {
         hat: /chimbal|hat|estalo|snap|dedo|\bHH/i,
       }[kind]
       l.bank.forEach(([name, , hit], i) => {
+        if (l.id === 'body' && !bodyTake(name)) return
         if (hit && tag.test(name) && tones[l.id + i][4] < 0.38)
           options.push(sound(l, i))
       })
@@ -260,7 +261,7 @@ function options(l, role, contexts) {
       ...l,
       ...choice,
       contrast: undefined,
-      sustain: second,
+      sustain: naturalBody(l) ? l.sustain : second,
       boundary: 0.48,
     }
     if (held) {
@@ -269,7 +270,7 @@ function options(l, role, contexts) {
       plan.context = ctx
     }
     plan.description = choice.voice.label
-    if (second) plan.description += ' / ' + second.label
+    if (plan.sustain) plan.description += ' / ' + plan.sustain.label
     if (
       accent &&
       accent.voice.key !== second?.key &&
@@ -315,9 +316,7 @@ export function conduct(layers, events, overrides = {}, detailed = false) {
       ?.map((id) => valid.find((l) => l.id === id))
       .filter(Boolean)
     if (picks?.length) fixed[key] = picks
-    const tonal = valid.filter(
-      (l) => !l.hit || (!kinds.length && l.id === 'body' && !l.fixed),
-    )
+    const tonal = valid.filter((l) => !l.hit || l.tunedBody)
     // Preserve the harmony as simultaneous notes when keys or tines are
     // available. Leave a monophonic device free for a separate moving line.
     const poly =

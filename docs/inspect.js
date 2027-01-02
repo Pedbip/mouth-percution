@@ -4,6 +4,7 @@ import models from './kalimba-maps.js'
 import { render } from './audio.js'
 import { label } from './dsp.js'
 import { parts, kitParts } from './routes.js'
+import { naturalBody } from './orchestra.js'
 import { families, familyIds } from './families.js'
 
 const $ = (id) => document.getElementById(id)
@@ -345,7 +346,10 @@ export async function inspect({
           : kitParts.some(([key]) => key === current)
             ? plan.drums?.[0]
             : null)
-      if (main?.send != null) {
+      if (main && naturalBody(main) && !main.hits) {
+        $('explain').textContent =
+          'O HandMusic acompanha o ritmo desta parte com batidas corporais. Cada acorde vira uma batida, mesmo quando várias notas começam juntas.'
+      } else if (main?.send != null) {
         const detail = main.sustain
           ? ' alterna o timbre entre notas curtas e longas.'
           : main.profile

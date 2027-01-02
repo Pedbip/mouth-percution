@@ -6,7 +6,16 @@ import { inspect } from './inspect.js'
 import { revise } from './review.js'
 import { sourceRows } from './source-panel.js'
 import { rangePanel } from './segment-panel.js'
-import { compileRegions } from './segments.js'
+import { compileRegions, selectedRegions } from './segments.js'
+import { bodyTake, naturalBody } from './orchestra.js'
+import {
+  VoiceReference,
+  estimateReference,
+  speakingPitch,
+  usesRegister,
+  relativeNote,
+  registerShift,
+} from './voice-register.js'
 import { conduct } from './conductor.js'
 import { followSource, textureEvents } from './sources.js'
 import { composeSong, inferSong } from './song.js'
@@ -82,6 +91,7 @@ let catalog,
   file,
   title,
   demo = true,
+  micRecording = false,
   data,
   events = [],
   position = 0,
@@ -96,6 +106,61 @@ let worker,
 let threshold = 0.006,
   solo = false,
   chosen = new Set(['pan', 'omni', 'sea'])
+const registerKey = 'mouth-percution.voice-center'
+let center = null,
+  measured = false
+function showReference(message) {
+  $('forgetVoice').disabled = busy || !!live || center == null
+  if (message) {
+    $('voiceCenter').textContent = message
+    return
+  }
+  const freq = center == null ? 0 : Math.round(hz(center))
+  const range = freq < 150 ? 'grave' : freq < 240 ? 'média' : 'aguda'
+  $('voiceCenter').textContent = !$('relativePitch').checked
+    ? 'Altura original. O instrumento acompanha a nota captada.'
+    : !freq
+      ? 'Automático · comece com a voz confortável.'
+      : 'Referência ' +
+        range +
+        ' · ' +
+        freq +
+        ' Hz · ' +
+        label(center) +
+        ' → Dó4' +
+        (measured ? ' · medida' : ' · automática nesta sessão')
+}
+function storeReference(value) {
+  center = value
+  measured = value != null
+  try {
+    if (measured) localStorage.setItem(registerKey, String(value))
+    else localStorage.removeItem(registerKey)
+  } catch {
+    toast('O navegador bloqueou o armazenamento. O ajuste vale nesta aba.')
+  }
+  showReference()
+}
+function adjustRecording(fresh = false) {
+  if (!data?.rawFrames || creation || !usesRegister(opts().mode)) return
+  const singingAlong = isSong() && $('withVoice').checked
+  const shift = $('relativePitch').checked
+    ? registerShift(center ?? data.estimatedCenter, singingAlong)
+    : 0
+  const delta = shift - (data.shift || 0)
+  data.shift = shift
+  data.frames = shift
+    ? data.rawFrames.map((frame) => ({
+        ...frame,
+        m: relativeNote(frame.m, shift, singingAlong),
+      }))
+    : data.rawFrames
+  if (fresh) return
+  // The recording stays intact. Move the accompaniment into the same key.
+  $('key').value = (opts().key + delta + 120) % 12
+  if (pressed('original')) compare(false, false)
+  arrangeNow()
+}
 const fmt = (t) =>
   [Math.floor(t / 60), Math.floor(t % 60)]
     .map((n) => String(n).padStart(2, '0'))
@@ -142,12 +207,14 @@ function pickFamilies(ids) {
   for (const l of instruments) {
     l.index = l.defaultIndex
     l.fixed = false
+    l.tunedBody = false
     $(l.id).parentNode.querySelector('select').value = 'auto'
   }
   presets.forEach((_, i) => press('preset' + i, false))
   if (clearFx) $('fx').value = 'clean'
   resetMix()
   if (composing() && data && !live) {
+    selectArrangement()
     drawSelection()
     arrangeNow()
   } else changeSound()
@@ -231,6 +298,8 @@ function generatorPanel(open) {
       'Cada clique em Gerar e ouvir cria uma música do zero com os instrumentos selecionados.'
     restoreMix(old.mix)
     ranges.reset(old.ranges)
+    $('useRegionSounds').checked =
+      old.regionSounds && old.selection === [...chosen].join()
     previewTempo()
     arrangeNow()
     overview()
@@ -245,6 +314,8 @@ function generate() {
     variation,
     mix: snapshotMix(),
     ranges: ranges.snapshot(),
+    regionSounds: $('useRegionSounds').checked,
+    selection: [...chosen].join(),
     settings: Object.fromEntries(
       ['mode', 'key', 'scale', 'bpm', 'fx'].map((k) => [k, $(k).value]),
     ),
@@ -253,6 +324,7 @@ function generate() {
   nextSeed = newSeed()
   creation = { previous, plan, autoBpm: plan.bpm, sections: [] }
   ranges.reset()
+  $('useRegionSounds').checked = false
   if (!pressed('genAuto')) plan.bpm = +$('genBpm').value
   showTempo(plan.bpm)
   split = null
@@ -331,6 +403,7 @@ function updateMixer() {
     songDuration || file?.duration,
     pressed('auto'),
     (id) => {
+      if (id) selectArrangement()
       if (id && !chosen.has(id)) {
         chosen.add(id)
         preset = null
@@ -371,6 +444,7 @@ function updateMixer() {
     },
   )
   ranges.update()
+  updateRegionNotice()
   if (!data || live) return
   $('count').textContent =
     events.length +
@@ -647,6 +721,7 @@ function choosePreset(index) {
   chosen = new Set(Object.keys(patches))
   for (const l of instruments) {
     l.fixed = false
+    l.tunedBody = false
     l.index = patches[l.id] ?? l.defaultIndex
     $(l.id).parentNode.querySelector('select').value = 'auto'
   }
@@ -655,6 +730,7 @@ function choosePreset(index) {
   press('harmony', false)
   resetMix()
   if (composing() && data && !live) {
+    selectArrangement()
     drawSelection()
     arrangeNow()
   } else changeSound()
@@ -686,12 +762,20 @@ function automatic(on) {
     updateMixer()
   }
 }
-async function prepareGroups(groups, score) {
-  const load = (spec) => loadSample(ctx, spec.key, spec.info)
+async function prepareGroups(groups, score, allowed) {
   await Promise.all(
     Object.entries(groups).map(async ([role, list]) => {
       groups[role] = await Promise.all(
         list.map(async (l) => {
+          if (!allowed.has(l.id)) throw Error('Instrumento fora da seleção.')
+          function load(spec) {
+            if (
+              spec.key.match(/^[a-z]+/)?.[0] !== l.id ||
+              (naturalBody(l) && !bodyTake(spec.info[0]))
+            )
+              throw Error('Timbre inesperado em ' + l.name + '.')
+            return loadSample(ctx, spec.key, spec.info)
+          }
           const color = l.contrast && (await load(l.contrast))
           if (l.hits) {
             const kit = Object.fromEntries(
@@ -724,7 +808,11 @@ async function prepareGroups(groups, score) {
 }
 async function bandLayers() {
   if (!events.some((e) => e.part)) return layers(events)
-  const groups = await prepareGroups(routing(selection(), events), events)
+  const groups = await prepareGroups(
+    routing(selection(), events),
+    events,
+    chosen,
+  )
   if (
     isSong() &&
     $('withVoice').checked &&
@@ -759,11 +847,25 @@ async function bandLayers() {
   }
   return groups
 }
+function updateRegionNotice() {
+  const ids = new Set(
+    ranges.rows.flatMap((r) => Object.values(r.routes).flat()),
+  )
+  const extra = instruments.filter((l) => ids.has(l.id) && !chosen.has(l.id))
+  $('regionNotice').hidden = !extra.length
+  $('regionNames').textContent =
+    'Usar também ' +
+    extra.map((l) => l.name).join(' e ') +
+    ' nos trechos salvos'
+}
 async function performanceParts() {
-  const regions = ranges.rows
+  const regions = $('useRegionSounds').checked
+    ? ranges.rows
+    : selectedRegions(ranges.rows, chosen)
   const { score, groups } = compileRegions(events, regions)
   const global = bandLayers()
   const local = {}
+  const localIds = new Set()
   if (groups.size) {
     const all = selection(true)
     for (const [track, { key, ids, events: line }] of groups) {
@@ -771,13 +873,14 @@ async function performanceParts() {
         .map((id) => all.find((l) => l.id === id))
         .filter(Boolean)
       if (!players.length) continue
+      for (const l of players) localIds.add(l.id)
       const result = conduct(players, line, { [key]: ids }, true)
       if (result[key]) local[track] = result[key]
     }
   }
   const [layers, patches] = await Promise.all([
     global,
-    prepareGroups(local, score),
+    prepareGroups(local, score, localIds),
   ])
   Object.assign(layers, patches)
   for (const [field, key] of [
@@ -814,6 +917,7 @@ async function layers(score) {
 }
 function drawSelection() {
   previewTempo()
+  if (preset === null) presets.forEach((_, i) => press('preset' + i, false))
   $('genSelection').textContent = instruments
     .filter((l) => chosen.has(l.id))
     .map((l) => l.name)
@@ -838,7 +942,10 @@ function drawSelection() {
       : combine
         ? 'Toque para adicionar ou remover instrumentos.'
         : 'O Aprendiz escolhe os timbres de cada parte.'
-  $('wholeHint').textContent = $('active').textContent + ' · ' + hint
+  $('wholeHint').textContent =
+    chosen.size === 1 && chosen.has('body')
+      ? 'HandMusic segue o ritmo das faixas com percussão corporal. Para tocar notas, escolha Batidas afinadas no Manual.'
+      : $('active').textContent + ' · ' + hint
 }
 function resetKalimba() {
   $('kalModel').value = ''
@@ -863,11 +970,21 @@ function buildCards() {
     $('cards').append(card)
     const select = card.querySelector('select')
     l.defaultIndex = index
-    select.add(new Option('Automático · instrumento completo', 'auto'))
+    select.add(
+      new Option(
+        id === 'body'
+          ? 'Automático · percussão corporal'
+          : 'Automático · instrumento completo',
+        'auto',
+      ),
+    )
+    if (id === 'body')
+      select.add(new Option('Batidas afinadas · melodia e baixo', 'tuned'))
     catalog[id].forEach(([n], i) => select.add(new Option(n, i)))
     select.value = 'auto'
     select.onchange = () => {
-      l.fixed = select.value !== 'auto'
+      l.tunedBody = id === 'body' && select.value === 'tuned'
+      l.fixed = select.value !== 'auto' && !l.tunedBody
       l.index = l.fixed ? +select.value : l.defaultIndex
       preset = null
       if (solo) chosen.clear()
@@ -920,7 +1037,21 @@ function buildCards() {
   }
   drawSelection()
 }
+let previewBus,
+  previewRevision = 0
+function stopPreview() {
+  previewRevision++
+  previewBus?.stop()
+  previewBus = null
+}
+function selectArrangement() {
+  stopPreview()
+  $('useRegionSounds').checked = false
+  if (!live && events.length && (pressed('original') || listening))
+    compare(false, false)
+}
 async function changeSound(preview) {
+  selectArrangement()
   drawSelection()
   if (!live && data && chipArrangement !== useBrokenChords()) {
     arrangeNow()
@@ -931,13 +1062,16 @@ async function changeSound(preview) {
   if (live) return refreshLive()
   if ((player || pending) && !pressed('original')) return replay()
   if (preview && !player && !busy) {
+    const token = previewRevision
     try {
       await init()
       const [layer] = (await layers()).filter((l) => l.id === preview.id)
-      if (!layer || live || player || busy) return
-      const bus = rack(ctx, output, opts().fx)
+      if (!layer || live || player || busy || token !== previewRevision) return
+      const bus = (previewBus = rack(ctx, output, opts().fx))
       trigger(bus, [layer], { m: 60, v: 0.7 }, ctx.currentTime, 0.38)
-      setTimeout(() => bus.stop(), 1200)
+      setTimeout(() => {
+        if (previewBus === bus) stopPreview()
+      }, 1200)
     } catch (e) {
       fail(e)
     }
@@ -947,11 +1081,18 @@ function enable() {
   voiceControls()
   const capturing = !!live
   const locked = busy || capturing
+  $('profileToggle').disabled = locked
+  $('measureVoice').disabled = busy || (capturing && live.kind !== 'measure')
+  $('measureVoice').lastElementChild.textContent =
+    live?.kind === 'measure' ? 'Cancelar' : 'Medir minha voz'
+  $('forgetVoice').disabled = locked || center == null
+  $('relativePitch').disabled = locked || !!creation
   document.body.classList.toggle('capturing', capturing)
   $('demo').hidden = !!creation || capturing || !demo
   $('studio').setAttribute('aria-busy', String(busy || pending))
   $('editTracks').disabled = busy
   ranges.lock(locked)
+  $('useRegionSounds').disabled = locked
   const invalid =
     !file || (!pressed('original') && !events.some((e) => e.gain !== 0))
   for (const id of [
@@ -994,7 +1135,8 @@ function enable() {
   }
   $('save').disabled = locked || invalid
   $('play').disabled = locked || pending || invalid
-  $('record').disabled = busy || (capturing && live.kind === 'calibrate')
+  $('record').disabled =
+    busy || (capturing && ['calibrate', 'measure'].includes(live.kind))
   $('monitor').disabled = busy || (capturing && live.kind !== 'monitor')
   const recording = live?.kind === 'record'
   $('record').classList.toggle('recording', recording)
@@ -1150,6 +1292,7 @@ function redraw() {
   drawId = requestAnimationFrame(redraw)
 }
 function pause() {
+  stopPreview()
   revision++
   listening = null
   cancelAnimationFrame(drawId)
@@ -1206,7 +1349,7 @@ async function play(source = null) {
 function replay() {
   if (player || pending) play(listening)
 }
-function compare(original) {
+function compare(original, restart = true) {
   listening = null
   press('original', original)
   press('mix', !original)
@@ -1215,7 +1358,7 @@ function compare(original) {
     overview()
   }
   enable()
-  replay()
+  if (restart) replay()
 }
 let chipArrangement = false
 function useBrokenChords() {
@@ -1345,7 +1488,10 @@ function analyze(autoplay = false, keepRegions = false) {
   split = null
   sourceRows($('sourceRows'))
   songDuration = 0
-  if (!keepRegions) ranges.reset()
+  if (!keepRegions) {
+    ranges.reset()
+    $('useRegionSounds').checked = false
+  }
   variation = 0
   $('withVoice').checked = false
   events = []
@@ -1390,6 +1536,11 @@ function analyze(autoplay = false, keepRegions = false) {
       return
     }
     data = msg.result
+    if (micRecording && usesRegister(opts().mode)) {
+      data.rawFrames = data.frames
+      data.estimatedCenter = estimateReference(data.frames)
+      adjustRecording(true)
+    }
     if (data.bpm || pressed('auto')) $('bpm').value = data.bpm || 100
     if (isSong()) songDefaults()
     else if (pressed('auto') && !data.bass) {
@@ -1426,6 +1577,7 @@ async function importFile(f) {
     if (!$('generator').hidden) generatorPanel(false)
     file = decoded
     demo = false
+    micRecording = false
     title = f.name
     $('mode').value = 'mix'
     if (pressed('auto')) {
@@ -1500,13 +1652,14 @@ async function save() {
 async function refreshLive() {
   const mic = live,
     token = ++revision
-  if (!mic || mic.kind === 'calibrate') return
+  if (!mic || ['calibrate', 'measure'].includes(mic.kind)) return
+  mic.voice?.stop()
+  mic.voice = null
+  mic.bus.stop()
+  mic.parts = []
   try {
     const parts = await monitorLayers()
     if (live !== mic || token !== revision) return
-    mic.voice?.stop()
-    mic.voice = null
-    mic.bus.stop()
     mic.bus = rack(ctx, output, opts().fx)
     mic.parts = parts
     mic.note = null
@@ -1548,7 +1701,43 @@ function listen(mic, x) {
   win.copyWithin(0, block.length)
   win.set(block, win.length - block.length)
   const accept = level > threshold * (mic.note ? 0.65 : 1)
-  const m = accept && !beat ? voiceNote(win, rate, level, o.mode) : null
+  const measuring = mic.kind === 'measure'
+  const raw =
+    accept && (measuring || !beat)
+      ? voiceNote(win, rate, level, measuring ? 'voice' : o.mode)
+      : null
+  if (measuring) {
+    mic.reference.feed(raw)
+    const seconds = Math.ceil(4 - t)
+    if (mic.countdown !== seconds) {
+      mic.countdown = seconds
+      showReference('Fale normalmente · ' + seconds + ' s')
+    }
+    if (t >= 4) {
+      const value = mic.reference.estimate(60)
+      finish()
+      if (value == null) {
+        showReference(
+          'Não consegui medir. Fale perto do microfone por mais tempo e tente de novo.',
+        )
+        return
+      }
+      $('relativePitch').checked = true
+      storeReference(value)
+      adjustRecording()
+    }
+    return
+  }
+  const relative =
+    $('relativePitch').checked && (usesRegister(o.mode) || o.mode === 'mix')
+  if (relative && center == null) {
+    mic.reference.feed(raw)
+    mic.firstCenter ??= mic.reference.estimate(2)
+    center = mic.reference.estimate(40)
+    if (center != null) showReference()
+  }
+  const shift = relative ? registerShift(center ?? mic.firstCenter) : 0
+  const m = relativeNote(raw, shift)
   const note = mic.tracker.feed(m, o)
   const dynamic = o.mode === 'dynamic'
   mic.level = 0.75 * (mic.level ?? level) + 0.25 * level
@@ -1582,8 +1771,8 @@ function listen(mic, x) {
       $('status').textContent =
         mic.parts[Math.round(expression * (mic.parts.length - 1))]?.name || ''
     }
-    if (note != null && m != null)
-      $('note').textContent = label(note) + ' · ' + Math.round(hz(m)) + ' Hz'
+    if (note != null && raw != null)
+      $('note').textContent = Math.round(hz(raw)) + ' Hz → ' + label(note)
     if (!dynamic && mic.kind !== 'calibrate')
       $('status').textContent =
         level > 0.6 ? 'Sinal alto · afaste o mic' : 'Use fones'
@@ -1600,7 +1789,8 @@ function listen(mic, x) {
 }
 async function start(kind) {
   if (busy || live) return
-  if (!$('generator').hidden) generatorPanel(false)
+  if (!$('generator').hidden && ['record', 'monitor'].includes(kind))
+    generatorPanel(false)
   pause()
   busy = true
   enable()
@@ -1613,7 +1803,9 @@ async function start(kind) {
       await ctx.audioWorklet.addModule('./capture.js')
       worklet = true
     }
-    const parts = kind === 'calibrate' ? [] : await monitorLayers()
+    const parts = ['calibrate', 'measure'].includes(kind)
+      ? []
+      : await monitorLayers()
     stream = await navigator.mediaDevices.getUserMedia({
       audio: {
         echoCancellation: false,
@@ -1637,6 +1829,7 @@ async function start(kind) {
       note: null,
       samples: 0,
       tracker: new Tracker(),
+      reference: new VoiceReference(),
       window: new Float32Array(
         Math.round(
           (ctx.sampleRate / Math.round(ctx.sampleRate / 12000)) * 0.084,
@@ -1654,14 +1847,20 @@ async function start(kind) {
       if (live === mic) finish()
     }
     $('track').textContent =
-      kind === 'calibrate'
-        ? 'Calibrando…'
-        : kind === 'record'
-          ? 'Gravando'
-          : 'Ao vivo'
+      kind === 'measure'
+        ? 'Medindo sua voz'
+        : kind === 'calibrate'
+          ? 'Calibrando…'
+          : kind === 'record'
+            ? 'Gravando'
+            : 'Ao vivo'
     $('count').textContent = ''
     $('status').textContent =
-      kind === 'calibrate' ? 'Silêncio por 2 s' : 'Use fones'
+      kind === 'measure'
+        ? 'Fale no seu tom habitual'
+        : kind === 'calibrate'
+          ? 'Silêncio por 2 s'
+          : 'Use fones'
     $('ruler').style.visibility = 'hidden'
     $('total').textContent = '05:00'
   } catch (e) {
@@ -1684,6 +1883,7 @@ function finish() {
   mic.voice?.stop()
   mic.bus.stop()
   $('note').textContent = '–'
+  if (mic.kind === 'measure') showReference()
   $('status').textContent = ''
   $('ruler').style.visibility = ''
   if (mic.kind === 'record' && mic.samples > ctx.sampleRate * 0.12) {
@@ -1696,6 +1896,7 @@ function finish() {
     if (opts().mode === 'mix') $('mode').value = 'voice'
     title = 'Gravação de voz'
     demo = false
+    micRecording = true
     analyze(true)
   } else {
     $('track').textContent = title
@@ -1781,7 +1982,17 @@ function bind() {
       position = t
       paint()
     },
-    refresh: (applied) => {
+    refresh: (applied, routes) => {
+      if (applied) {
+        if (
+          routes &&
+          Object.values(routes)
+            .flat()
+            .some((id) => !chosen.has(id))
+        )
+          $('useRegionSounds').checked = true
+        updateRegionNotice()
+      }
       if (applied && (listening || pressed('original'))) compare(false)
       else replay()
     },
@@ -1791,6 +2002,10 @@ function bind() {
     notify: toast,
   })
   studioNavigation()
+  $('useRegionSounds').onchange = () => {
+    if (listening || pressed('original')) compare(false)
+    else replay()
+  }
   for (const [id, [label]] of Object.entries(scenes))
     $('chipStyle').add(new Option(label, id))
   $('chipStyle').onchange = previewTempo
@@ -1868,7 +2083,8 @@ function bind() {
     play()
   }
   $('withVoice').onchange = () => {
-    if (pressed('original')) compare(false)
+    if (data?.rawFrames && isSong()) adjustRecording()
+    else if (pressed('original')) compare(false)
     else replay()
   }
   $('help').onclick = () => $('tips').showModal()
@@ -1910,6 +2126,34 @@ function bind() {
     start('record')
   }
   $('monitor').onclick = () => (live ? finish() : start('monitor'))
+  try {
+    const stored = Number(localStorage.getItem(registerKey))
+    if (speakingPitch(stored)) {
+      center = stored
+      measured = true
+    }
+  } catch {
+    /* Register estimation still works without storage. */
+  }
+  showReference()
+  $('profileToggle').onclick = () => {
+    $('voiceSetup').hidden = !$('voiceSetup').hidden
+    $('profileToggle').setAttribute(
+      'aria-expanded',
+      String(!$('voiceSetup').hidden),
+    )
+    showReference()
+  }
+  $('relativePitch').onchange = () => {
+    showReference()
+    adjustRecording()
+  }
+  $('forgetVoice').onclick = () => {
+    storeReference(null)
+    adjustRecording()
+  }
+  $('measureVoice').onclick = () =>
+    live?.kind === 'measure' ? finish() : start('measure')
   $('calibrate').onclick = () => start('calibrate')
   $('save').onclick = save
   $('play').onclick = () => (player ? pause() : play())

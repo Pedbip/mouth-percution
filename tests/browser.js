@@ -640,8 +640,10 @@ try {
   await save('solo')
   await click('kal')
   await p.selectOption('#kalStroke', 'soft')
+  await click('profileToggle')
   await click('calibrate')
   await p.waitForSelector('#calibrate:enabled')
+  await click('profileToggle')
   await click('monitor')
   await p.waitForFunction(
     () =>
